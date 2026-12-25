@@ -1,0 +1,357 @@
+/* ==========================================================================
+   AIAADC Study Portal v4 — Flagship Design Tokens
+   Identity: Deep Imperial Velvet-Plum Sidebar + Pearl-Porcelain / Obsidian Stage
+   Typography: Single Cohesive Modern Chinese Sans (Plus Jakarta Sans + Noto Sans SC)
+   Contrast: 100% WCAG AA+ (AAA 7:1+ reading inks) across Light, Dark, Sidebar & Notes
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Boutique Editorial Typography ---------- */
+  --font-display: "Fraunces", "Huiwen-mincho", "MiSans", "PingFang SC", "Noto Sans SC", serif;
+  --font-sans: "Outfit", "MiSans", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-hand: "LXGW WenKai", "MiSans", "PingFang SC", "Noto Sans SC", cursive, sans-serif;
+  --font-mono: "Maple Mono NF CN", "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* ---------- Sculptural Deep Imperial Velvet-Plum Sidebar (Always Rich Royal Plum) ---------- */
+  --sb-bg: linear-gradient(180deg, #1E0F3B 0%, #150A2C 56%, #100722 100%);
+  --sb-bg-solid: #150A2C;
+  --sb-surface: rgba(255, 255, 255, 0.055);
+  --sb-surface-hover: rgba(255, 255, 255, 0.105);
+  --sb-surface-active: linear-gradient(90deg, rgba(196, 162, 255, 0.22) 0%, rgba(234, 208, 155, 0.10) 100%);
+  --sb-indicator: linear-gradient(180deg, #ECD098 0%, #C59EFF 100%);
+  --sb-border: rgba(234, 208, 155, 0.18);
+  --sb-divider: rgba(255, 255, 255, 0.09);
+  --sb-ink: #F8F5FE;
+  --sb-ink-soft: #D3C8EA;
+  --sb-muted: #A494C6;
+  --sb-gold: #ECD098;
+  --sb-gold-soft: rgba(236, 208, 152, 0.16);
+  --sb-badge-bg: rgba(255, 255, 255, 0.11);
+  --sb-badge-ink: #E2D9F5;
+  --sb-shadow: 10px 0 42px -12px rgba(26, 11, 56, 0.38), 1px 0 0 rgba(164, 128, 232, 0.16);
+
+  /* Grade Tree Jewel Dots */
+  --dot-g1: #A78BFA;
+  --dot-g2: #60A5FA;
+  --dot-g3: #F472B6;
+  --dot-sp: #E8C57B;
+
+  /* ---------- Light Reading Stage: Silky Pale Wisteria-Lavender Wash ---------- */
+  --bg: #EFE9F8;
+  --bg-tint: #E6DDF4;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 14%, rgba(164, 124, 232, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 52% at 92% 18%, rgba(146, 178, 245, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 54% 48% at 76% 92%, rgba(232, 198, 132, 0.17) 0%, transparent 64%),
+    linear-gradient(148deg, #EDE5F7 0%, #F4F0FA 46%, #ECE4F6 100%);
+  --bg-subtle: rgba(90, 45, 156, 0.08);
+  --surface: #FFFFFF;
+  --surface-elev: #FFFFFF;
+  --surface-hover: #FAF7FE;
+
+  /* Crisp Translucent Silk-Glass Surfaces (let drifting lavender shimmer softly behind) */
+  --glass-card: rgba(255, 255, 255, 0.78);
+  --glass-card-strong: rgba(255, 255, 255, 0.89);
+  --glass-card-hover: rgba(255, 255, 255, 0.96);
+  --glass-topbar: rgba(239, 233, 249, 0.78);
+  --glass-dock: rgba(246, 242, 253, 0.90);
+  --glass-popover: rgba(255, 255, 255, 0.96);
+  --glass-blur: blur(20px) saturate(160%);
+  --glass-blur-heavy: blur(26px) saturate(175%);
+  --glass-border: rgba(96, 62, 162, 0.13);
+  --glass-border-strong: rgba(90, 52, 158, 0.23);
+  --glass-gold-border: rgba(188, 147, 67, 0.38);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+  /* Crisp Charcoal-Plum Inks (AAA Reading Clarity) */
+  --ink: #161026;
+  --ink-soft: #403659;
+  --muted: #64597E;
+  --faint: #74698F;
+
+  /* Hairlines */
+  --line: rgba(96, 62, 162, 0.13);
+  --line-solid: #E6E1F2;
+  --line-strong: rgba(90, 52, 158, 0.24);
+
+  /* HUST AIA Royal Violet (9.2:1 on #FFF) */
+  --purple: #5A2D9C;
+  --purple-deep: #431D7D;
+  --purple-mid: #7444BD;
+  --purple-bright: #8B5CF6;
+  --purple-soft: rgba(90, 45, 156, 0.09);
+  --purple-soft-solid: #F0E9FB;
+  --purple-border: rgba(90, 45, 156, 0.24);
+  --purple-ring: rgba(116, 68, 189, 0.24);
+  --on-purple: #FFFFFF;
+
+  /* Champagne Gold Accent (--gold-ink 6.1:1 on #FFF) */
+  --gold: #BC9343;
+  --gold-bright: #D9B468;
+  --gold-ink: #7B5A18;
+  --gold-soft: rgba(188, 147, 67, 0.13);
+  --gold-soft-solid: #F8F0DD;
+  --gold-border: rgba(188, 147, 67, 0.36);
+
+  /* Academic Grade & Category Accents */
+  --indigo: #294585;
+  --indigo-soft: rgba(41, 69, 133, 0.095);
+  --indigo-border: rgba(41, 69, 133, 0.24);
+  --plum-rose: #8C2D67;
+  --plum-rose-soft: rgba(140, 45, 103, 0.095);
+  --plum-rose-border: rgba(140, 45, 103, 0.24);
+  --sage: #1E6B4F;
+  --sage-soft: rgba(30, 107, 79, 0.11);
+
+  /* Admin Review Status Tokens */
+  --status-pending: #8A5B14;
+  --status-pending-bg: #FDF4E2;
+  --status-pending-border: #EAD19E;
+  --status-approved: #1E6B4F;
+  --status-approved-bg: #E7F7F0;
+  --status-approved-border: #B2E0CD;
+  --status-rejected: #A62B45;
+  --status-rejected-bg: #FCECEF;
+  --status-rejected-border: #F0BDC8;
+
+  /* Sticky-Note Wall 5 Pastel Palettes (Light) */
+  --note-lavender-bg: #F3ECFF;
+  --note-lavender-border: #DECFFB;
+  --note-lavender-ink: #23143D;
+  --note-lavender-accent: #6633B3;
+
+  --note-cream-bg: #FFF7E2;
+  --note-cream-border: #EEDBA6;
+  --note-cream-ink: #33250B;
+  --note-cream-accent: #855C14;
+
+  --note-mint-bg: #E9FAF3;
+  --note-mint-border: #B8EBD6;
+  --note-mint-ink: #0F3326;
+  --note-mint-accent: #1B6B4F;
+
+  --note-blush-bg: #FFF0F5;
+  --note-blush-border: #F6CCE0;
+  --note-blush-ink: #3B1527;
+  --note-blush-accent: #9E3165;
+
+  --note-sky-bg: #ECF5FF;
+  --note-sky-border: #C2DDFB;
+  --note-sky-ink: #132842;
+  --note-sky-accent: #22569B;
+
+  /* Living Silk Lavender-Iris-Gold Aurora Ribbons (Light) */
+  --aurora-1: rgba(142, 92, 232, 0.34);
+  --aurora-2: rgba(112, 162, 246, 0.23);
+  --aurora-3: rgba(228, 186, 102, 0.24);
+  --aurora-4: rgba(176, 134, 242, 0.28);
+  --aurora-grid: rgba(92, 48, 164, 0.048);
+
+  /* Interactive FX & Constellation Canvas */
+  --spotlight-color: rgba(124, 72, 214, 0.14);
+  --spotlight-gold: rgba(212, 168, 82, 0.20);
+  --fx-bloom: rgba(148, 104, 236, 0.28);
+  --fx-ring-outer: rgba(118, 66, 206, 0.56);
+  --fx-ring-inner: rgba(206, 162, 74, 0.62);
+  --fx-spark-gold: #D5A84E;
+  --fx-spark-lilac: #8E5CE6;
+  --fx-spark-iris: #6A98EF;
+  --canvas-particle-purple: rgba(116, 68, 204, 0.44);
+  --canvas-particle-gold: rgba(198, 152, 66, 0.46);
+  --canvas-link: rgba(118, 72, 198, 0.17);
+
+  /* Overlays */
+  --backdrop-bg: rgba(18, 9, 36, 0.44);
+
+  /* Featured Imperial Banner / Seal Monolith */
+  --monolith-bg: linear-gradient(142deg, #27104A 0%, #441E7E 50%, #1C0A38 100%);
+  --monolith-surface: rgba(255, 255, 255, 0.08);
+  --monolith-surface-hover: rgba(255, 255, 255, 0.14);
+  --monolith-border: rgba(236, 208, 152, 0.34);
+  --monolith-line: rgba(236, 208, 152, 0.24);
+  --monolith-ink: #FAF8FE;
+  --monolith-muted: #DDD2F0;
+  --monolith-gold: #F0D7A3;
+  --monolith-gold-soft: rgba(240, 215, 163, 0.16);
+  --monolith-shadow: 0 24px 56px -14px rgba(38, 15, 74, 0.36), 0 4px 16px rgba(38, 15, 74, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  /* Shadows */
+  --shadow-xs: 0 1px 3px rgba(24, 12, 52, 0.05);
+  --shadow-sm: 0 4px 16px -4px rgba(42, 18, 86, 0.08), 0 1px 3px rgba(24, 12, 52, 0.04);
+  --shadow-md: 0 14px 36px -10px rgba(42, 18, 86, 0.13), 0 3px 10px rgba(24, 12, 52, 0.05);
+  --shadow-lg: 0 28px 64px -14px rgba(24, 12, 52, 0.22);
+  --shadow-glass: 0 8px 28px -10px rgba(48, 22, 98, 0.09), 0 2px 6px rgba(24, 12, 52, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --shadow-glass-hover: 0 18px 44px -12px rgba(62, 26, 126, 0.16), 0 4px 12px rgba(24, 12, 52, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-popover: 0 24px 64px -14px rgba(28, 12, 62, 0.22), 0 4px 16px rgba(28, 12, 62, 0.08);
+  --shadow-note: 0 10px 26px -10px rgba(32, 18, 62, 0.16), 0 2px 6px rgba(32, 18, 62, 0.06);
+
+  /* App-Shell Geometry */
+  --sidebar-w: 276px;
+  --sidebar-collapsed-w: 76px;
+  --commandbar-h: 64px;
+  --mobile-dock-h: 64px;
+  --stage-max-w: 1240px;
+
+  /* Radii */
+  --radius-xs: 7px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+}
+
+/* ==========================================================================
+   Dark Palette: Deep Obsidian Velvet Stage + Luminous Lilac + Jewel Sticky Notes
+   ========================================================================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --sb-bg: linear-gradient(180deg, #160B2D 0%, #100722 56%, #0B0518 100%);
+  --sb-bg-solid: #100722;
+  --sb-border: rgba(236, 208, 152, 0.20);
+  --sb-shadow: 8px 0 38px -10px rgba(0, 0, 0, 0.65);
+
+  --bg: #0D0819;
+  --bg-tint: #140D26;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 18%, rgba(124, 72, 224, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 90% 16%, rgba(78, 118, 226, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 46% at 72% 92%, rgba(212, 172, 92, 0.11) 0%, transparent 64%),
+    linear-gradient(150deg, #0D081B 0%, #120B24 50%, #0A0614 100%);
+  --bg-subtle: rgba(198, 166, 250, 0.085);
+  --surface: #151024;
+  --surface-elev: #1E1733;
+  --surface-hover: #251C3E;
+
+  --glass-card: rgba(23, 17, 39, 0.78);
+  --glass-card-strong: rgba(29, 21, 49, 0.88);
+  --glass-card-hover: rgba(37, 27, 62, 0.92);
+  --glass-topbar: rgba(13, 9, 24, 0.84);
+  --glass-dock: rgba(21, 15, 36, 0.92);
+  --glass-popover: rgba(25, 18, 43, 0.97);
+  --glass-blur: blur(22px) saturate(165%);
+  --glass-blur-heavy: blur(28px) saturate(175%);
+  --glass-border: rgba(198, 166, 250, 0.14);
+  --glass-border-strong: rgba(198, 166, 250, 0.26);
+  --glass-gold-border: rgba(236, 208, 152, 0.32);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --ink: #F5F2FC;
+  --ink-soft: #D6CEE8;
+  --muted: #ABA0C7;
+  --faint: #9287B0;
+
+  --line: rgba(198, 166, 250, 0.14);
+  --line-solid: #2B2145;
+  --line-strong: rgba(198, 166, 250, 0.25);
+
+  /* Luminous Lilac (8.9:1 on #151024; #140926 on #C6A6FA = 9.5:1 AAA) */
+  --purple: #C6A6FA;
+  --purple-deep: #DBC4FD;
+  --purple-mid: #B28CF5;
+  --purple-bright: #E2CEFE;
+  --purple-soft: rgba(198, 166, 250, 0.14);
+  --purple-soft-solid: #251B3E;
+  --purple-border: rgba(198, 166, 250, 0.30);
+  --purple-ring: rgba(198, 166, 250, 0.32);
+  --on-purple: #140926;
+
+  --gold: #E6CD95;
+  --gold-bright: #F5E1B5;
+  --gold-ink: #F0D69D;
+  --gold-soft: rgba(230, 205, 149, 0.14);
+  --gold-soft-solid: #2B2216;
+  --gold-border: rgba(230, 205, 149, 0.34);
+
+  --indigo: #A6C2FA;
+  --indigo-soft: rgba(166, 194, 250, 0.14);
+  --indigo-border: rgba(166, 194, 250, 0.30);
+  --plum-rose: #F0A6CE;
+  --plum-rose-soft: rgba(240, 166, 206, 0.14);
+  --plum-rose-border: rgba(240, 166, 206, 0.30);
+  --sage: #7EE0B8;
+  --sage-soft: rgba(126, 224, 184, 0.14);
+
+  --status-pending: #F3CB7C;
+  --status-pending-bg: rgba(243, 203, 124, 0.14);
+  --status-pending-border: rgba(243, 203, 124, 0.34);
+  --status-approved: #7EE0B8;
+  --status-approved-bg: rgba(126, 224, 184, 0.14);
+  --status-approved-border: rgba(126, 224, 184, 0.34);
+  --status-rejected: #F89AB0;
+  --status-rejected-bg: rgba(248, 154, 176, 0.14);
+  --status-rejected-border: rgba(248, 154, 176, 0.34);
+
+  /* Sticky-Note Wall 5 Jewel Palettes (Dark) */
+  --note-lavender-bg: #251A3E;
+  --note-lavender-border: #473573;
+  --note-lavender-ink: #F2ECFC;
+  --note-lavender-accent: #CBAEFA;
+
+  --note-cream-bg: #2D2415;
+  --note-cream-border: #5C4926;
+  --note-cream-ink: #FBF3E0;
+  --note-cream-accent: #F0D18A;
+
+  --note-mint-bg: #132B24;
+  --note-mint-border: #275748;
+  --note-mint-ink: #E8FAF3;
+  --note-mint-accent: #7CE0BC;
+
+  --note-blush-bg: #311927;
+  --note-blush-border: #63314D;
+  --note-blush-ink: #FCECF3;
+  --note-blush-accent: #F4A5CB;
+
+  --note-sky-bg: #15253B;
+  --note-sky-border: #2A4A73;
+  --note-sky-ink: #EAF3FF;
+  --note-sky-accent: #92C2FA;
+
+  /* Aurora Ribbons (Dark Velvet Observatory) */
+  --aurora-1: rgba(144, 84, 240, 0.38);
+  --aurora-2: rgba(84, 134, 236, 0.26);
+  --aurora-3: rgba(228, 184, 98, 0.20);
+  --aurora-4: rgba(180, 122, 246, 0.30);
+  --aurora-grid: rgba(198, 166, 250, 0.052);
+
+  --spotlight-color: rgba(198, 166, 250, 0.16);
+  --spotlight-gold: rgba(236, 208, 152, 0.19);
+  --fx-bloom: rgba(198, 166, 250, 0.30);
+  --fx-ring-outer: rgba(206, 176, 255, 0.66);
+  --fx-ring-inner: rgba(244, 218, 162, 0.70);
+  --fx-spark-gold: #F4DA9F;
+  --fx-spark-lilac: #D1B8FA;
+  --fx-spark-iris: #95BEFA;
+  --canvas-particle-purple: rgba(206, 176, 255, 0.46);
+  --canvas-particle-gold: rgba(244, 218, 162, 0.48);
+  --canvas-link: rgba(198, 166, 250, 0.19);
+
+  --backdrop-bg: rgba(4, 2, 10, 0.72);
+
+  --monolith-bg: linear-gradient(142deg, #1E0D3B 0%, #341663 50%, #140829 100%);
+  --monolith-surface: rgba(255, 255, 255, 0.07);
+  --monolith-surface-hover: rgba(255, 255, 255, 0.125);
+  --monolith-border: rgba(236, 208, 152, 0.38);
+  --monolith-line: rgba(236, 208, 152, 0.24);
+  --monolith-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(236, 208, 152, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.40);
+  --shadow-sm: 0 6px 20px -4px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 18px 42px -10px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(198, 166, 250, 0.09);
+  --shadow-lg: 0 30px 70px -12px rgba(0, 0, 0, 0.78);
+  --shadow-glass: 0 12px 34px -10px rgba(0, 0, 0, 0.54), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-glass-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.70), 0 0 28px -8px rgba(154, 108, 232, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-popover: 0 28px 72px -12px rgba(0, 0, 0, 0.80), 0 0 0 1px rgba(198, 166, 250, 0.16);
+  --shadow-note: 0 14px 32px -10px rgba(0, 0, 0, 0.56), 0 2px 8px rgba(0, 0, 0, 0.32);
+}

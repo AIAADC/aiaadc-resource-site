@@ -1,18 +1,24 @@
 {
-  "name": "AIAADC 资源库",
+  "name": "AIAADC 学习资源库 · 华中科技大学人工智能与自动化学院",
   "short_name": "AIAADC",
-  "description": "人工智能与自动化学院学业资源导航与下载入口",
+  "description": "华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）官方课程资源图书馆：31 个开源仓库、1,200+ 课件真题直搜、高清修复详解与共建指南。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f7f2",
-  "theme_color": "#0f766e",
+  "background_color": "#faf8fc",
+  "theme_color": "#4B267D",
   "icons": [
     {
-      "src": "./assets/brand-mark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./assets/brand/aiaadc-medal.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/brand/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

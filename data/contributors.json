@@ -1,0 +1,190 @@
+{
+  "updatedAt": "2026-12-25",
+  "specialThanks": [
+    {
+      "name": "吴斌学长 & 「鲸落大同」23 级学长学姐",
+      "role": "大三核心资料",
+      "note": "计算机网络与自动控制原理（二）全套中英文课件、学习笔记、作业答案与历史试卷"
+    },
+    {
+      "name": "人工智能 2401 班 李明皓",
+      "role": "大二下 6 科笔记汇编",
+      "note": "计组、数据库、数据结构、自控、AI 导论、信号分析笔记与 2025 AI 正式卷解析"
+    },
+    {
+      "name": "兰雁翔",
+      "role": "C 语言专题资料",
+      "note": "14 份课件、20 份历年真题及答案与考前复习笔记（含 C++ 拓展）"
+    },
+    {
+      "name": "自动化 2401 班 杨洵姝",
+      "role": "多科手写与整理笔记",
+      "note": "模电 6–11 章总结笔记、大物、微积分、数据结构笔记与电路/物理实验报告"
+    },
+    {
+      "name": "自动化 2403 班 黎冠群",
+      "role": "高数/大物/信号笔记",
+      "note": "微积分上下、大学物理下与信号分析完整扫描笔记（538 MB）"
+    },
+    {
+      "name": "自动化 2405 班 付琸然",
+      "role": "数理基础笔记",
+      "note": "大学物理上、微积分下与概率论整理笔记"
+    },
+    {
+      "name": "人工智能 2401 班 伍逸飞",
+      "role": "大三课程笔记",
+      "note": "计算机网络与模式识别与机器学习课程笔记"
+    },
+    {
+      "name": "人工智能 2402 班 曹瀚鹏",
+      "role": "试卷与代码分享",
+      "note": "互联网技术试卷/参考代码与人工智能导论 2025–2026 第一学期试卷"
+    },
+    {
+      "name": "自动化 2403 班 陈奥",
+      "role": "数值计算方法真题",
+      "note": "计算方法往年真题合集"
+    },
+    {
+      "name": "信卓 2001 班 陈同学 / Leng Ximo / zzw 同学",
+      "role": "数字电路资料",
+      "note": "数字电路 1–7 章复习笔记与考前整理"
+    },
+    {
+      "name": "光电 1603 班 周楠森同学 / 吴同学",
+      "role": "数字电路资料",
+      "note": "数电完整课程复习资料与历年经验"
+    },
+    {
+      "name": "周乃弘 / 闫吕志 / 黄城楷 / 李恩闯",
+      "role": "分科精华笔记",
+      "note": "离散数学笔记、大物上下复习卷、不定积分笔记"
+    },
+    {
+      "name": "丁思承 / 周少波 / 李奕彤 / 王喆",
+      "role": "讲解与作业答案",
+      "note": "微积分模考讲解、三重积分讲义、自控二第九章答案、线代全讲解"
+    },
+    {
+      "name": "宫宜晗 / 邢宸硕 / 何梓涵 / 梁思源",
+      "role": "期中期末分享会",
+      "note": "微积分下与电路理论分享会课件及讲稿"
+    },
+    {
+      "name": "吴婧尧 / 陈杰 / 生科院孙同学",
+      "role": "复习与思维导图",
+      "note": "数电分享资料、考前复习与马原思维导图"
+    },
+    {
+      "name": "自学数华科整理团队",
+      "role": "数理真题整理",
+      "note": "微积分与线性代数回忆版真题公益整理"
+    },
+    {
+      "name": "人工智能 2504 班 骆语彤（PR 待合）",
+      "role": "大一速通笔记",
+      "note": "大物上、微积分下、概率论公式、线代笔记与经验分享"
+    }
+  ],
+  "githubContributors": [
+    {
+      "login": "6157894t53484-dot",
+      "commits": 227,
+      "repos": 20,
+      "url": "https://github.com/6157894t53484-dot",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/234720810?v=4&s=96"
+    },
+    {
+      "login": "WenNinghan",
+      "commits": 87,
+      "repos": 26,
+      "url": "https://github.com/WenNinghan",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/232205703?v=4&s=96"
+    },
+    {
+      "login": "EvolteEnternal",
+      "commits": 30,
+      "repos": 4,
+      "url": "https://github.com/EvolteEnternal",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/240324091?v=4&s=96"
+    },
+    {
+      "login": "SaltTfry",
+      "commits": 23,
+      "repos": 9,
+      "url": "https://github.com/SaltTfry",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/234651497?v=4&s=96"
+    },
+    {
+      "login": "AIMFllyYS",
+      "commits": 9,
+      "repos": 1,
+      "url": "https://github.com/AIMFllyYS",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/277371123?v=4&s=96"
+    },
+    {
+      "login": "HUSTwenAIA",
+      "commits": 8,
+      "repos": 5,
+      "url": "https://github.com/HUSTwenAIA",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/194586620?v=4&s=96"
+    },
+    {
+      "login": "tinyasteroid",
+      "commits": 8,
+      "repos": 2,
+      "url": "https://github.com/tinyasteroid",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/186302556?v=4&s=96"
+    },
+    {
+      "login": "xyzhou1206",
+      "commits": 5,
+      "repos": 1,
+      "url": "https://github.com/xyzhou1206",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/221485082?v=4&s=96"
+    },
+    {
+      "login": "999dy999-create",
+      "commits": 4,
+      "repos": 1,
+      "url": "https://github.com/999dy999-create",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/240950929?v=4&s=96"
+    },
+    {
+      "login": "lusun1357",
+      "commits": 2,
+      "repos": 1,
+      "url": "https://github.com/lusun1357",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/326094667?v=4&s=96"
+    },
+    {
+      "login": "Minsecrus",
+      "commits": 1,
+      "repos": 1,
+      "url": "https://github.com/Minsecrus",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/102269478?v=4&s=96"
+    },
+    {
+      "login": "Xieyy-MY",
+      "commits": 1,
+      "repos": 1,
+      "url": "https://github.com/Xieyy-MY",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/331687452?v=4&s=96"
+    },
+    {
+      "login": "CristinXie",
+      "commits": 1,
+      "repos": 1,
+      "url": "https://github.com/CristinXie",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/249962372?v=4&s=96"
+    },
+    {
+      "login": "hwg111",
+      "commits": 1,
+      "repos": 1,
+      "url": "https://github.com/hwg111",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/244522006?v=4&s=96"
+    }
+  ]
+}

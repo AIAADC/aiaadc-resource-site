@@ -1,126 +1,1567 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-fx="on">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1B0E35" />
     <meta
       name="description"
-      content="AIAADC 人工智能与自动化学院学业资源库：课程资料、笔记、分享会资源导航与下载入口。"
+      content="华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）学习资源库：32 个课程与专题目录、3,721 份课件真题与学长笔记，支持目录树浏览、内置 PDF/Markdown 在线阅读、校园留言便签墙与资料投稿审核。"
     />
-    <title>AIAADC 资源库</title>
+    <title>AIAADC 学习资源库 · 华中科技大学人工智能与自动化学院</title>
+
+    <!-- Boutique Chinese Editorial Webfont Pairing (Huiwen-mincho + Fraunces + Outfit + LXGW WenKai + Maple Mono NF CN) -->
+    <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
+    <link rel="preconnect" href="https://gstatic.loli.net" crossorigin />
+    <link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.loli.net/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fontsapi.zeoseven.com/256/main/result.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fontsapi.zeoseven.com/292/main/result.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fontsapi.zeoseven.com/442/main/result.css"
+    />
+
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./assets/brand-mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="./assets/brand/favicon.png" type="image/png" />
+
+    <!-- Strict 5-Layer v4 Stylesheet Order -->
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/motion.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+    <link rel="stylesheet" href="./styles/components.css" />
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="AIAADC 资源库首页">
-        <img src="./assets/brand-mark.svg" alt="" width="40" height="40" />
-        <span>
-          <strong>AIAADC 资源库</strong>
-          <small>人工智能与自动化学院学业资源导航</small>
-        </span>
-      </a>
-      <nav class="nav-actions" aria-label="快速入口">
-        <a href="https://github.com/AIAADC" target="_blank" rel="noreferrer">GitHub</a>
-        <button id="installApp" class="icon-button" type="button" hidden title="安装到桌面">
-          <span aria-hidden="true">⬇</span>
-          <span>安装</span>
-        </button>
-      </nav>
-    </header>
+    <!-- Ambient Living Aurora & Interactive Constellation Layer -->
+    <div id="auroraLayer" class="aurora-layer" aria-hidden="true">
+      <div class="aurora-orb aurora-orb--amethyst"></div>
+      <div class="aurora-orb aurora-orb--orchid"></div>
+      <div class="aurora-orb aurora-orb--champagne"></div>
+      <div class="aurora-orb aurora-orb--sweep"></div>
+      <div class="aurora-mesh"></div>
+    </div>
+    <canvas id="ambientCanvas" class="ambient-canvas" aria-hidden="true"></canvas>
+    <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
 
-    <main>
-      <section class="dashboard">
-        <div class="intro">
-          <p class="eyebrow">Course resources / notes / presentations</p>
-          <h1>把课程资料整理成同学随手可用的资源地图</h1>
-          <p class="summary">
-            GitHub 继续作为维护源，网站侧提供课程检索、分类浏览和镜像下载状态；移动端可添加到桌面，作为轻量 App 使用。
-          </p>
+    <!-- Dual-Platform App-Shell (NO z-index on .app-shell so mobile layers stack cleanly in root) -->
+    <div id="appShell" class="app-shell" data-sidebar="expanded">
+      <!-- Mobile Slide-Out Sidebar Backdrop -->
+      <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+      <!-- Deep Imperial Velvet-Plum Left Sidebar Tree Explorer -->
+      <aside id="appSidebar" class="app-sidebar" aria-label="主导航与课程目录树">
+        <div class="sidebar-header">
+          <a
+            id="brandHome"
+            class="brand"
+            href="#overview"
+            data-route="overview"
+            aria-label="AIAADC 学习资源库首页"
+          >
+            <img
+              class="brand-seal"
+              src="./assets/brand/aiaadc-medal.png"
+              alt="AIAADC 院标"
+              width="36"
+              height="36"
+            />
+            <span class="brand-text">
+              <strong>AIAADC 资源库</strong>
+              <small>人工智能与自动化学院</small>
+            </span>
+          </a>
+
+          <button
+            id="sidebarCollapseBtn"
+            class="icon-btn sb-icon-btn sidebar-collapse-btn"
+            type="button"
+            title="收起或展开侧边栏"
+            aria-label="收起或展开侧边栏"
+            aria-expanded="true"
+          >
+            <svg class="icon-sm collapse-chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="duotone-fill" d="M4 5h4v14H4z" />
+              <path d="M15 6l-6 6 6 6" />
+              <path d="M5 5v14" />
+            </svg>
+          </button>
+
+          <button
+            id="sidebarCloseBtn"
+            class="icon-btn sb-icon-btn mobile-only"
+            type="button"
+            aria-label="关闭侧边导航"
+          >
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
         </div>
-        <div class="visual-panel" aria-label="资源结构示意">
-          <img src="./assets/resource-map.svg" alt="AIAADC 资源库从 GitHub 同步到网站和镜像下载的结构示意图" />
+
+        <nav class="sidebar-scroll" aria-label="主功能与课程目录">
+          <!-- Primary Navigation -->
+          <div class="sidebar-group">
+            <p class="sidebar-group-label">快捷入口</p>
+
+            <button
+              class="sidebar-nav-item is-active"
+              type="button"
+              data-route="overview"
+              title="首页"
+              aria-current="page"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5Z" />
+                  <path d="M9.5 20.5v-5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v5.5" />
+                </svg>
+              </span>
+              <span class="nav-label">首页</span>
+            </button>
+
+            <button
+              class="sidebar-nav-item"
+              type="button"
+              data-route="exams"
+              title="真题与解析"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <path d="M12 6.2C10.3 4.9 8.1 4.4 5.2 4.7a1.2 1.2 0 0 0-1.2 1.2v11.6a1.2 1.2 0 0 0 1.2 1.2c2.9-.3 5.1.2 6.8 1.6 1.7-1.4 3.9-1.9 6.8-1.6a1.2 1.2 0 0 0 1.2-1.2V5.9a1.2 1.2 0 0 0-1.2-1.2c-2.9-.3-5.1.2-6.8 1.5Z" />
+                  <path d="M12 6.2v14.1" />
+                </svg>
+              </span>
+              <span class="nav-label">真题与解析</span>
+              <span class="sb-badge" id="badgeExams">77</span>
+            </button>
+
+            <button
+              class="sidebar-nav-item"
+              type="button"
+              data-route="reader"
+              title="文档阅读器（支持 PDF / PPT / Word / Markdown / 代码）"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+                  <path d="M8.5 9.5h7M8.5 13h5M8.5 16.5h3" />
+                  <path d="M17 15.5l1.8 1.8" />
+                </svg>
+              </span>
+              <span class="nav-label">文档阅读器</span>
+              <span class="sb-badge sb-badge--soft">PDF·PPT</span>
+            </button>
+
+            <button
+              class="sidebar-nav-item"
+              type="button"
+              data-route="files"
+              title="全库文件"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l1.8 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z" />
+                  <path d="M3.5 10.5h17" />
+                </svg>
+              </span>
+              <span class="nav-label">全库文件</span>
+              <span class="sb-badge" id="badgeFiles">1,389</span>
+            </button>
+
+            <button
+              class="sidebar-nav-item"
+              type="button"
+              data-route="wall"
+              title="留言便签墙"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <path d="M5 18.5 4.2 21l3-1h9.8a2.5 2.5 0 0 0 2.5-2.5v-10A2.5 2.5 0 0 0 17 5H7A2.5 2.5 0 0 0 4.5 7.5v8.3c0 1 .2 1.9.5 2.7Z" />
+                  <path d="M8.5 10.5h7M8.5 14h4.5" />
+                </svg>
+              </span>
+              <span class="nav-label">留言便签墙</span>
+              <span class="sb-badge" id="badgeWall">6</span>
+            </button>
+
+            <button
+              class="sidebar-nav-item"
+              type="button"
+              data-route="upload"
+              title="上传与审核"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <path d="M12 15.5v-10M8.2 9.2 12 5.4l3.8 3.8" />
+                  <path d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15" />
+                </svg>
+              </span>
+              <span class="nav-label">上传与审核</span>
+            </button>
+
+            <button
+              class="sidebar-nav-item"
+              type="button"
+              data-route="contributors"
+              title="贡献者名单"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <path d="M12 3.8 14.3 9l5.5.5-4.2 3.7 1.3 5.4L12 15.7l-4.9 2.9 1.3-5.4L4.2 9.5l5.5-.5L12 3.8Z" />
+                </svg>
+              </span>
+              <span class="nav-label">贡献者名单</span>
+              <span class="sb-badge" id="badgeContribs">14+</span>
+            </button>
+          </div>
+
+          <!-- Expandable Multi-Level Course Directory Tree (Grade -> Repo -> Real Folders) -->
+          <div class="sidebar-group sidebar-tree-group">
+            <div class="sidebar-tree-heading">
+              <p class="sidebar-group-label">课程目录树</p>
+              <button
+                class="sb-text-link"
+                type="button"
+                data-route="explorer"
+                title="在右侧打开完整课程目录"
+              >全部</button>
+            </div>
+            <div
+              id="sidebarTree"
+              class="sidebar-tree"
+              role="tree"
+              aria-label="分年级课程与文件夹目录树"
+            ></div>
+          </div>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a
+            class="sidebar-gh-card"
+            href="https://github.com/AIAADC"
+            target="_blank"
+            rel="noreferrer"
+            title="前往 GitHub AIAADC 组织"
+          >
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="duotone-fill" d="M12 2.5a9.5 9.5 0 0 0-3 18.5v-3.2c-2.6.5-3.2-1.2-3.2-1.2a2.5 2.5 0 0 0-1-1.4c-.8-.6.1-.6.1-.6a2 2 0 0 1 1.5 1 2 2 0 0 0 2.7.8 2 2 0 0 1 .6-1.3c-2.2-.2-4.5-1.1-4.5-4.9a3.8 3.8 0 0 1 1-2.7 3.5 3.5 0 0 1 .1-2.6s.8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1a3.5 3.5 0 0 1 .1 2.6 3.8 3.8 0 0 1 1 2.7c0 3.8-2.3 4.7-4.5 4.9a2.3 2.3 0 0 1 .6 1.8V21a9.5 9.5 0 0 0-3-18.5Z" />
+              <path d="M9 19c-4.5 1.4-4.5-2.5-6-3m12 6v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V22" />
+            </svg>
+            <span class="sidebar-footer-copy">
+              <strong>GitHub · AIAADC</strong>
+              <small>aiaadc.github.io</small>
+            </span>
+            <svg class="icon-xs sidebar-footer-ext" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 17 17 7M9 7h8v8" />
+            </svg>
+          </a>
         </div>
-      </section>
+      </aside>
 
-      <section class="stats-grid" aria-label="资源概览">
-        <article>
-          <span id="repoCount">--</span>
-          <p>资源仓库</p>
-        </article>
-        <article>
-          <span id="mirrorCount">--</span>
-          <p>已配置镜像</p>
-        </article>
-        <article>
-          <span id="latestUpdate">--</span>
-          <p>最近更新</p>
-        </article>
-      </section>
+      <!-- Right Main Workspace Column -->
+      <div class="app-main">
+        <!-- Compact Sticky Top Command Bar -->
+        <header id="commandBar" class="command-bar">
+          <div class="command-left">
+            <button
+              id="mobileMenuBtn"
+              class="icon-btn mobile-only"
+              type="button"
+              aria-label="展开课程目录侧边栏"
+              aria-expanded="false"
+              aria-controls="appSidebar"
+            >
+              <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h12" />
+              </svg>
+            </button>
 
-      <section class="toolbar" aria-label="筛选资源">
-        <label class="search-box">
-          <span aria-hidden="true">⌕</span>
-          <input id="searchInput" type="search" placeholder="搜索课程、资料、标签" autocomplete="off" />
-        </label>
+            <a
+              id="mobileBrandLink"
+              class="mobile-brand mobile-only"
+              href="#overview"
+              data-route="overview"
+              aria-label="返回 AIAADC 首页"
+            >
+              <img
+                class="mobile-brand-seal"
+                src="./assets/brand/aiaadc-medal.png"
+                alt="AIAADC 院标"
+                width="30"
+                height="30"
+              />
+              <span>AIAADC</span>
+            </a>
 
-        <div class="filters" role="group" aria-label="年级筛选">
-          <button class="filter is-active" type="button" data-filter="grade" data-value="all">全部</button>
-          <button class="filter" type="button" data-filter="grade" data-value="大一">大一</button>
-          <button class="filter" type="button" data-filter="grade" data-value="大二">大二</button>
-          <button class="filter" type="button" data-filter="grade" data-value="大三">大三</button>
-          <button class="filter" type="button" data-filter="grade" data-value="跨年级">跨年级</button>
-          <button class="filter" type="button" data-filter="grade" data-value="专题">专题</button>
+            <div class="command-crumb">
+              <span id="currentViewKicker" class="command-kicker">HUST · AIA STUDY HUB</span>
+              <strong id="currentViewTitle" class="command-title">首页</strong>
+            </div>
+          </div>
+
+          <!-- Global Live Spotlight Search + Popover -->
+          <div class="cmd-search-wrap">
+            <form id="globalSearchForm" class="cmd-search-bar" role="search">
+              <svg class="icon-sm cmd-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="duotone-fill" cx="11" cy="11" r="6.5" />
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m20 20-3.8-3.8" />
+              </svg>
+              <input
+                id="globalSearchInput"
+                class="cmd-search-input"
+                type="search"
+                placeholder="搜课程、真题、课件或笔记（如：线性代数、数电、8086）"
+                autocomplete="off"
+                aria-label="全站搜索课程与文件"
+                aria-controls="searchPopover"
+                aria-expanded="false"
+              />
+              <button
+                id="globalSearchClear"
+                class="cmd-clear-btn"
+                type="button"
+                aria-label="清空搜索"
+                hidden
+              >
+                <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+              <kbd class="kbd-hint" title="按 / 或 Ctrl+K 聚焦搜索">/</kbd>
+            </form>
+
+            <div
+              id="searchPopover"
+              class="search-popover"
+              role="listbox"
+              aria-label="实时搜索结果"
+              hidden
+            >
+              <div class="popover-section" id="searchPopoverReposWrap">
+                <div class="popover-label">课程目录</div>
+                <div id="searchPopoverRepos"></div>
+              </div>
+              <div class="popover-section" id="searchPopoverFilesWrap">
+                <div class="popover-label">在线阅读文件</div>
+                <div id="searchPopoverFiles"></div>
+              </div>
+              <div id="searchPopoverEmpty" class="popover-empty" hidden>
+                没有直接匹配项，按 Enter 前往全库搜索
+              </div>
+              <div id="searchPopoverFooter" class="popover-footer"></div>
+            </div>
+          </div>
+
+          <div class="command-actions">
+            <button
+              id="fxToggleBtn"
+              class="icon-btn is-active"
+              type="button"
+              title="切换流光背景与点击特效"
+              aria-label="切换流光背景与点击特效"
+              aria-pressed="true"
+            >
+              <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="duotone-fill" d="m12 3 1.9 4.7 4.6 1.8-4.6 1.8L12 16l-1.9-4.7-4.6-1.8 4.6-1.8L12 3Z" />
+                <path d="m12 3 1.9 4.7 4.6 1.8-4.6 1.8L12 16l-1.9-4.7-4.6-1.8 4.6-1.8L12 3Z" />
+                <path d="m19 16 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" />
+              </svg>
+            </button>
+
+            <button
+              id="themeToggle"
+              class="icon-btn"
+              type="button"
+              title="切换浅色/深色主题"
+              aria-label="切换浅色/深色主题"
+            >
+              <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="duotone-fill" d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+                <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+              </svg>
+            </button>
+
+            <button id="installApp" class="btn-soft btn-sm" type="button" hidden>安装应用</button>
+
+            <a
+              class="btn-primary btn-sm topbar-gh"
+              href="https://github.com/AIAADC"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="打开 GitHub 组织主页"
+            >
+              <span class="topbar-gh-label">GitHub</span>
+              <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 17 17 7M9 7h8v8" />
+              </svg>
+            </a>
+          </div>
+        </header>
+
+        <!-- Focused 8-View Workspace Stage -->
+        <main id="workspaceStage" class="workspace-stage">
+          <!-- VIEW 1: Home Overview + Super-Granular Subject Direct Matrix -->
+          <section
+            id="view-overview"
+            class="workspace-view is-active"
+            data-view="overview"
+            aria-label="首页与课程直达"
+          >
+            <div class="overview-hero">
+              <div class="hero-welcome-card glass-surface" data-spotlight>
+                <p class="hero-kicker">
+                  <span class="kicker-rule" aria-hidden="true"></span>
+                  <span>华中科技大学 · 人工智能与自动化学院学业发展与支持中心</span>
+                </p>
+
+                <h1 class="hero-title">
+                  把学院大一到大三的课件、真题和笔记，<br />整理在一个<span class="accent-text">顺手的地方</span>
+                </h1>
+
+                <p class="hero-desc">
+                  覆盖 32 个课程与专题目录、3,721 份学习资料。左侧按年级目录逐层展开，点开文件即可直接在线阅读或下载。
+                </p>
+
+                <div class="hero-metrics" aria-label="资料库实时统计">
+                  <div class="hero-metric">
+                    <strong id="statRepos" class="tabular-nums">32</strong>
+                    <span>课程目录</span>
+                  </div>
+                  <div class="hero-metric">
+                    <strong id="statFiles" class="tabular-nums">3,721</strong>
+                    <span>资料文件</span>
+                  </div>
+                  <div class="hero-metric">
+                    <strong id="statSize" class="tabular-nums">3.24 GB</strong>
+                    <span>总容量</span>
+                  </div>
+                  <div class="hero-metric">
+                    <strong id="statDocs" class="tabular-nums">1,389</strong>
+                    <span>可检索文档</span>
+                  </div>
+                </div>
+
+                <div class="hero-actions">
+                  <button class="btn-primary" type="button" data-route="explorer">
+                    <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <path class="duotone-fill" d="M3 7a2 2 0 0 1 2-2h4.6l2 2.4H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+                      <path d="M3 7a2 2 0 0 1 2-2h4.6l2 2.4H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+                    </svg>
+                    <span>浏览全部课程目录</span>
+                  </button>
+                  <button class="btn-subtle" type="button" data-route="files">
+                    <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle class="duotone-fill" cx="11" cy="11" r="6.5" />
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m20 20-3.8-3.8" />
+                    </svg>
+                    <span>全库搜文件</span>
+                  </button>
+                  <button class="btn-soft" type="button" data-route="wall">
+                    <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <path class="duotone-fill" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V15l-5 5H5.5A1.5 1.5 0 0 1 4 18.5v-13Z" />
+                      <path d="M15 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V15l-5 5Z" />
+                      <path d="M15 20v-4.5a.5.5 0 0 1 .5-.5H20" />
+                    </svg>
+                    <span>留言便签墙</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Spacious Centered Royal-Purple Seal Monument & Flagship Exam Card -->
+              <aside
+                class="hero-monolith"
+                data-spotlight="gold"
+                aria-label="AIAADC 官方徽记与本期推荐真题"
+              >
+                <div class="monolith-head">
+                  <span class="monolith-tag">HUST · AIA ARCHIVE</span>
+                  <span class="monolith-edition">OPEN LIBRARY</span>
+                </div>
+
+                <div class="seal-stage monolith-seal-stage">
+                  <div class="seal-aura" aria-hidden="true"></div>
+                  <div class="seal-orbit-ring" aria-hidden="true"></div>
+                  <div class="seal-orbit-ring seal-orbit-ring--inner" aria-hidden="true"></div>
+                  <img
+                    class="monolith-seal"
+                    src="./assets/brand/aiaadc-seal-gold.png"
+                    alt="华中科技大学人工智能与自动化学院学业发展与支持中心徽章"
+                    width="144"
+                    height="144"
+                  />
+                </div>
+
+                <div class="monolith-caption">
+                  <strong class="monolith-org">学业发展与支持中心</strong>
+                  <span class="monolith-sub">Academic &amp; Development Support Center · AIA</span>
+                </div>
+
+                <div class="monolith-divider" aria-hidden="true"></div>
+
+                <div class="monolith-spotlight" id="heroSpotlight">
+                  <button
+                    class="spotlight-link"
+                    type="button"
+                    data-route="exams"
+                  >
+                    <div class="spotlight-copy">
+                      <span class="spotlight-kicker">高清重排真题 · 支持站内直读</span>
+                      <strong class="spotlight-title">2024–2025《线性代数》考试试卷与详解 PDF</strong>
+                      <span class="spotlight-meta">9 页矢量重排 · 19 题全解 · SymPy 验算</span>
+                    </div>
+                    <span class="spotlight-arrow" aria-hidden="true">
+                      <svg class="icon-sm" viewBox="0 0 24 24">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+
+                <div class="monolith-quick-foot">
+                  <button class="monolith-foot-link" type="button" data-route="exams">
+                    <span>全部真题与解析</span>
+                    <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </button>
+                  <span class="monolith-foot-sep" aria-hidden="true"></span>
+                  <button class="monolith-foot-link" type="button" data-route="upload">
+                    <span>上传补充资料</span>
+                    <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5" />
+                    </svg>
+                  </button>
+                </div>
+              </aside>
+            </div>
+
+            <!-- Super-Granular Subject & Notes Direct Matrix -->
+            <div class="overview-block" id="homeSubjectMatrix">
+              <div class="block-head">
+                <div>
+                  <p class="view-kicker">SUBJECT QUICK ACCESS</p>
+                  <h2 class="block-title">按学科和学长笔记直达目录</h2>
+                </div>
+                <span class="muted-small">点选任意课程，自动展开左侧目录树并打开该科全部文件</span>
+              </div>
+
+              <div class="matrix-grid reveal-stagger">
+                <!-- 大一课程 -->
+                <article class="matrix-card glass-surface" data-spotlight>
+                  <div class="matrix-card-head">
+                    <div class="matrix-card-title">
+                      <span class="grade-dot grade-dot--g1" aria-hidden="true"></span>
+                      <h3>大一课程</h3>
+                    </div>
+                    <button
+                      class="link-btn"
+                      type="button"
+                      data-open-grade="大一"
+                    >看全部大一</button>
+                  </div>
+                  <div class="matrix-chips">
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-freshman-in-AIA" data-open-dir="微积分上">微积分上</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-freshman-in-AIA" data-open-dir="微积分下">微积分下</button>
+                    <button class="subject-chip" type="button" data-open-repo="wjf">微积分模考</button>
+                    <button class="subject-chip" type="button" data-open-repo="linear-algebra">线性代数</button>
+                    <button class="subject-chip" type="button" data-open-repo="Probability-and-Statistics">概率论与数理统计</button>
+                    <button class="subject-chip" type="button" data-open-repo="C-Programming-Language">C 语言</button>
+                    <button class="subject-chip" type="button" data-open-repo="Physics-1">大学物理（上）</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-freshman-in-AIA" data-open-dir="大学英语">大学英语</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-freshman-in-AIA" data-open-dir="思想道德与法治">思修</button>
+                  </div>
+                </article>
+
+                <!-- 大二课程 -->
+                <article class="matrix-card glass-surface" data-spotlight>
+                  <div class="matrix-card-head">
+                    <div class="matrix-card-title">
+                      <span class="grade-dot grade-dot--g2" aria-hidden="true"></span>
+                      <h3>大二课程</h3>
+                    </div>
+                    <button
+                      class="link-btn"
+                      type="button"
+                      data-open-grade="大二"
+                    >看全部大二</button>
+                  </div>
+                  <div class="matrix-chips">
+                    <button class="subject-chip" type="button" data-open-repo="Physics-2">大学物理（下）</button>
+                    <button class="subject-chip" type="button" data-open-repo="Circuit-Theory">电路理论</button>
+                    <button class="subject-chip" type="button" data-open-repo="Digital-circuit">数字电路</button>
+                    <button class="subject-chip" type="button" data-open-repo="Analog-Electronics-Technology">模拟电子技术</button>
+                    <button class="subject-chip" type="button" data-open-repo="Data-Structure">数据结构</button>
+                    <button class="subject-chip" type="button" data-open-repo="Introduction-to-Signals-and-Systems">信号与系统</button>
+                    <button class="subject-chip" type="button" data-open-repo="Principles-of-Automatic-Control">自控原理（一）</button>
+                    <button class="subject-chip" type="button" data-open-repo="AIAADC-Complex-Functions-and-Integral-Transforms">复变函数</button>
+                    <button class="subject-chip" type="button" data-open-repo="Discrete-Mathematics">离散数学</button>
+                    <button class="subject-chip" type="button" data-open-repo="Introduction-to-Artificial-Intelligence">人工智能导论</button>
+                    <button class="subject-chip" type="button" data-open-repo="Numerical-Methods">数值计算方法</button>
+                    <button class="subject-chip" type="button" data-open-repo="Foundation-of-data-science">数据科学基础</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-sophomore-in-AIA" data-open-dir="马原">马原与习概</button>
+                  </div>
+                </article>
+
+                <!-- 大三课程 -->
+                <article class="matrix-card glass-surface" data-spotlight>
+                  <div class="matrix-card-head">
+                    <div class="matrix-card-title">
+                      <span class="grade-dot grade-dot--g3" aria-hidden="true"></span>
+                      <h3>大三课程</h3>
+                    </div>
+                    <button
+                      class="link-btn"
+                      type="button"
+                      data-open-grade="大三"
+                    >看全部大三</button>
+                  </div>
+                  <div class="matrix-chips">
+                    <button class="subject-chip" type="button" data-open-repo="Principles-of-Automatic-Control-">自控原理（二）</button>
+                    <button class="subject-chip" type="button" data-open-repo="Computer-Networks">计算机网络</button>
+                    <button class="subject-chip" type="button" data-open-repo="Principles-of-Microcomputers">微机原理</button>
+                    <button class="subject-chip" type="button" data-open-repo="Pattern-Recognition-and-Machine-Learning">模式识别与机器学习</button>
+                    <button class="subject-chip" type="button" data-open-repo="Fundamentals-of-Electric-Machines-and-Drives">电机拖动基础</button>
+                    <button class="subject-chip" type="button" data-open-repo="Sensor-Principles-and-Applications">传感技术</button>
+                  </div>
+                </article>
+
+                <!-- 学长笔记与开源项目 -->
+                <article class="matrix-card glass-surface" data-spotlight="gold">
+                  <div class="matrix-card-head">
+                    <div class="matrix-card-title">
+                      <span class="grade-dot grade-dot--sp" aria-hidden="true"></span>
+                      <h3>学长笔记与开源项目</h3>
+                    </div>
+                    <button
+                      class="link-btn"
+                      type="button"
+                      data-open-grade="专题"
+                    >看全部笔记专题</button>
+                  </div>
+                  <div class="matrix-chips">
+                    <button class="subject-chip subject-chip--gold" type="button" data-open-repo="Note-Sharing" data-open-dir="自动化2403班-黎冠群">黎冠群笔记</button>
+                    <button class="subject-chip subject-chip--gold" type="button" data-open-repo="Note-Sharing" data-open-dir="人工智能2401班-李明皓">李明皓笔记</button>
+                    <button class="subject-chip subject-chip--gold" type="button" data-open-repo="Note-Sharing" data-open-dir="自动化2401班-杨洵姝">杨洵姝笔记</button>
+                    <button class="subject-chip subject-chip--gold" type="button" data-open-repo="Note-Sharing" data-open-dir="自动化2405班-付琸然">付琸然笔记</button>
+                    <button class="subject-chip subject-chip--gold" type="button" data-open-repo="Note-Sharing" data-open-dir="人工智能2401班-伍逸飞">伍逸飞笔记</button>
+                    <button class="subject-chip subject-chip--gold" type="button" data-open-repo="student-projects">同学开源项目</button>
+                    <button class="subject-chip subject-chip--gold" type="button" data-open-repo="Final-Exam-Presentation">期中 / 期末分享会</button>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 2: Full-Screen Course & Folder Tree Explorer -->
+          <section
+            id="view-explorer"
+            class="workspace-view"
+            data-view="explorer"
+            aria-label="课程目录与文件浏览器"
+          >
+            <nav id="explorerBreadcrumb" class="explorer-breadcrumb" aria-label="目录面包屑"></nav>
+
+            <div id="explorerHeader" class="explorer-header glass-surface">
+              <div class="explorer-header-info">
+                <div class="chips" id="explorerBadges"></div>
+                <h2 id="explorerTitle">全部课程目录</h2>
+                <p id="explorerMeta" class="muted-small">从左侧课程目录树或下方文件夹卡片进入对应学科查看课件与真题。</p>
+              </div>
+              <div id="explorerActions" class="explorer-actions"></div>
+            </div>
+
+            <div id="explorerReleasesWrap" class="explorer-releases-wrap glass-surface" hidden>
+              <div class="explorer-releases-head">
+                <span class="chip chip-gold">大文件 Releases</span>
+                <span class="muted-small">超过 GitHub 单文件限制的整合包或大课件</span>
+              </div>
+              <div id="explorerReleases" class="explorer-releases-list"></div>
+            </div>
+
+            <div id="explorerToolbar" class="toolbar glass-surface">
+              <button id="explorerBackUpBtn" class="btn-soft btn-sm" type="button" hidden>
+                <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 12H5M11 6l-6 6 6 6" />
+                </svg>
+                <span>返回上一级</span>
+              </button>
+
+              <label class="search-field">
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="duotone-fill" cx="11" cy="11" r="6.5" />
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m20 20-3.8-3.8" />
+                </svg>
+                <input
+                  id="explorerSearchInput"
+                  type="search"
+                  placeholder="在当前目录筛选课程、文件夹或文件名…"
+                  autocomplete="off"
+                />
+              </label>
+
+              <label class="toggle-chip">
+                <input type="checkbox" id="explorerExamOnly" />
+                <span>仅看真题 / 习题 / 答案</span>
+              </label>
+            </div>
+
+            <div id="explorerFoldersWrap" class="explorer-folders-wrap">
+              <div id="explorerFoldersGrid" class="explorer-folders-grid reveal-stagger"></div>
+            </div>
+
+            <div id="explorerFilesWrap" class="explorer-files-wrap">
+              <div class="result-meta-bar">
+                <span id="explorerFileCount" class="tabular-nums">目录文件列表</span>
+                <span class="muted-small">点击文件名或「在线阅读」可直接在站内打开阅览</span>
+              </div>
+
+              <div class="file-table-wrap glass-surface">
+                <table class="file-table" aria-label="当前目录文件列表">
+                  <thead>
+                    <tr>
+                      <th>文件名与路径</th>
+                      <th>所属仓库</th>
+                      <th>格式</th>
+                      <th>大小</th>
+                      <th class="col-actions">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="explorerFileTableBody"></tbody>
+                </table>
+              </div>
+
+              <div id="explorerFileCardList" class="file-card-list" aria-label="当前目录移动端文件列表"></div>
+
+              <div id="explorerEmpty" class="empty-card" hidden>
+                <p>当前目录下没有找到匹配的文件，试试清空筛选或切换左侧其他目录。</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 3: Full-Screen Built-in Online Reader -->
+          <section
+            id="view-reader"
+            class="workspace-view"
+            data-view="reader"
+            aria-label="内置在线文档阅读器"
+          >
+            <div id="readerToolbar" class="reader-toolbar glass-surface">
+              <div class="reader-toolbar-left">
+                <button id="readerBackBtn" class="btn-soft btn-sm" type="button">
+                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 12H5M11 6l-6 6 6 6" />
+                  </svg>
+                  <span>返回目录</span>
+                </button>
+
+                <button
+                  id="readerRailToggle"
+                  class="icon-btn reader-tool-btn"
+                  type="button"
+                  title="显示或隐藏同目录文件列表"
+                  aria-label="显示或隐藏同目录文件列表"
+                  aria-expanded="true"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect class="duotone-fill" x="3.5" y="4" width="6" height="16" rx="1" />
+                    <rect x="3.5" y="4" width="17" height="16" rx="2" />
+                    <path d="M9.5 4v16" />
+                  </svg>
+                </button>
+
+                <div class="reader-file-info">
+                  <strong id="readerFileTitle">请选择要阅读的文件</strong>
+                  <span id="readerFileMeta" class="muted-small">支持 PDF、Markdown、代码 / TeX、图片与 Office 在线预览</span>
+                </div>
+              </div>
+
+              <div class="reader-toolbar-right">
+                <div id="readerPdfControls" class="reader-pdf-controls" hidden>
+                  <button id="pdfPrevBtn" class="icon-btn reader-tool-btn" type="button" title="上一页" aria-label="上一页">
+                    <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m15 6-6 6 6 6" />
+                    </svg>
+                  </button>
+                  <span id="pdfPageInfo" class="reader-pill tabular-nums">1 / 1</span>
+                  <button id="pdfNextBtn" class="icon-btn reader-tool-btn" type="button" title="下一页" aria-label="下一页">
+                    <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </button>
+                  <span class="reader-sep" aria-hidden="true"></span>
+                  <button id="pdfZoomOutBtn" class="icon-btn reader-tool-btn" type="button" title="缩小" aria-label="缩小">
+                    <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14" />
+                    </svg>
+                  </button>
+                  <span id="pdfZoomInfo" class="reader-pill tabular-nums">100%</span>
+                  <button id="pdfZoomInBtn" class="icon-btn reader-tool-btn" type="button" title="放大" aria-label="放大">
+                    <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                  <button id="pdfFitBtn" class="btn-soft btn-xs" type="button" title="适应阅读区宽度">适宽</button>
+                </div>
+
+                <button
+                  id="readerAnnoToggleBtn"
+                  class="btn-soft btn-sm"
+                  type="button"
+                  title="打开荧光笔 / 红笔 / 疑问便签工具栏"
+                >
+                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                  <span>批注</span>
+                </button>
+
+                <button
+                  id="readerNotesToggleBtn"
+                  class="btn-soft btn-sm reader-notes-btn"
+                  type="button"
+                  title="查看批注列表、导出带批注 PDF 或笔记"
+                >
+                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 4h11l3 3v13H5Z" />
+                    <path d="M9 11h6M9 15h4" />
+                  </svg>
+                  <span>笔记</span>
+                  <span id="readerAnnoBadge" class="reader-anno-badge" hidden>0</span>
+                  <span id="readerAnnoDirtyDot" class="reader-dirty-dot" hidden title="有未导出的批注"></span>
+                </button>
+
+                <button
+                  id="readerAiToggleBtn"
+                  class="btn-ai btn-sm"
+                  type="button"
+                  title="打开 AI 助教（已支持一键生成复盘 Prompt 与导出当前页标注图）"
+                >
+                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9Z" />
+                  </svg>
+                  <span>AI 助教</span>
+                </button>
+
+                <button
+                  id="readerFullscreenBtn"
+                  class="icon-btn reader-tool-btn"
+                  type="button"
+                  title="全屏阅读"
+                  aria-label="全屏阅读"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
+                  </svg>
+                </button>
+
+                <a id="readerDownloadBtn" class="btn-subtle btn-sm" href="#" download>
+                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 4v12M7.5 11.5 12 16l4.5-4.5M4 20h16" />
+                  </svg>
+                  <span>下载</span>
+                </a>
+
+                <a id="readerGithubBtn" class="btn-soft btn-sm" href="#" target="_blank" rel="noreferrer">
+                  <span>GitHub</span>
+                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 17 17 7M9 7h8v8" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            <div id="annoRibbon" class="anno-ribbon glass-surface" hidden aria-label="PDF 批注工具栏">
+              <div class="anno-ribbon-group">
+                <button type="button" class="anno-tool-btn is-active" data-anno-tool="cursor" title="选择与滚动（默认）">滚动</button>
+                <button type="button" class="anno-tool-btn" data-anno-tool="hl" title="荧光笔高亮">荧光笔</button>
+                <button type="button" class="anno-tool-btn" data-anno-tool="pen" title="自由画笔圈画">画笔</button>
+                <button type="button" class="anno-tool-btn" data-anno-tool="pin" title="点击页面贴疑问/重点便签">贴便签</button>
+                <button type="button" class="anno-tool-btn" data-anno-tool="eraser" title="点击擦除单笔">橡皮</button>
+              </div>
+              <span class="reader-sep" aria-hidden="true"></span>
+              <div class="anno-ribbon-group" aria-label="画笔颜色">
+                <button type="button" class="anno-color-dot is-active" data-anno-color="#FACC15" style="--dot:#FACC15" title="荧光黄"></button>
+                <button type="button" class="anno-color-dot" data-anno-color="#E11D48" style="--dot:#E11D48" title="疑问玫红"></button>
+                <button type="button" class="anno-color-dot" data-anno-color="#7C3AED" style="--dot:#7C3AED" title="学院紫"></button>
+                <button type="button" class="anno-color-dot" data-anno-color="#10B981" style="--dot:#10B981" title="掌握翡翠"></button>
+              </div>
+              <span class="reader-sep" aria-hidden="true"></span>
+              <div class="anno-ribbon-group">
+                <button type="button" class="anno-flag-btn" id="annoMarkHardBtn" title="把当前页标为不会/疑问">标不会</button>
+                <button type="button" class="anno-flag-btn" id="annoMarkKeyBtn" title="把当前页标为重点">标重点</button>
+                <button type="button" class="anno-tool-btn" id="annoUndoBtn" disabled title="撤销上一笔">撤销</button>
+                <button type="button" class="anno-tool-btn" id="annoClearPageBtn" title="清空当前页全部批注">清当页</button>
+              </div>
+              <div class="anno-ribbon-right">
+                <button type="button" class="btn-primary btn-xs" id="annoRibbonExportPdfBtn">导出批注 PDF</button>
+                <button type="button" class="btn-soft btn-xs" id="annoRibbonExportMdBtn">导出 .md</button>
+              </div>
+            </div>
+
+            <div class="reader-layout" id="readerLayout">
+              <aside id="readerFileRail" class="reader-rail glass-surface" aria-label="同目录文件切换">
+                <div class="reader-rail-head">
+                  <strong id="readerRailTitle">同目录文件</strong>
+                </div>
+                <div id="readerRailList" class="reader-rail-list"></div>
+              </aside>
+
+              <div id="readerStage" class="reader-stage glass-surface">
+                <div id="readerLoading" class="reader-loading" hidden>
+                  <span class="reader-spinner" aria-hidden="true"></span>
+                  <span>正在加载文档内容…</span>
+                </div>
+                <div id="readerCanvasHost" class="reader-canvas-host"></div>
+              </div>
+
+              <aside id="readerSidePanel" class="reader-side-panel glass-surface" hidden aria-label="学习批注与 AI 助教">
+                <div class="reader-side-head">
+                  <div class="reader-side-tabs">
+                    <button type="button" class="is-active" data-panel-tab="notes">批注与笔记</button>
+                    <button type="button" data-panel-tab="ai">AI 助教</button>
+                  </div>
+                  <button type="button" class="icon-btn" id="readerSidePanelClose" aria-label="收起面板">×</button>
+                </div>
+                <div id="readerNotesTabBody" class="reader-side-body"></div>
+                <div id="readerAiTabBody" class="reader-side-body" hidden></div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- VIEW 4: Repaired Exams & Solutions -->
+          <section
+            id="view-exams"
+            class="workspace-view"
+            data-view="exams"
+            aria-label="真题与解析"
+          >
+            <div class="view-header">
+              <div class="view-heading">
+                <p class="view-kicker">EXAMS &amp; SOLUTIONS</p>
+                <h2>真题与解析</h2>
+                <p class="view-sub">
+                  77 套历年试卷（154 份 v2.1 双卷配套 PDF，共 1,740 页）均提供<strong>偶数页零剧透打印卷</strong>与<strong>原卷直排参考答案解析</strong>，点击即可站内阅读或直接下载双面打印。
+                </p>
+              </div>
+              <span class="status-pill" id="examUpdatedBadge">77 套已上线</span>
+            </div>
+
+            <div class="exam-batches-grid reveal-stagger" id="examBatchesGrid"></div>
+
+            <div class="toolbar toolbar-exams glass-surface" id="examFilterBar">
+              <label class="search-field">
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="duotone-fill" cx="11" cy="11" r="6.5" />
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4.5 4.5" />
+                </svg>
+                <input type="search" id="examSearchInput" placeholder="搜课程、年份或卷名（如：线代、微积分、电路、USTC、计网）" />
+              </label>
+              <div class="pill-row" id="examGradeFilters">
+                <button class="pill is-active" type="button" data-exam-grade="全部">全部</button>
+                <button class="pill" type="button" data-exam-grade="大一">大一</button>
+                <button class="pill" type="button" data-exam-grade="大二">大二</button>
+                <button class="pill" type="button" data-exam-grade="大三">大三</button>
+              </div>
+              <span class="exam-result-count tabular-nums" id="examResultCount">77 套</span>
+            </div>
+
+            <div class="exam-pair-grid reveal-stagger" id="examCompletedGrid"></div>
+            <div class="empty-state" id="examEmptyState" hidden>未找到匹配的试卷，换个关键词或切换年级试试。</div>
+          </section>
+
+          <!-- VIEW 5: Global All-Files Lookup -->
+          <section
+            id="view-files"
+            class="workspace-view"
+            data-view="files"
+            aria-label="全库文件搜索"
+          >
+            <div class="view-header">
+              <div class="view-heading">
+                <p class="view-kicker">ALL FILES INDEX</p>
+                <h2>全库文件</h2>
+                <p class="view-sub">
+                  跨 32 个课程与专题目录直接搜 1,389 份 PDF、PPTX、DOCX、TeX、Markdown 课件与真题，点开文件名即可直接在线阅读。
+                </p>
+              </div>
+              <label class="toggle-chip">
+                <input type="checkbox" id="examOnlyToggle" />
+                <span>仅看真题 / 习题 / 答案</span>
+              </label>
+            </div>
+
+            <div class="toolbar toolbar-files glass-surface">
+              <label class="search-field">
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="duotone-fill" cx="11" cy="11" r="6.5" />
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m20 20-3.8-3.8" />
+                </svg>
+                <input
+                  id="fileSearchInput"
+                  type="search"
+                  placeholder="输入文件名关键词（如：2024、拉普拉斯、期中、实验报告）…"
+                  autocomplete="off"
+                />
+              </label>
+
+              <div class="pill-group" role="group" aria-label="按文件格式筛选">
+                <button class="pill is-active" type="button" data-ext="all">全部格式</button>
+                <button class="pill" type="button" data-ext="pdf">PDF</button>
+                <button class="pill" type="button" data-ext="ppt">PPT/PPTX</button>
+                <button class="pill" type="button" data-ext="doc">DOC/DOCX</button>
+                <button class="pill" type="button" data-ext="tex">TeX</button>
+                <button class="pill" type="button" data-ext="md">Markdown</button>
+                <button class="pill" type="button" data-ext="project">项目</button>
+              </div>
+            </div>
+
+            <div class="result-meta-bar">
+              <span id="fileResultCount" class="tabular-nums">正在加载全库文件索引…</span>
+              <span class="muted-small">点「在线阅读」在站内直接打开，点「下载」直取原文件</span>
+            </div>
+
+            <div class="file-table-wrap glass-surface">
+              <table class="file-table" aria-label="全库文件列表">
+                <thead>
+                  <tr>
+                    <th>文件名与路径</th>
+                    <th>所属仓库</th>
+                    <th>格式</th>
+                    <th>大小</th>
+                    <th class="col-actions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="fileTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="fileCardList" class="file-card-list" aria-label="全库文件移动端卡片列表"></div>
+
+            <div class="load-more-wrap">
+              <button id="fileLoadMore" class="btn-soft" type="button" hidden>加载更多文件</button>
+            </div>
+            <div class="empty-card" id="fileEmptyState" hidden>
+              <p>没找到匹配的文件，试试换个关键词或切回「全部格式」。</p>
+            </div>
+          </section>
+
+          <!-- VIEW 6: Public Campus Sticky-Note Wall -->
+          <section
+            id="view-wall"
+            class="workspace-view"
+            data-view="wall"
+            aria-label="留言便签墙"
+          >
+            <div class="view-header">
+              <div class="view-heading">
+                <p class="view-kicker">CAMPUS NOTE WALL</p>
+                <h2>留言便签墙</h2>
+                <p class="view-sub">
+                  把复习经验、找资料许愿、试卷勘误提醒，或者想对下一届学弟学妹说的话贴在墙上，大家一起看到。
+                </p>
+              </div>
+              <div class="wall-header-actions">
+                <span id="wallSyncStatus" class="chip chip-neutral">公开便签墙</span>
+                <button id="openNoteModalBtn" class="btn-primary" type="button">
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span>贴一张便签</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="wall-filter-bar">
+              <div id="wallTagFilters" class="pill-group" role="group" aria-label="按便签标签筛选">
+                <button class="pill is-active" type="button" data-wall-tag="all">全部</button>
+                <button class="pill" type="button" data-wall-tag="学习感悟">学习感悟</button>
+                <button class="pill" type="button" data-wall-tag="找资料许愿">找资料许愿</button>
+                <button class="pill" type="button" data-wall-tag="复习经验">复习经验</button>
+                <button class="pill" type="button" data-wall-tag="真题勘误">真题勘误</button>
+                <button class="pill" type="button" data-wall-tag="网站建议">网站建议</button>
+              </div>
+            </div>
+
+            <div id="stickyWallGrid" class="sticky-wall-grid reveal-stagger"></div>
+          </section>
+
+          <!-- VIEW 7: Student Upload + Admin Login & Review Workbench -->
+          <section
+            id="view-upload"
+            class="workspace-view"
+            data-view="upload"
+            aria-label="上传与审核工作台"
+          >
+            <div class="view-header">
+              <div class="view-heading">
+                <p class="view-kicker">UPLOAD &amp; REVIEW</p>
+                <h2>上传与审核</h2>
+                <p class="view-sub">
+                  拖入本地文件即可在线预览并提交给维护同学审核，也可以直接跳转 GitHub 网页直传；管理员可在此登录并在线阅览打分。
+                </p>
+              </div>
+
+              <div class="segmented-tabs" role="tablist" aria-label="上传与审核切换">
+                <button
+                  class="segmented-tab is-active"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  data-upload-tab="student"
+                >我要上传资料</button>
+                <button
+                  class="segmented-tab"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  data-upload-tab="admin"
+                >
+                  <span>管理员审核台</span>
+                  <span class="count-badge" id="adminPendingBadge">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Panel 1: Student Upload Workbench -->
+            <div id="uploadStudentPanel" class="upload-tab-panel">
+              <div class="upload-layout">
+                <div class="panel glass-surface upload-studio-left">
+                  <h3 class="panel-step-title">
+                    <span class="step-index">01</span>
+                    <span>拖入或选择要分享的文件</span>
+                  </h3>
+
+                  <div
+                    id="uploadDropzone"
+                    class="upload-dropzone"
+                    tabindex="0"
+                    role="button"
+                    aria-label="点击或拖拽文件到此处上传"
+                  >
+                    <input type="file" id="uploadFileInput" multiple hidden />
+                    <div class="dropzone-icon" aria-hidden="true">
+                      <svg class="icon-lg" viewBox="0 0 24 24">
+                        <rect class="duotone-fill" x="4" y="15" width="16" height="5" rx="1.5" />
+                        <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" />
+                        <path d="M4 16.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2.5" />
+                      </svg>
+                    </div>
+                    <strong>把 PDF、PPT、Markdown 或笔记图片拖到这里，或点此选择</strong>
+                    <span class="muted-small">支持站内先在线预览确认清晰度，单文件建议不超过 25 MB</span>
+                  </div>
+
+                  <div id="uploadFilePreviewList" class="upload-file-list"></div>
+
+                  <h3 class="panel-step-title panel-step-divider">
+                    <span class="step-index">02</span>
+                    <span>选择归档年级、课程与目录</span>
+                  </h3>
+
+                  <div class="form-row-3">
+                    <label class="field">
+                      <span>所属年级 / 分区</span>
+                      <select id="uploadGradeSelect">
+                        <option value="大一">大一</option>
+                        <option value="大二">大二</option>
+                        <option value="大三">大三</option>
+                        <option value="专题">笔记与专题</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span>对应课程仓库</span>
+                      <select id="uploadRepoSelect"></select>
+                    </label>
+                    <label class="field">
+                      <span>归档文件夹</span>
+                      <select id="uploadFolderSelect"></select>
+                    </label>
+                  </div>
+
+                  <label class="field">
+                    <span>自定义子目录（可选，新建章节或个人笔记目录时填写）</span>
+                    <input
+                      id="uploadCustomPath"
+                      type="text"
+                      placeholder="例如：2026春期末真题/ 或 人工智能2501班-你的名字/"
+                    />
+                  </label>
+
+                  <div class="form-row-2">
+                    <label class="field">
+                      <span>署名（班级与姓名 / 昵称，选填）</span>
+                      <input id="uploadAuthorInput" type="text" placeholder="例如：人工智能2501班-张三" />
+                    </label>
+                    <label class="field">
+                      <span>资料年份与说明</span>
+                      <input id="uploadNoteInput" type="text" placeholder="例如：2026 春期末回忆卷 + 手写解答" />
+                    </label>
+                  </div>
+
+                  <h3 class="panel-step-title panel-step-divider">
+                    <span class="step-index">03</span>
+                    <span>上传前确认这 4 件小事</span>
+                  </h3>
+
+                  <div class="checklist" id="uploadChecklist">
+                    <label>
+                      <input type="checkbox" />
+                      <span>已检查不含手机号、学号表、密码或 API Key 等隐私信息</span>
+                    </label>
+                    <label>
+                      <input type="checkbox" />
+                      <span>单文件小于 25 MB，常用文档已解压而非整包 .rar/.exe</span>
+                    </label>
+                    <label>
+                      <input type="checkbox" />
+                      <span>非重复副本（已避免 <code>xxx (1).pdf</code> 类重复命名）</span>
+                    </label>
+                    <label>
+                      <input type="checkbox" />
+                      <span>已注明来源或授课教师，仅供校内非商业学习交流</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="panel panel-highlight glass-surface upload-studio-right" data-spotlight>
+                  <div class="target-header">
+                    <span class="chip">目标仓库</span>
+                    <strong id="uploadTargetName" class="mono">Resources-for-freshman-in-AIA</strong>
+                  </div>
+
+                  <div class="path-box">
+                    <span class="muted-small">归档路径</span>
+                    <code id="uploadTargetPath">微积分上/</code>
+                  </div>
+
+                  <div class="upload-actions">
+                    <button id="uploadSubmitLocalBtn" class="btn-primary" type="button">
+                      <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12.5 9.5 17 19 7.5" />
+                      </svg>
+                      <span>提交至审核队列</span>
+                    </button>
+                    <a
+                      id="uploadWebBtn"
+                      class="btn-subtle"
+                      href="https://github.com/AIAADC"
+                      target="_blank"
+                      rel="noreferrer"
+                    >直传到 GitHub</a>
+                    <a
+                      id="uploadIssueBtn"
+                      class="btn-soft"
+                      href="https://github.com/AIAADC"
+                      target="_blank"
+                      rel="noreferrer"
+                    >发起补档 Issue</a>
+                  </div>
+
+                  <div class="template-wrap">
+                    <div class="template-head">
+                      <span>自动生成的 PR 说明</span>
+                      <button id="copyPrBtn" class="link-btn" type="button">复制文本</button>
+                    </div>
+                    <pre class="code-box" id="uploadPrPreview"></pre>
+                  </div>
+
+                  <details class="git-details">
+                    <summary>批量上传？查看 Git 命令行提交步骤</summary>
+                    <div class="git-details-body">
+                      <pre class="code-box" id="uploadGitPreview"></pre>
+                      <button id="copyGitBtn" class="link-btn" type="button">复制 Git 命令</button>
+                    </div>
+                  </details>
+
+                  <div class="submissions-wrap">
+                    <div class="submissions-head">
+                      <strong>我的投稿记录</strong>
+                      <span class="muted-small">可在右侧「管理员审核台」查看审阅状态</span>
+                    </div>
+                    <div id="mySubmissionsList" class="submissions-list"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Admin Login & Review Workbench -->
+            <div id="uploadAdminPanel" class="upload-tab-panel" hidden>
+              <!-- Auth Gate -->
+              <div id="adminLoginBox" class="admin-login-card glass-surface" data-spotlight="gold">
+                <img
+                  class="admin-login-seal"
+                  src="./assets/brand/aiaadc-medal.png"
+                  alt="AIAADC 院标"
+                  width="54"
+                  height="54"
+                />
+                <h3>管理员审核台登录</h3>
+                <p class="muted-small admin-login-desc">
+                  支持对接后端审核接口（<code>SITE_CONFIG.admin.apiBase</code>）或使用 GitHub 维护者 Token 登录；在后端上线前，也可一键进入本地演示模式体验完整审核流程。
+                </p>
+
+                <div class="admin-login-fields">
+                  <label class="field">
+                    <span>维护者账号 / 昵称</span>
+                    <input id="adminAccountInput" type="text" placeholder="例如：WenNinghan" autocomplete="username" />
+                  </label>
+                  <label class="field">
+                    <span>GitHub Token 或审核口令</span>
+                    <input
+                      id="adminTokenInput"
+                      type="password"
+                      placeholder="ghp_... 或管理员口令（演示模式可留空）"
+                      autocomplete="current-password"
+                    />
+                  </label>
+                </div>
+
+                <div class="admin-login-actions">
+                  <button id="adminLoginBtn" class="btn-primary" type="button">登录审核台</button>
+                  <button id="adminDemoBtn" class="btn-gold" type="button">一键进入演示模式体验</button>
+                </div>
+              </div>
+
+              <!-- Authenticated Review Workbench -->
+              <div id="adminWorkbench" class="admin-workbench" hidden>
+                <div class="admin-bar glass-surface">
+                  <div class="admin-bar-left">
+                    <span class="chip chip-gold">审核员在线</span>
+                    <strong id="adminIdentityLabel">演示模式 · 学院维护者</strong>
+                  </div>
+                  <button id="adminLogoutBtn" class="btn-soft btn-sm" type="button">退出登录</button>
+                </div>
+
+                <div class="admin-kpi-grid reveal-stagger">
+                  <div class="admin-kpi-card glass-surface">
+                    <span class="muted-small">待审核投稿</span>
+                    <strong id="adminKpiPending" class="tabular-nums">0</strong>
+                  </div>
+                  <div class="admin-kpi-card glass-surface">
+                    <span class="muted-small">已通过收录</span>
+                    <strong id="adminKpiApproved" class="tabular-nums">0</strong>
+                  </div>
+                  <div class="admin-kpi-card glass-surface">
+                    <span class="muted-small">已退回修改</span>
+                    <strong id="adminKpiRejected" class="tabular-nums">0</strong>
+                  </div>
+                  <div class="admin-kpi-card glass-surface">
+                    <span class="muted-small">平均质量评分</span>
+                    <strong id="adminKpiAvgScore" class="tabular-nums">—</strong>
+                  </div>
+                </div>
+
+                <div class="admin-queue-toolbar">
+                  <div id="adminStatusTabs" class="segmented-tabs" role="tablist" aria-label="审核状态筛选">
+                    <button class="segmented-tab is-active" type="button" data-admin-status="pending">待审核</button>
+                    <button class="segmented-tab" type="button" data-admin-status="approved">已通过</button>
+                    <button class="segmented-tab" type="button" data-admin-status="rejected">已退回</button>
+                  </div>
+                </div>
+
+                <div id="adminQueueList" class="admin-queue-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 8: Contributors Hall of Fame -->
+          <section
+            id="view-contributors"
+            class="workspace-view"
+            data-view="contributors"
+            aria-label="贡献者名单"
+          >
+            <div class="view-header">
+              <div class="view-heading">
+                <p class="view-kicker">CONTRIBUTORS</p>
+                <h2>贡献者名单</h2>
+                <p class="view-sub">
+                  感谢每一届把课件、笔记、实验报告和回忆卷整理分享出来的华科人工智能与自动化学院同学们。
+                </p>
+              </div>
+              <span class="status-pill">
+                <strong id="statContribs" class="tabular-nums">14+</strong> 位 GitHub 维护者 · 17 组特别鸣谢
+              </span>
+            </div>
+
+            <div class="thanks-grid reveal-stagger" id="specialThanksGrid"></div>
+
+            <div class="sub-section-head">
+              <h3 class="sub-section-title">GitHub 维护者与提交者</h3>
+              <span class="muted-small">按 AIAADC 组织公开提交记录统计</span>
+            </div>
+            <div class="gh-contrib-grid" id="ghContribGrid"></div>
+          </section>
+        </main>
+
+        <!-- Compact Institutional Footer -->
+        <footer class="workspace-footer">
+          <div class="workspace-footer-inner">
+            <div class="footer-identity">
+              <img
+                class="footer-seal"
+                src="./assets/brand/aiaadc-medal.png"
+                alt="AIAADC 院标"
+                width="28"
+                height="28"
+              />
+              <div class="footer-brand-copy">
+                <strong>华中科技大学人工智能与自动化学院 · 学业发展与支持中心（AIAADC）</strong>
+                <span class="muted-small">
+                  资料仅供校内非商业学习交流，原作者与授课教师保留相应权利；涉及隐私或下架请直接邮件联系。
+                </span>
+              </div>
+            </div>
+
+            <nav class="footer-links" aria-label="页脚链接">
+              <a href="https://github.com/AIAADC" target="_blank" rel="noreferrer">GitHub 组织</a>
+              <a href="https://github.com/AIAADC/.github/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">贡献指南</a>
+              <a href="https://github.com/AIAADC/.github/blob/main/COPYRIGHT.md" target="_blank" rel="noreferrer">版权与下架</a>
+              <a href="mailto:ninghan.wen@hust.edu.cn">ninghan.wen@hust.edu.cn</a>
+            </nav>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Mobile Floating Frosted-Glass Bottom Tab Bar (< 960px only, z:55 below mobile sidebar z:80) -->
+    <nav id="mobileTabBar" class="mobile-tab-bar" aria-label="移动端底部导航">
+      <button class="mobile-tab-item is-active" type="button" data-route="overview" aria-current="page">
+        <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="duotone-fill" d="M5 10.5 12 4.5l7 6V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-8.5Z" />
+          <path d="M3.5 11.5 12 4l8.5 7.5" />
+          <path d="M5.5 10v9A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-9" />
+        </svg>
+        <span>首页</span>
+      </button>
+
+      <button class="mobile-tab-item" type="button" data-route="explorer">
+        <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="duotone-fill" d="M3 7a2 2 0 0 1 2-2h4.6l2 2.4H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+          <path d="M3 7a2 2 0 0 1 2-2h4.6l2 2.4H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+        </svg>
+        <span>目录</span>
+      </button>
+
+      <button class="mobile-tab-item" type="button" data-route="files">
+        <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="duotone-fill" d="M6 3h8l6 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z" />
+          <path d="M14 3v6h6M8 13h8M8 17h5" />
+        </svg>
+        <span>文件</span>
+      </button>
+
+      <button class="mobile-tab-item" type="button" data-route="wall">
+        <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="duotone-fill" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V15l-5 5H5.5A1.5 1.5 0 0 1 4 18.5v-13Z" />
+          <path d="M15 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V15l-5 5Z" />
+          <path d="M15 20v-4.5a.5.5 0 0 1 .5-.5H20" />
+        </svg>
+        <span>便签墙</span>
+      </button>
+
+      <button
+        id="mobileMoreBtn"
+        class="mobile-tab-item"
+        type="button"
+        aria-controls="appSidebar"
+        aria-expanded="false"
+      >
+        <svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
+        </svg>
+        <span>更多</span>
+      </button>
+    </nav>
+
+    <!-- Sticky-Note Composer Modal (Root Stacking Context z:95 / 100) -->
+    <div id="noteModalBackdrop" class="modal-backdrop" hidden></div>
+    <div
+      id="noteModal"
+      class="modal-shell"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="noteModalTitle"
+      hidden
+    >
+      <form id="noteForm" class="modal-card glass-surface-strong">
+        <div class="modal-head">
+          <h3 id="noteModalTitle">贴一张新便签</h3>
+          <button id="noteCloseBtn" class="icon-btn" type="button" aria-label="关闭弹窗">
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
         </div>
 
-        <select id="typeFilter" aria-label="资料类型">
-          <option value="all">全部类型</option>
-          <option value="总仓">总仓</option>
-          <option value="课程资料">课程资料</option>
-          <option value="笔记">笔记</option>
-          <option value="分享会">分享会</option>
-          <option value="项目">项目</option>
-          <option value="平台工具">平台工具</option>
-        </select>
-      </section>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <label class="field">
+              <span>便签分类</span>
+              <select id="noteTagSelect">
+                <option value="学习感悟">学习感悟</option>
+                <option value="找资料许愿">找资料许愿</option>
+                <option value="复习经验">复习经验</option>
+                <option value="真题勘误">真题勘误</option>
+                <option value="网站建议">网站建议</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>你的署名（班级或昵称）</span>
+              <input id="noteAuthorInput" type="text" placeholder="例如：人工智能2402 · 匿名同学" maxlength="32" />
+            </label>
+          </div>
 
-      <section class="content-layout">
-        <aside class="sync-panel" aria-label="镜像同步状态">
-          <h2>镜像同步</h2>
-          <div class="sync-step is-done">
-            <span></span>
-            <p>GitHub 作为资料源</p>
+          <div class="field">
+            <span>便签纸配色</span>
+            <div id="noteColorPicker" class="note-color-picker" role="radiogroup" aria-label="选择便签配色">
+              <button class="color-swatch swatch--lavender is-active" type="button" role="radio" aria-checked="true" data-note-color="lavender" title="薰衣草紫"></button>
+              <button class="color-swatch swatch--cream" type="button" role="radio" aria-checked="false" data-note-color="cream" title="暖奶油黄"></button>
+              <button class="color-swatch swatch--mint" type="button" role="radio" aria-checked="false" data-note-color="mint" title="薄荷青"></button>
+              <button class="color-swatch swatch--blush" type="button" role="radio" aria-checked="false" data-note-color="blush" title="樱花粉"></button>
+              <button class="color-swatch swatch--sky" type="button" role="radio" aria-checked="false" data-note-color="sky" title="晴空蓝"></button>
+            </div>
           </div>
-          <div class="sync-step is-done">
-            <span></span>
-            <p>静态网站读取资源清单</p>
-          </div>
-          <div class="sync-step">
-            <span></span>
-            <p>补充国内镜像下载地址</p>
-          </div>
-          <div class="sync-step">
-            <span></span>
-            <p>部署到免费子域名</p>
-          </div>
-        </aside>
 
-        <section class="resource-section" aria-label="资源列表">
-          <div class="section-head">
-            <h2>资源列表</h2>
-            <p id="resultCount">正在载入资源...</p>
-          </div>
-          <div id="resourceGrid" class="resource-grid"></div>
-          <p id="emptyState" class="empty-state" hidden>没有匹配的资源，换个关键词试试。</p>
-        </section>
-      </section>
-    </main>
+          <label class="field">
+            <span>想说的话</span>
+            <textarea
+              id="noteContentInput"
+              rows="4"
+              maxlength="360"
+              placeholder="写下你的复习心得、想找哪门课的资料，或给下一届同学留一句话…"
+              required
+            ></textarea>
+          </label>
+        </div>
 
-    <footer>
-      <p>AIAADC Resources · Free subdomain ready · PWA enabled</p>
-    </footer>
+        <div class="modal-foot">
+          <button id="noteSubmitLocalBtn" class="btn-primary" type="submit">立即贴上墙</button>
+          <button id="noteSubmitGhBtn" class="btn-soft" type="button">同时发到 GitHub 公开同步</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Live Status Toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="./app.js" type="module"></script>
   </body>
