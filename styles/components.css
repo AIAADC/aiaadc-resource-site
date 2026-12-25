@@ -2604,7 +2604,55 @@ html[data-theme="dark"] .anno-flag-btn {
 .anno-exit-actions {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+}
+
+.btn-danger-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(225, 29, 72, 0.36);
+  background: rgba(225, 29, 72, 0.06);
+  color: #be123c;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+html[data-theme="dark"] .btn-danger-ghost {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(225, 29, 72, 0.12);
+  color: #fca5a5;
+}
+
+.btn-danger-ghost:hover {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
+.btn-ghost-plain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.btn-ghost-plain:hover {
+  color: var(--ink);
+  background: var(--bg-subtle);
 }
 
 

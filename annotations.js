@@ -997,8 +997,9 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
           <div class="anno-exit-actions">
             ${isPdf ? `<button type="button" class="btn-primary btn-sm" id="exitSavePdf">下载带批注 PDF 并离开</button>` : ""}
             <button type="button" class="btn-soft btn-sm" id="exitSaveMd">导出笔记 (.md) 并离开</button>
-            <button type="button" class="btn-subtle btn-sm" id="exitLeaveOnly">暂存浏览器，直接离开</button>
-            <button type="button" class="btn-soft btn-sm" id="exitStay">取消，继续阅读</button>
+            <button type="button" class="btn-soft btn-sm" id="exitLeaveOnly">暂存浏览器，直接离开</button>
+            <button type="button" class="btn-danger-ghost btn-sm" id="exitDiscardLeave">不保留，清空并直接离开</button>
+            <button type="button" class="btn-ghost-plain btn-sm" id="exitStay">取消，继续阅读</button>
           </div>
         </div>`;
       document.body.appendChild(wrap);
@@ -1009,6 +1010,20 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
       wrap.querySelector("#exitStayX")?.addEventListener("click", () => done(false));
       wrap.querySelector("#exitStay")?.addEventListener("click", () => done(false));
       wrap.querySelector("#exitLeaveOnly")?.addEventListener("click", () => done(true));
+      wrap.querySelector("#exitDiscardLeave")?.addEventListener("click", () => {
+        if (data?.docKey) {
+          try {
+            localStorage.removeItem(STORE_PREFIX + data.docKey);
+          } catch {}
+          data = emptyDocData(currentFile);
+          undoStack = [];
+          refreshAllOverlays();
+          updateBadges();
+          if (panelOpen) renderPanel();
+        }
+        onToast?.("已清空当前文档批注");
+        done(true);
+      });
       wrap.querySelector("#exitSaveMd")?.addEventListener("click", () => {
         exportMarkdown();
         done(true);
