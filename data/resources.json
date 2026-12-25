@@ -1,7 +1,39 @@
 {
-  "generatedAt": "2026-12-25T15:17:42.340Z",
+  "generatedAt": "2026-12-25T16:31:56.396Z",
   "source": "https://github.com/AIAADC",
   "resources": [
+    {
+      "name": "linear-algebra",
+      "title": "线性代数",
+      "description": "线性代数课件",
+      "grade": "大一",
+      "type": "课程资料",
+      "tags": [
+        "线性代数",
+        "数学",
+        "真题"
+      ],
+      "githubUrl": "https://github.com/AIAADC/linear-algebra",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:19:00Z",
+      "stars": 1
+    },
+    {
+      "name": "Resources-for-sophomore-in-AIA",
+      "title": "大二课程资源总仓",
+      "description": "大二相关资源整理",
+      "grade": "大二",
+      "type": "总仓",
+      "tags": [
+        "大二",
+        "导航",
+        "真题"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Resources-for-sophomore-in-AIA",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:18:50Z",
+      "stars": 22
+    },
     {
       "name": "student-projects",
       "title": "同学项目与创意作品",
@@ -358,22 +390,6 @@
       "stars": 0
     },
     {
-      "name": "linear-algebra",
-      "title": "线性代数",
-      "description": "线性代数课件",
-      "grade": "大一",
-      "type": "课程资料",
-      "tags": [
-        "线性代数",
-        "数学",
-        "真题"
-      ],
-      "githubUrl": "https://github.com/AIAADC/linear-algebra",
-      "mirrorUrl": "",
-      "updatedAt": "2026-12-25T15:16:02Z",
-      "stars": 1
-    },
-    {
       "name": "wjf",
       "title": "微积分",
       "description": "微积分课堂课件整理",
@@ -419,22 +435,6 @@
       "mirrorUrl": "",
       "updatedAt": "2026-12-25T15:15:57Z",
       "stars": 0
-    },
-    {
-      "name": "Resources-for-sophomore-in-AIA",
-      "title": "大二课程资源总仓",
-      "description": "大二相关资源整理",
-      "grade": "大二",
-      "type": "总仓",
-      "tags": [
-        "大二",
-        "导航",
-        "真题"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Resources-for-sophomore-in-AIA",
-      "mirrorUrl": "",
-      "updatedAt": "2026-12-25T15:15:54Z",
-      "stars": 22
     },
     {
       "name": "Resources-for-freshman-in-AIA",
