@@ -1,0 +1,288 @@
+{
+  "Physics": {
+    "title": "大学物理",
+    "grade": "跨年级",
+    "type": "课程资料",
+    "tags": [
+      "物理",
+      "大一",
+      "大二"
+    ]
+  },
+  "Circuit-Theory": {
+    "title": "电路理论",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "电路",
+      "专业基础"
+    ]
+  },
+  "Digital-circuit": {
+    "title": "数字电路",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "数电",
+      "Verilog",
+      "专业基础"
+    ]
+  },
+  "Analog-Electronics-Technology": {
+    "title": "模拟电子技术",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "模电",
+      "电子技术"
+    ]
+  },
+  "Discrete-Mathematics": {
+    "title": "离散数学",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "离散数学",
+      "逻辑",
+      "图论"
+    ]
+  },
+  "Probability-and-Statistics": {
+    "title": "概率论与数理统计",
+    "grade": "大一",
+    "type": "课程资料",
+    "tags": [
+      "概率论",
+      "统计",
+      "数学"
+    ]
+  },
+  "wjf": {
+    "title": "微积分",
+    "grade": "大一",
+    "type": "课程资料",
+    "tags": [
+      "微积分",
+      "数学",
+      "课件"
+    ]
+  },
+  "linear-algebra": {
+    "title": "线性代数",
+    "grade": "大一",
+    "type": "课程资料",
+    "tags": [
+      "线性代数",
+      "数学",
+      "真题"
+    ]
+  },
+  "C-Programming-Language": {
+    "title": "C 语言程序设计",
+    "grade": "大一",
+    "type": "课程资料",
+    "tags": [
+      "C语言",
+      "编程"
+    ]
+  },
+  "AIAADC-Complex-Functions-and-Integral-Transforms": {
+    "title": "复变函数与积分变换",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "复变函数",
+      "积分变换"
+    ]
+  },
+  "Introduction-to-Signals-and-Systems": {
+    "title": "信号与系统引论",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "信号与系统",
+      "习题解析"
+    ]
+  },
+  "Introduction-to-Artificial-Intelligence": {
+    "title": "人工智能导论",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "人工智能",
+      "课件"
+    ]
+  },
+  "Data-Structure": {
+    "title": "数据结构",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "数据结构",
+      "算法"
+    ]
+  },
+  "Foundation-of-data-science": {
+    "title": "数据科学基础",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "数据科学",
+      "课件"
+    ]
+  },
+  "Numerical-Methods": {
+    "title": "数值计算方法",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "数值计算",
+      "课件",
+      "参考书"
+    ]
+  },
+  "Principles-of-Automatic-Control": {
+    "title": "自动控制原理（一）",
+    "grade": "大二",
+    "type": "课程资料",
+    "tags": [
+      "自控一",
+      "经典控制"
+    ]
+  },
+  "Resources-for-freshman-in-AIA": {
+    "title": "大一课程资源总仓",
+    "grade": "大一",
+    "type": "总仓",
+    "tags": [
+      "大一",
+      "导航",
+      "真题"
+    ]
+  },
+  "Resources-for-sophomore-in-AIA": {
+    "title": "大二课程资源总仓",
+    "grade": "大二",
+    "type": "总仓",
+    "tags": [
+      "大二",
+      "导航",
+      "真题"
+    ]
+  },
+  "Resources-for-junior-in-AIA": {
+    "title": "大三课程资源总仓",
+    "grade": "大三",
+    "type": "总仓",
+    "tags": [
+      "大三",
+      "导航",
+      "纯索引"
+    ]
+  },
+  "Computer-Networks": {
+    "title": "计算机网络",
+    "grade": "大三",
+    "type": "课程资料",
+    "tags": [
+      "计网",
+      "双语",
+      "题库"
+    ]
+  },
+  "Sensor-Principles-and-Applications": {
+    "title": "传感技术",
+    "grade": "大三",
+    "type": "课程资料",
+    "tags": [
+      "传感器",
+      "实验"
+    ]
+  },
+  "Fundamentals-of-Electric-Machines-and-Drives": {
+    "title": "电机拖动基础",
+    "grade": "大三",
+    "type": "课程资料",
+    "tags": [
+      "电机拖动",
+      "相量图"
+    ]
+  },
+  "Principles-of-Microcomputers": {
+    "title": "微机原理",
+    "grade": "大三",
+    "type": "课程资料",
+    "tags": [
+      "8086",
+      "汇编",
+      "实验"
+    ]
+  },
+  "Principles-of-Automatic-Control-": {
+    "title": "自动控制原理（二）",
+    "grade": "大三",
+    "type": "课程资料",
+    "tags": [
+      "自控二",
+      "离散",
+      "状态空间"
+    ]
+  },
+  "Pattern-Recognition-and-Machine-Learning": {
+    "title": "模式识别与机器学习",
+    "grade": "大三",
+    "type": "课程资料",
+    "tags": [
+      "机器学习",
+      "自动化",
+      "模式识别"
+    ]
+  },
+  "Note-Sharing": {
+    "title": "个人笔记分享",
+    "grade": "专题",
+    "type": "笔记",
+    "tags": [
+      "笔记",
+      "共建"
+    ]
+  },
+  "Midterm-Presentation": {
+    "title": "期中分享会",
+    "grade": "专题",
+    "type": "分享会",
+    "tags": [
+      "期中",
+      "分享会"
+    ]
+  },
+  "Final-Exam-Presentation": {
+    "title": "期末分享会",
+    "grade": "专题",
+    "type": "分享会",
+    "tags": [
+      "期末",
+      "分享会"
+    ]
+  },
+  "student-projects": {
+    "title": "同学项目与创意作品",
+    "grade": "专题",
+    "type": "项目",
+    "tags": [
+      "项目",
+      "AI",
+      "开源"
+    ]
+  },
+  "aiaadc-resource-site": {
+    "title": "AIAADC 资源导航站",
+    "grade": "专题",
+    "type": "平台工具",
+    "tags": [
+      "导航站",
+      "PWA",
+      "开源"
+    ]
+  }
+}

@@ -1,51 +1,22 @@
 {
-  "generatedAt": "2026-07-06T22:50:49.486Z",
+  "generatedAt": "2026-12-25T15:16:55.455Z",
   "source": "https://github.com/AIAADC",
   "resources": [
     {
-      "name": "Physics",
-      "title": "大学物理",
-      "description": "大学物理资源整理",
-      "grade": "大一",
-      "type": "课程资料",
+      "name": "student-projects",
+      "title": "同学项目与创意作品",
+      "description": "AIAADC 同学自发上传的小项目与创意作品集合",
+      "grade": "专题",
+      "type": "项目",
       "tags": [
-        "物理",
-        "课程资料"
+        "项目",
+        "AI",
+        "开源"
       ],
-      "githubUrl": "https://github.com/AIAADC/Physics",
+      "githubUrl": "https://github.com/AIAADC/student-projects",
       "mirrorUrl": "",
-      "updatedAt": "2026-07-05T11:09:48Z",
-      "stars": 2
-    },
-    {
-      "name": "Circuit-Theory",
-      "title": "电路理论",
-      "description": "电路理论资源整理",
-      "grade": "大二",
-      "type": "课程资料",
-      "tags": [
-        "电路",
-        "课程资料"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Circuit-Theory",
-      "mirrorUrl": "",
-      "updatedAt": "2026-07-04T08:49:32Z",
-      "stars": 3
-    },
-    {
-      "name": "Resources-for-sophomore-in-AIA",
-      "title": "大二资源总仓",
-      "description": "大二相关资源整理",
-      "grade": "大二",
-      "type": "总仓",
-      "tags": [
-        "大二",
-        "资源导航"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Resources-for-sophomore-in-AIA",
-      "mirrorUrl": "",
-      "updatedAt": "2026-06-28T13:30:24Z",
-      "stars": 13
+      "updatedAt": "2026-12-25T15:16:40Z",
+      "stars": 6
     },
     {
       "name": "Final-Exam-Presentation",
@@ -55,12 +26,26 @@
       "type": "分享会",
       "tags": [
         "期末",
-        "分享会",
-        "复习"
+        "分享会"
       ],
       "githubUrl": "https://github.com/AIAADC/Final-Exam-Presentation",
       "mirrorUrl": "",
-      "updatedAt": "2026-06-27T11:47:33Z",
+      "updatedAt": "2026-12-25T15:16:38Z",
+      "stars": 0
+    },
+    {
+      "name": "Midterm-Presentation",
+      "title": "期中分享会",
+      "description": "期中分享会资料",
+      "grade": "专题",
+      "type": "分享会",
+      "tags": [
+        "期中",
+        "分享会"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Midterm-Presentation",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:37Z",
       "stars": 0
     },
     {
@@ -75,23 +60,102 @@
       ],
       "githubUrl": "https://github.com/AIAADC/Note-Sharing",
       "mirrorUrl": "",
-      "updatedAt": "2026-06-27T11:39:03Z",
+      "updatedAt": "2026-12-25T15:16:35Z",
+      "stars": 1
+    },
+    {
+      "name": "Pattern-Recognition-and-Machine-Learning",
+      "title": "模式识别与机器学习",
+      "description": "模式识别与机器学习｜自动化专业课程资料与复习建议",
+      "grade": "大三",
+      "type": "课程资料",
+      "tags": [
+        "机器学习",
+        "自动化",
+        "模式识别"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Pattern-Recognition-and-Machine-Learning",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:34Z",
       "stars": 0
     },
     {
-      "name": "Resources-for-freshman-in-AIA",
-      "title": "大一资源总仓",
-      "description": "大一资源整理",
-      "grade": "大一",
-      "type": "总仓",
+      "name": "Principles-of-Automatic-Control-",
+      "title": "自动控制原理（二）",
+      "description": "自动控制原理",
+      "grade": "大三",
+      "type": "课程资料",
       "tags": [
-        "大一",
-        "资源导航"
+        "自控二",
+        "离散",
+        "状态空间"
       ],
-      "githubUrl": "https://github.com/AIAADC/Resources-for-freshman-in-AIA",
+      "githubUrl": "https://github.com/AIAADC/Principles-of-Automatic-Control-",
       "mirrorUrl": "",
-      "updatedAt": "2026-06-24T23:59:45Z",
-      "stars": 22
+      "updatedAt": "2026-12-25T15:16:32Z",
+      "stars": 0
+    },
+    {
+      "name": "Principles-of-Microcomputers",
+      "title": "微机原理",
+      "description": "微机原理",
+      "grade": "大三",
+      "type": "课程资料",
+      "tags": [
+        "8086",
+        "汇编",
+        "实验"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Principles-of-Microcomputers",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:30Z",
+      "stars": 0
+    },
+    {
+      "name": "Fundamentals-of-Electric-Machines-and-Drives",
+      "title": "电机拖动基础",
+      "description": "电机拖动基础",
+      "grade": "大三",
+      "type": "课程资料",
+      "tags": [
+        "电机拖动",
+        "相量图"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Fundamentals-of-Electric-Machines-and-Drives",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:29Z",
+      "stars": 0
+    },
+    {
+      "name": "Sensor-Principles-and-Applications",
+      "title": "传感技术",
+      "description": "传感器课程资料",
+      "grade": "大三",
+      "type": "课程资料",
+      "tags": [
+        "传感器",
+        "实验"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Sensor-Principles-and-Applications",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:27Z",
+      "stars": 0
+    },
+    {
+      "name": "Computer-Networks",
+      "title": "计算机网络",
+      "description": "计算机网络相关资料",
+      "grade": "大三",
+      "type": "课程资料",
+      "tags": [
+        "计网",
+        "双语",
+        "题库"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Computer-Networks",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:25Z",
+      "stars": 0
     },
     {
       "name": "Numerical-Methods",
@@ -106,7 +170,129 @@
       ],
       "githubUrl": "https://github.com/AIAADC/Numerical-Methods",
       "mirrorUrl": "",
-      "updatedAt": "2026-06-09T08:45:22Z",
+      "updatedAt": "2026-12-25T15:16:24Z",
+      "stars": 0
+    },
+    {
+      "name": "Foundation-of-data-science",
+      "title": "数据科学基础",
+      "description": "数据科学基础课件整理",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "数据科学",
+        "课件"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Foundation-of-data-science",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:22Z",
+      "stars": 1
+    },
+    {
+      "name": "Data-Structure",
+      "title": "数据结构",
+      "description": "数据结构",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "数据结构",
+        "算法"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Data-Structure",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:20Z",
+      "stars": 0
+    },
+    {
+      "name": "Introduction-to-Artificial-Intelligence",
+      "title": "人工智能导论",
+      "description": "人工智能导论",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "人工智能",
+        "课件"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Introduction-to-Artificial-Intelligence",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:19Z",
+      "stars": 0
+    },
+    {
+      "name": "Principles-of-Automatic-Control",
+      "title": "自动控制原理（一）",
+      "description": "自动控制原理课件",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "自控一",
+        "经典控制"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Principles-of-Automatic-Control",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:17Z",
+      "stars": 1
+    },
+    {
+      "name": "Introduction-to-Signals-and-Systems",
+      "title": "信号与系统引论",
+      "description": "信号与系统引论",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "信号与系统",
+        "习题解析"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Introduction-to-Signals-and-Systems",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:16Z",
+      "stars": 0
+    },
+    {
+      "name": "Discrete-Mathematics",
+      "title": "离散数学",
+      "description": "离散数学",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "离散数学",
+        "逻辑",
+        "图论"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Discrete-Mathematics",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:14Z",
+      "stars": 3
+    },
+    {
+      "name": "Analog-Electronics-Technology",
+      "title": "模拟电子技术",
+      "description": "模拟电子技术",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "模电",
+        "电子技术"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Analog-Electronics-Technology",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:12Z",
+      "stars": 2
+    },
+    {
+      "name": "Digital-circuit",
+      "title": "数字电路",
+      "description": "数字电路资料整理",
+      "grade": "大二",
+      "type": "课程资料",
+      "tags": [
+        "数电",
+        "Verilog",
+        "专业基础"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Digital-circuit",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:11Z",
       "stars": 0
     },
     {
@@ -121,101 +307,44 @@
       ],
       "githubUrl": "https://github.com/AIAADC/AIAADC-Complex-Functions-and-Integral-Transforms",
       "mirrorUrl": "",
-      "updatedAt": "2026-05-19T00:23:08Z",
-      "stars": 0
-    },
-    {
-      "name": "Introduction-to-Signals-and-Systems",
-      "title": "信号与系统引论",
-      "description": "信号与系统引论",
-      "grade": "大二",
-      "type": "课程资料",
-      "tags": [
-        "信号与系统"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Introduction-to-Signals-and-Systems",
-      "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:04:18Z",
-      "stars": 0
-    },
-    {
-      "name": "Data-Structure",
-      "title": "数据结构",
-      "description": "数据结构",
-      "grade": "大二",
-      "type": "课程资料",
-      "tags": [
-        "数据结构",
-        "程序设计"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Data-Structure",
-      "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:04:16Z",
-      "stars": 0
-    },
-    {
-      "name": "Introduction-to-Artificial-Intelligence",
-      "title": "人工智能导论",
-      "description": "人工智能导论",
-      "grade": "大二",
-      "type": "课程资料",
-      "tags": [
-        "人工智能"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Introduction-to-Artificial-Intelligence",
-      "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:04:14Z",
-      "stars": 0
-    },
-    {
-      "name": "Digital-circuit",
-      "title": "数字电路",
-      "description": "数字电路资料整理",
-      "grade": "大一",
-      "type": "课程资料",
-      "tags": [
-        "数字电路",
-        "电路"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Digital-circuit",
-      "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:04:11Z",
-      "stars": 0
-    },
-    {
-      "name": "Discrete-Mathematics",
-      "title": "离散数学",
-      "description": "离散数学",
-      "grade": "大一",
-      "type": "课程资料",
-      "tags": [
-        "离散数学",
-        "数学"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Discrete-Mathematics",
-      "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:04:04Z",
+      "updatedAt": "2026-12-25T15:16:09Z",
       "stars": 1
     },
     {
-      "name": "Analog-Electronics-Technology",
-      "title": "模拟电子技术",
-      "description": "模拟电子技术",
+      "name": "Circuit-Theory",
+      "title": "电路理论",
+      "description": "电路理论资源整理",
       "grade": "大二",
       "type": "课程资料",
       "tags": [
-        "模电",
-        "电子技术"
+        "电路",
+        "专业基础"
       ],
-      "githubUrl": "https://github.com/AIAADC/Analog-Electronics-Technology",
+      "githubUrl": "https://github.com/AIAADC/Circuit-Theory",
       "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:04:02Z",
-      "stars": 0
+      "updatedAt": "2026-12-25T15:16:08Z",
+      "stars": 3
+    },
+    {
+      "name": "Physics",
+      "title": "大学物理",
+      "description": "大学物理资源整理",
+      "grade": "跨年级",
+      "type": "课程资料",
+      "tags": [
+        "物理",
+        "大一",
+        "大二"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Physics",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:16:06Z",
+      "stars": 2
     },
     {
       "name": "Probability-and-Statistics",
       "title": "概率论与数理统计",
-      "description": "概率论与数理统计资源整理",
+      "description": "概率论与数理统计课程资料整理",
       "grade": "大一",
       "type": "课程资料",
       "tags": [
@@ -225,7 +354,7 @@
       ],
       "githubUrl": "https://github.com/AIAADC/Probability-and-Statistics",
       "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:03:56Z",
+      "updatedAt": "2026-12-25T15:16:04Z",
       "stars": 0
     },
     {
@@ -237,11 +366,11 @@
       "tags": [
         "线性代数",
         "数学",
-        "课件"
+        "真题"
       ],
       "githubUrl": "https://github.com/AIAADC/linear-algebra",
       "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:03:53Z",
+      "updatedAt": "2026-12-25T15:16:02Z",
       "stars": 1
     },
     {
@@ -257,8 +386,8 @@
       ],
       "githubUrl": "https://github.com/AIAADC/wjf",
       "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:03:51Z",
-      "stars": 1
+      "updatedAt": "2026-12-25T15:16:00Z",
+      "stars": 2
     },
     {
       "name": "C-Programming-Language",
@@ -268,58 +397,75 @@
       "type": "课程资料",
       "tags": [
         "C语言",
-        "程序设计",
-        "课件"
+        "编程"
       ],
       "githubUrl": "https://github.com/AIAADC/C-Programming-Language",
       "mirrorUrl": "",
-      "updatedAt": "2026-05-07T06:03:47Z",
+      "updatedAt": "2026-12-25T15:15:58Z",
       "stars": 1
     },
     {
-      "name": "Principles-of-Automatic-Control",
-      "title": "自动控制原理",
-      "description": "自动控制原理课件",
-      "grade": "大二",
-      "type": "课程资料",
+      "name": "Resources-for-junior-in-AIA",
+      "title": "大三课程资源总仓",
+      "description": "AIA 大三课程资源总仓｜大三上六门课程资料导航与复习建议",
+      "grade": "大三",
+      "type": "总仓",
       "tags": [
-        "自动控制",
-        "课件"
+        "大三",
+        "导航",
+        "纯索引"
       ],
-      "githubUrl": "https://github.com/AIAADC/Principles-of-Automatic-Control",
+      "githubUrl": "https://github.com/AIAADC/Resources-for-junior-in-AIA",
       "mirrorUrl": "",
-      "updatedAt": "2026-04-12T10:46:08Z",
-      "stars": 1
-    },
-    {
-      "name": "Midterm-Presentation",
-      "title": "期中分享会",
-      "description": "期中分享会资料",
-      "grade": "专题",
-      "type": "分享会",
-      "tags": [
-        "期中",
-        "分享会",
-        "复习"
-      ],
-      "githubUrl": "https://github.com/AIAADC/Midterm-Presentation",
-      "mirrorUrl": "",
-      "updatedAt": "2026-03-25T12:52:01Z",
+      "updatedAt": "2026-12-25T15:15:57Z",
       "stars": 0
     },
     {
-      "name": "Foundation-of-data-science",
-      "title": "数据科学基础",
-      "description": "数据科学基础课件整理",
+      "name": "Resources-for-sophomore-in-AIA",
+      "title": "大二课程资源总仓",
+      "description": "大二相关资源整理",
       "grade": "大二",
-      "type": "课程资料",
+      "type": "总仓",
       "tags": [
-        "数据科学",
-        "课件"
+        "大二",
+        "导航",
+        "真题"
       ],
-      "githubUrl": "https://github.com/AIAADC/Foundation-of-data-science",
+      "githubUrl": "https://github.com/AIAADC/Resources-for-sophomore-in-AIA",
       "mirrorUrl": "",
-      "updatedAt": "2026-01-13T04:12:16Z",
+      "updatedAt": "2026-12-25T15:15:54Z",
+      "stars": 22
+    },
+    {
+      "name": "Resources-for-freshman-in-AIA",
+      "title": "大一课程资源总仓",
+      "description": "大一资源整理",
+      "grade": "大一",
+      "type": "总仓",
+      "tags": [
+        "大一",
+        "导航",
+        "真题"
+      ],
+      "githubUrl": "https://github.com/AIAADC/Resources-for-freshman-in-AIA",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:15:53Z",
+      "stars": 31
+    },
+    {
+      "name": "aiaadc-resource-site",
+      "title": "AIAADC 资源导航站",
+      "description": "AIAADC course resource portal and PWA",
+      "grade": "专题",
+      "type": "平台工具",
+      "tags": [
+        "导航站",
+        "PWA",
+        "开源"
+      ],
+      "githubUrl": "https://github.com/AIAADC/aiaadc-resource-site",
+      "mirrorUrl": "",
+      "updatedAt": "2026-12-25T15:15:51Z",
       "stars": 0
     }
   ]

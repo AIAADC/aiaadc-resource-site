@@ -249,7 +249,9 @@ h1 {
 }
 
 .filter {
-  min-width: 54px;
+  min-width: 52px;
+  padding: 0 10px;
+  white-space: nowrap;
   border: 0;
   border-radius: 6px;
   background: transparent;
