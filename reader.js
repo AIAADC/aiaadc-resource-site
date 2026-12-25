@@ -199,6 +199,10 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     pdfTotalPages = 1;
     pdfRenderedPages = 0;
     if (pdfControls) pdfControls.hidden = true;
+    const mDockPager = $("#mDockPager");
+    const mSheetZoomRow = $("#mSheetZoomRow");
+    if (mDockPager) mDockPager.hidden = true;
+    if (mSheetZoomRow) mSheetZoomRow.hidden = true;
   }
 
   function updatePdfToolbar() {
@@ -210,6 +214,15 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     if (zoomInfo) zoomInfo.textContent = `${Math.round(pdfScale * 100)}%`;
     if (prevBtn) prevBtn.disabled = pdfCurrentPage <= 1;
     if (nextBtn) nextBtn.disabled = pdfCurrentPage >= pdfTotalPages;
+
+    const mPageInfo = $("#mPdfPageInfo");
+    const mZoomInfo = $("#mPdfZoomInfo");
+    const mPrevBtn = $("#mPdfPrevBtn");
+    const mNextBtn = $("#mPdfNextBtn");
+    if (mPageInfo) mPageInfo.textContent = `${pdfCurrentPage}/${pdfTotalPages}`;
+    if (mZoomInfo) mZoomInfo.textContent = `${Math.round(pdfScale * 100)}%`;
+    if (mPrevBtn) mPrevBtn.disabled = pdfCurrentPage <= 1;
+    if (mNextBtn) mNextBtn.disabled = pdfCurrentPage >= pdfTotalPages;
   }
 
   function renderSiblingRail(file, siblings) {
@@ -325,21 +338,33 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     stack.className = "pdf-pages-stack";
     host.appendChild(stack);
 
+    const pageRatios = new Map();
     pageObserver = new IntersectionObserver(
       (entries) => {
-        let best = null;
         for (const entry of entries) {
-          if (entry.isIntersecting && (!best || entry.intersectionRatio > best.intersectionRatio)) {
-            best = entry;
+          const pg = Number(entry.target?.dataset?.page);
+          if (!pg) continue;
+          if (entry.isIntersecting) {
+            pageRatios.set(pg, entry.intersectionRatio);
+          } else {
+            pageRatios.delete(pg);
           }
         }
-        if (best?.target?.dataset?.page) {
-          pdfCurrentPage = Number(best.target.dataset.page);
+        let bestPg = 0;
+        let bestRatio = -1;
+        for (const [pg, ratio] of pageRatios.entries()) {
+          if (ratio > bestRatio + 0.01 || (Math.abs(ratio - bestRatio) <= 0.01 && (bestPg === 0 || pg < bestPg))) {
+            bestRatio = ratio;
+            bestPg = pg;
+          }
+        }
+        if (bestPg > 0 && bestPg !== pdfCurrentPage) {
+          pdfCurrentPage = bestPg;
           updatePdfToolbar();
           onPageChange?.(pdfCurrentPage);
         }
       },
-      { threshold: [0.25, 0.55] }
+      { threshold: [0, 0.15, 0.35, 0.55, 0.75, 0.95] }
     );
 
     const initialBatch = Math.min(pdfTotalPages, 12);
@@ -383,7 +408,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     const stage = $("#readerStage");
     const page1 = await pdfDoc.getPage(1);
     const vp = page1.getViewport({ scale: 1 });
-    const gutter = window.innerWidth < 768 ? 24 : 44;
+    const gutter = window.innerWidth < 768 ? 8 : 44;
     const availW = Math.max(240, (stage?.clientWidth || 960) - gutter);
     return Math.max(0.42, Math.min(1.85, availW / vp.width));
   }
@@ -429,6 +454,10 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
       if (token !== renderSeq) return;
 
       if (pdfControls) pdfControls.hidden = false;
+      const mDockPager = $("#mDockPager");
+      const mSheetZoomRow = $("#mSheetZoomRow");
+      if (mDockPager) mDockPager.hidden = false;
+      if (mSheetZoomRow) mSheetZoomRow.hidden = false;
       updatePdfToolbar();
       setLoading(false);
       await rebuildPdfCanvas(token);
@@ -624,6 +653,14 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     if (metaEl) metaEl.textContent = "支持 PDF / PPT / Word / Markdown / 代码 / 图片";
     if (dlBtn) dlBtn.hidden = true;
     if (ghBtn) ghBtn.hidden = true;
+    const mDlBtn = $("#mSheetDownloadBtn");
+    const mGhBtn = $("#mSheetGithubBtn");
+    const mExpPdfBtn = $("#mSheetExportPdfBtn");
+    const mSheetTitle = $("#mSheetTitle");
+    if (mDlBtn) mDlBtn.hidden = true;
+    if (mGhBtn) mGhBtn.hidden = true;
+    if (mExpPdfBtn) mExpPdfBtn.hidden = true;
+    if (mSheetTitle) mSheetTitle.textContent = "阅读工具与操作";
 
     const railTitle = $("#readerRailTitle");
     const railList = $("#readerRailList");
@@ -770,6 +807,26 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
       if (hasGh) ghBtn.href = file.viewUrl;
     }
 
+    const mDlBtn = $("#mSheetDownloadBtn");
+    if (mDlBtn) {
+      const hasDownload = Boolean(file.rawUrl) && ext !== "project";
+      mDlBtn.hidden = !hasDownload;
+      if (hasDownload) {
+        mDlBtn.href = file.rawUrl;
+        mDlBtn.setAttribute("download", file.name || "download");
+      }
+    }
+    const mGhBtn = $("#mSheetGithubBtn");
+    if (mGhBtn) {
+      const hasGh = Boolean(file.viewUrl);
+      mGhBtn.hidden = !hasGh;
+      if (hasGh) mGhBtn.href = file.viewUrl;
+    }
+    const mExpPdfBtn = $("#mSheetExportPdfBtn");
+    if (mExpPdfBtn) mExpPdfBtn.hidden = ext !== "pdf";
+    const mSheetTitle = $("#mSheetTitle");
+    if (mSheetTitle) mSheetTitle.textContent = file.name || "阅读工具与操作";
+
     renderSiblingRail(file, currentSiblings);
     if (host) {
       host.innerHTML = "";
@@ -817,6 +874,10 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     const idx = Number(btn.dataset.railIdx);
     const chosen = currentSiblings[idx];
     if (!chosen) return;
+    if (window.matchMedia("(max-width: 959px)").matches && readerLayout) {
+      readerLayout.classList.add("is-rail-collapsed");
+      railToggleBtn?.setAttribute("aria-expanded", "false");
+    }
     if (onSelectSibling) {
       onSelectSibling(chosen, currentSiblings);
     } else {

@@ -1351,18 +1351,6 @@ body.is-reader-active .reader-layout.is-rail-collapsed.is-anno-open {
   }
 }
 
-@media (max-width: 767px) {
-  body.is-reader-active .reader-side-panel {
-    position: fixed;
-    right: 8px;
-    left: 8px;
-    bottom: calc(var(--mobile-dock-h) + 8px + env(safe-area-inset-bottom, 0px));
-    top: calc(var(--commandbar-h) + 8px);
-    z-index: 70;
-    height: auto;
-  }
-}
-
 body.is-reader-active .reader-rail {
   position: static;
   top: auto;
@@ -1934,9 +1922,15 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   text-underline-offset: 4px;
 }
 
-/* ---------- 13. Mobile Floating Bottom Tab Bar (Hidden >= 960px) ---------- */
-.mobile-tab-bar {
+/* ---------- 13. Mobile Floating Bottom Tab Bar & Reader Dock (Hidden >= 960px) ---------- */
+.mobile-tab-bar,
+.mobile-reader-dock {
   display: none;
+}
+
+/* Helpers toggled cleanly across breakpoints */
+.desktop-only-inline {
+  display: inline-flex;
 }
 
 /* ==========================================================================
@@ -1989,10 +1983,14 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
 }
 
 @media (max-width: 959px) {
-  /* Restore mobile-only controls ONLY below 960px */
+  /* Restore mobile-only controls & hide bulky desktop-only toolbar items */
   .mobile-only,
   .icon-btn.mobile-only {
     display: inline-flex;
+  }
+
+  .desktop-only-inline {
+    display: none !important;
   }
 
   .app-shell,
@@ -2021,15 +2019,32 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
     display: none;
   }
 
-  /* Two-Row Mobile Command Bar (z:60 — searchPopover z:65 floats cleanly above #mobileTabBar z:55) */
+  /* ---------- Slim Single-Row Mobile Command Bar (saves ~138px!) ---------- */
   .command-bar {
-    padding: 10px 14px;
+    min-height: 52px;
+    padding: 6px 10px;
     flex-wrap: wrap;
-    gap: 10px 12px;
+    gap: 6px 8px;
   }
 
   .command-left {
     order: 1;
+    gap: 8px;
+  }
+
+  .command-left .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mobile-brand {
+    font-size: 14px;
+    gap: 6px;
+  }
+
+  .mobile-brand-seal {
+    width: 26px;
+    height: 26px;
   }
 
   .command-crumb {
@@ -2039,13 +2054,43 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   .command-actions {
     order: 2;
     margin-left: auto;
-    gap: 6px;
+    gap: 5px;
   }
 
+  .command-actions .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Fold secondary clutter on mobile so row 1 stays razor-clean */
+  #fxToggleBtn,
+  #installApp {
+    display: none !important;
+  }
+
+  .topbar-gh span {
+    display: none;
+  }
+
+  .topbar-gh {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Collapsible Mobile Search Bar (hidden until user taps magnifying glass!) */
   .cmd-search-wrap {
     order: 3;
     flex: 1 0 100%;
     max-width: none;
+    display: none;
+  }
+
+  .command-bar.is-search-open .cmd-search-wrap {
+    display: block;
+    padding-bottom: 4px;
   }
 
   .cmd-search-bar .kbd-hint {
@@ -2053,31 +2098,31 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   }
 
   .workspace-stage {
-    padding: 16px 14px 28px;
+    padding: 12px 10px 20px;
   }
 
   .workspace-footer-inner {
-    padding: 16px 14px 20px;
+    padding: 14px 12px 18px;
   }
 
   .app-main {
-    padding-bottom: calc(var(--mobile-dock-h) + 28px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Floating Frosted Mobile Bottom Tab Bar (z:55) */
+  /* Sleek Compact Mobile Bottom Tab Bar (56px, z:55) */
   .mobile-tab-bar {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: 10px;
+    right: 10px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     z-index: 55;
-    height: var(--mobile-dock-h);
-    padding: 6px;
+    height: 56px;
+    padding: 4px;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
-    gap: 4px;
-    border-radius: var(--radius-xl);
+    gap: 2px;
+    border-radius: 18px;
     background: var(--glass-dock);
     backdrop-filter: var(--glass-blur-heavy);
     -webkit-backdrop-filter: var(--glass-blur-heavy);
@@ -2088,22 +2133,27 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   .mobile-tab-item {
     height: 100%;
     border: 0;
-    border-radius: var(--radius);
+    border-radius: 13px;
     background: transparent;
     color: var(--muted);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 4px 2px;
-    font-size: 11px;
+    gap: 2px;
+    padding: 2px;
+    font-size: 10.5px;
     font-weight: 500;
     cursor: pointer;
     transition:
       background-color var(--dur-fast) ease,
       color var(--dur-fast) ease,
       transform var(--dur-fast) ease;
+  }
+
+  .mobile-tab-item .icon-md {
+    width: 19px;
+    height: 19px;
   }
 
   .mobile-tab-item:active {
@@ -2114,6 +2164,267 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
     background: var(--purple-soft);
     color: var(--purple);
     font-weight: 600;
+  }
+
+  /* Horizontal single-row scrollable filter pills (no tall wrapping stacks!) */
+  .pill-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .pill-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill-row .pill {
+    flex-shrink: 0;
+  }
+
+  /* ======================================================================
+     MOBILE IMMERSIVE READER (Reading area jumps 35% -> 88%+ | Zen -> 100%!)
+     ====================================================================== */
+  body.is-reader-active .app-main {
+    padding-bottom: 0;
+  }
+
+  body.is-reader-active #commandBar,
+  body.is-reader-active #mobileTabBar {
+    display: none !important;
+  }
+
+  body.is-reader-active .workspace-stage {
+    height: 100dvh;
+    padding: 0;
+    margin: 0;
+  }
+
+  body.is-reader-active #view-reader.is-active {
+    height: 100dvh;
+    position: relative;
+  }
+
+  /* Single-row slim 48px Reader Top Bar */
+  body.is-reader-active #readerToolbar {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    margin-bottom: 0;
+    min-height: calc(48px + env(safe-area-inset-top, 0px));
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    z-index: 40;
+    transition: transform 220ms var(--ease-out), opacity 180ms ease;
+  }
+
+  body.is-reader-active .reader-toolbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  body.is-reader-active #readerBackBtn {
+    padding: 5px 8px;
+    min-height: 34px;
+    flex-shrink: 0;
+  }
+
+  body.is-reader-active #readerBackBtn span {
+    display: none;
+  }
+
+  body.is-reader-active #readerRailToggle {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  body.is-reader-active .reader-file-info strong {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  body.is-reader-active .reader-file-info .muted-small {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  body.is-reader-active .reader-toolbar-right {
+    flex: 0 0 auto;
+    width: auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  /* Hide bulky desktop inline PDF/Anno/Notes/AI buttons on phone — moved to slim Bottom Dock! */
+  body.is-reader-active #readerPdfControls,
+  body.is-reader-active #readerAnnoToggleBtn,
+  body.is-reader-active #readerNotesToggleBtn,
+  body.is-reader-active #readerAiToggleBtn {
+    display: none !important;
+  }
+
+  body.is-reader-active #mobileReaderMoreBtn {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Mobile Reader Layout = Full-bleed edge-to-edge Canvas! */
+  body.is-reader-active .reader-layout,
+  body.is-reader-active .reader-layout.is-anno-open,
+  body.is-reader-active .reader-layout.is-rail-collapsed,
+  body.is-reader-active .reader-layout.is-rail-collapsed.is-anno-open {
+    display: block;
+    position: relative;
+    height: auto;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Sibling file rail opens as a sleek slide-over drawer instead of crushing the PDF! */
+  body.is-reader-active .reader-rail {
+    position: fixed;
+    left: 0;
+    top: calc(48px + env(safe-area-inset-top, 0px));
+    bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+    width: min(292px, 84vw);
+    height: auto;
+    max-height: none;
+    z-index: 68;
+    border-radius: 0 18px 18px 0;
+    box-shadow: var(--shadow-lg);
+  }
+
+  body.is-reader-active .reader-layout.is-rail-collapsed .reader-rail {
+    display: none;
+  }
+
+  /* Notes & AI side panel renders as a frosted slide-up bottom sheet on < 960px */
+  body.is-reader-active .reader-side-panel {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    height: min(64dvh, 520px);
+    max-height: calc(100dvh - 128px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    z-index: 66;
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* Full-width Edge-to-Edge Document Stage */
+  body.is-reader-active .reader-stage {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    padding: 4px 2px calc(68px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overflow-x: auto;
+    background: var(--bg-tint) !important;
+  }
+
+  body.is-reader-active .pdf-pages-stack {
+    gap: 8px;
+  }
+
+  body.is-reader-active .pdf-page-sheet {
+    width: 100%;
+    gap: 4px;
+  }
+
+  body.is-reader-active .pdf-page-sheet canvas.pdf-render-canvas {
+    border-radius: 4px;
+    border-left: 0;
+    border-right: 0;
+    box-shadow: 0 2px 10px rgba(24, 12, 52, 0.10);
+  }
+
+  /* Slim single-row horizontally scrollable annotation ribbon docked above bottom dock */
+  body.is-reader-active #annoRibbon {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 62;
+    margin: 0;
+    padding: 6px 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-radius: 14px;
+    box-shadow: var(--shadow-popover);
+    width: auto;
+  }
+
+  body.is-reader-active #annoRibbon .anno-tool-btn,
+  body.is-reader-active #annoRibbon .anno-flag-btn {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  body.is-reader-active #annoRibbon::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.is-reader-active #annoRibbon .anno-ribbon-group,
+  body.is-reader-active #annoRibbon .anno-ribbon-right {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Slim 50px Mobile Reader Bottom Dock */
+  body.is-reader-active .mobile-reader-dock {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 64;
+    height: 50px;
+    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    border-radius: 16px;
+    background: var(--glass-dock);
+    backdrop-filter: var(--glass-blur-heavy);
+    -webkit-backdrop-filter: var(--glass-blur-heavy);
+    border: 1px solid var(--glass-border-strong);
+    box-shadow: var(--shadow-popover), var(--glass-specular);
+    transition: transform 220ms var(--ease-out), opacity 180ms ease;
+  }
+
+  /* Zen Fullscreen Reading Mode (tap PDF blank area to hide/restore bars!) */
+  body.is-reader-active.is-reader-zen #readerToolbar {
+    transform: translateY(-105%);
+    opacity: 0;
+    pointer-events: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+
+  body.is-reader-active.is-reader-zen .mobile-reader-dock,
+  body.is-reader-active.is-reader-zen #annoRibbon {
+    transform: translateY(130%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.is-reader-active.is-reader-zen .reader-stage {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 
@@ -2130,11 +2441,20 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   }
 
   .hero-welcome-card {
-    padding: 22px 18px;
+    padding: 20px 16px;
+  }
+
+  .hero-kicker {
+    font-size: 11px;
+    gap: 7px;
+    margin-bottom: 10px;
+    line-height: 1.4;
   }
 
   .hero-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 16px;
+    padding-top: 14px;
   }
 
   .exam-batches-grid,

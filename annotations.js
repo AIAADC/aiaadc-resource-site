@@ -244,6 +244,13 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     }
     const dirtyDot = $("#readerAnnoDirtyDot");
     if (dirtyDot) dirtyDot.hidden = !isDirty();
+    const mBadge = $("#mAnnoBadge");
+    if (mBadge) {
+      mBadge.textContent = String(cnt);
+      mBadge.hidden = cnt === 0;
+    }
+    const mDirtyDot = $("#mAnnoDirtyDot");
+    if (mDirtyDot) mDirtyDot.hidden = !isDirty();
     const curPage = getCurrentPage?.() || 1;
     const curFlag = data?.marks?.[String(curPage)] || "";
     $("#annoMarkHardBtn")?.classList.toggle("is-active", curFlag === "hard");
@@ -281,9 +288,11 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
 
   function toggleRibbon(force) {
     ribbonOpen = typeof force === "boolean" ? force : !ribbonOpen;
+    if (ribbonOpen) document.body.classList.remove("is-reader-zen");
     const el = $("#annoRibbon");
     if (el) el.hidden = !ribbonOpen;
     $("#readerAnnoToggleBtn")?.classList.toggle("is-active", ribbonOpen);
+    $("#mAnnoToggleBtn")?.classList.toggle("is-active", ribbonOpen);
     if (!ribbonOpen && activeTool !== "cursor") {
       setTool("cursor");
     }
@@ -292,11 +301,14 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
   function openPanel(tab = "notes") {
     panelTab = tab;
     panelOpen = true;
+    document.body.classList.remove("is-reader-zen");
     $("#readerLayout")?.classList.add("is-anno-open");
     const panel = $("#readerSidePanel");
     if (panel) panel.hidden = false;
     $("#readerNotesToggleBtn")?.classList.toggle("is-active", tab === "notes");
     $("#readerAiToggleBtn")?.classList.toggle("is-active", tab === "ai");
+    $("#mNotesToggleBtn")?.classList.toggle("is-active", tab === "notes");
+    $("#mAiToggleBtn")?.classList.toggle("is-active", tab === "ai");
     document.querySelectorAll("#readerSidePanel [data-panel-tab]").forEach((b) => {
       b.classList.toggle("is-active", b.dataset.panelTab === tab);
     });
@@ -314,6 +326,8 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     if (panel) panel.hidden = true;
     $("#readerNotesToggleBtn")?.classList.remove("is-active");
     $("#readerAiToggleBtn")?.classList.remove("is-active");
+    $("#mNotesToggleBtn")?.classList.remove("is-active");
+    $("#mAiToggleBtn")?.classList.remove("is-active");
   }
 
   function togglePanel(tab) {
@@ -1137,5 +1151,6 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     updateBadges,
     exportAnnotatedPdf,
     exportMarkdown,
+    getActiveTool: () => activeTool,
   };
 }

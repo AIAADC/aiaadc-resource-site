@@ -404,6 +404,7 @@ function openInReader(file, siblings = null, returnContext = null) {
       uploadTab: state.uploadTab,
     };
   }
+  document.body.classList.remove("is-reader-zen");
 
   let siblingList = siblings;
   if (!siblingList && file.repo) {
@@ -493,6 +494,32 @@ function closeMobileSidebar() {
   $("#mobileMenuBtn")?.setAttribute("aria-expanded", "false");
   $("#mobileMoreBtn")?.setAttribute("aria-expanded", "false");
   syncBodyScrollLock();
+}
+
+function closeMobileSearch() {
+  const bar = $("#commandBar");
+  if (!bar) return;
+  bar.classList.remove("is-search-open");
+  $("#mobileSearchToggleBtn")?.setAttribute("aria-expanded", "false");
+}
+
+function openMobileReaderSheet() {
+  const sheet = $("#mobileReaderSheet");
+  const backdrop = $("#mobileReaderSheetBackdrop");
+  if (!sheet) return;
+  document.body.classList.remove("is-reader-zen");
+  sheet.hidden = false;
+  if (backdrop) backdrop.hidden = false;
+  $("#mobileReaderMoreBtn")?.setAttribute("aria-expanded", "true");
+}
+
+function closeMobileReaderSheet() {
+  const sheet = $("#mobileReaderSheet");
+  const backdrop = $("#mobileReaderSheetBackdrop");
+  if (!sheet) return;
+  sheet.hidden = true;
+  if (backdrop) backdrop.hidden = true;
+  $("#mobileReaderMoreBtn")?.setAttribute("aria-expanded", "false");
 }
 
 function initSidebarShell() {
@@ -702,7 +729,14 @@ function navigateTo(
   }
   state.activeView = view;
   document.body.classList.toggle("is-reader-active", view === "reader");
+  document.body.classList.remove("is-reader-zen");
+  closeMobileReaderSheet();
+  closeMobileSearch();
   if (view === "reader") {
+    if (isMobileViewport()) {
+      $("#readerLayout")?.classList.add("is-rail-collapsed");
+      $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
+    }
     window.scrollTo(0, 0);
   }
 
@@ -2619,9 +2653,118 @@ function bindEvents() {
     }
   });
 
+  // Mobile Search Toggle & Reader Action Sheet Helpers
+  $("#mobileSearchToggleBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const bar = $("#commandBar");
+    if (!bar) return;
+    const opening = !bar.classList.contains("is-search-open");
+    bar.classList.toggle("is-search-open", opening);
+    $("#mobileSearchToggleBtn")?.setAttribute("aria-expanded", String(opening));
+    if (opening) {
+      window.setTimeout(() => {
+        $("#globalSearchInput")?.focus();
+      }, 40);
+    } else {
+      closeSearchPopover();
+    }
+  });
+
+  $("#mobileReaderMoreBtn")?.addEventListener("click", () => {
+    if ($("#mobileReaderSheet")?.hidden) openMobileReaderSheet();
+    else closeMobileReaderSheet();
+  });
+  $("#mMoreSheetBtn")?.addEventListener("click", () => {
+    if ($("#mobileReaderSheet")?.hidden) openMobileReaderSheet();
+    else closeMobileReaderSheet();
+  });
+  $("#mSheetCloseBtn")?.addEventListener("click", closeMobileReaderSheet);
+  $("#mobileReaderSheetBackdrop")?.addEventListener("click", closeMobileReaderSheet);
+
+  // Mobile Reader Bottom Dock & Sheet Forwarding
+  $("#mPdfPrevBtn")?.addEventListener("click", () => $("#pdfPrevBtn")?.click());
+  $("#mPdfNextBtn")?.addEventListener("click", () => $("#pdfNextBtn")?.click());
+  $("#mPdfZoomOutBtn")?.addEventListener("click", () => $("#pdfZoomOutBtn")?.click());
+  $("#mPdfZoomInBtn")?.addEventListener("click", () => $("#pdfZoomInBtn")?.click());
+  $("#mPdfFitBtn")?.addEventListener("click", () => {
+    $("#pdfFitBtn")?.click();
+    closeMobileReaderSheet();
+  });
+  $("#mAnnoToggleBtn")?.addEventListener("click", () => $("#readerAnnoToggleBtn")?.click());
+  $("#mNotesToggleBtn")?.addEventListener("click", () => {
+    $("#readerLayout")?.classList.add("is-rail-collapsed");
+    $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
+    $("#readerNotesToggleBtn")?.click();
+  });
+  $("#mAiToggleBtn")?.addEventListener("click", () => {
+    $("#readerLayout")?.classList.add("is-rail-collapsed");
+    $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
+    $("#readerAiToggleBtn")?.click();
+  });
+  $("#mSheetRailBtn")?.addEventListener("click", () => {
+    closeMobileReaderSheet();
+    annotations?.closePanel?.();
+    document.body.classList.remove("is-reader-zen");
+    $("#readerRailToggle")?.click();
+  });
+  $("#mSheetZenBtn")?.addEventListener("click", () => {
+    closeMobileReaderSheet();
+    const zen = document.body.classList.toggle("is-reader-zen");
+    showToast(zen ? "已进入全屏沉浸阅读，轻点页面空白处恢复" : "已恢复阅读工具栏");
+  });
+  $("#mSheetExportPdfBtn")?.addEventListener("click", () => {
+    closeMobileReaderSheet();
+    annotations?.exportAnnotatedPdf?.();
+  });
+  $("#mSheetExportMdBtn")?.addEventListener("click", () => {
+    closeMobileReaderSheet();
+    annotations?.exportMarkdown?.();
+  });
+
+  // Tap-to-Zen inside Mobile Reader (ignores drags, controls, pins, drawing tools)
+  let stageTapStart = null;
+  $("#readerStage")?.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!isMobileViewport() || !document.body.classList.contains("is-reader-active")) {
+        stageTapStart = null;
+        return;
+      }
+      stageTapStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+    },
+    { passive: true }
+  );
+  $("#readerStage")?.addEventListener("click", (e) => {
+    if (!isMobileViewport() || !document.body.classList.contains("is-reader-active")) return;
+    if (e.target.closest("button, a, input, textarea, select, iframe, .pdf-pin-dot, .reader-launchpad, .reader-doc-bar, .reader-fallback-card")) {
+      return;
+    }
+    if (stageTapStart) {
+      const dist = Math.hypot(e.clientX - stageTapStart.x, e.clientY - stageTapStart.y);
+      const dt = Date.now() - stageTapStart.t;
+      if (dist > 14 || dt > 500) return;
+    }
+    const layout = $("#readerLayout");
+    if (layout && !layout.classList.contains("is-rail-collapsed")) {
+      layout.classList.add("is-rail-collapsed");
+      $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
+      return;
+    }
+    if (annotations?.getActiveTool?.() !== "cursor") return;
+    document.body.classList.toggle("is-reader-zen");
+  });
+
   // Global Keyboard Shortcuts
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if ($("#mobileReaderSheet") && !$("#mobileReaderSheet").hidden) {
+        closeMobileReaderSheet();
+        return;
+      }
+      if ($("#commandBar")?.classList.contains("is-search-open")) {
+        closeMobileSearch();
+        return;
+      }
       if ($("#noteModal") && !$("#noteModal").hidden) {
         closeNoteModal();
         return;
