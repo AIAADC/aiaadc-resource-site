@@ -10,6 +10,41 @@
      noteModalBackdrop (95) < noteModal (100) < toast (120) < fxLayer (9999)
    ========================================================================== */
 
+/* ---------- 0. v28 Global Typography Scale, Rhythm & Quiet FX Switch ---------- */
+body {
+  font-size: var(--base-font-size, 15px);
+  line-height: var(--reading-line-height, 1.72);
+}
+
+html[data-fx="off"] {
+  --glass-card: color-mix(in srgb, var(--surface) 95%, transparent);
+  --glass-card-strong: color-mix(in srgb, var(--surface) 98%, transparent);
+  --glass-topbar: color-mix(in srgb, var(--bg) 96%, var(--surface));
+  --glass-dock: color-mix(in srgb, var(--bg) 94%, var(--surface));
+  --glass-popover: var(--surface);
+}
+
+html[data-fx="off"][data-theme="dark"] {
+  --glass-card: color-mix(in srgb, var(--surface) 95%, transparent);
+  --glass-card-strong: color-mix(in srgb, var(--surface-elev) 96%, transparent);
+  --glass-topbar: color-mix(in srgb, var(--bg) 96%, var(--surface));
+  --glass-dock: color-mix(in srgb, var(--surface) 97%, transparent);
+  --glass-popover: var(--surface-elev);
+}
+
+html[data-fx="off"] .aurora-layer,
+html[data-fx="off"] #auroraLayer,
+html[data-fx="off"] .ambient-aurora,
+html[data-fx="off"] .ambient-canvas,
+html[data-fx="off"] #ambientCanvas,
+html[data-fx="off"] #fxCanvas,
+html[data-fx="off"] .ambient-grid,
+html[data-fx="off"] .aurora-mesh,
+html[data-fx="off"] .fx-layer,
+html[data-fx="off"] #fxLayer {
+  display: none !important;
+}
+
 /* ---------- 1. App-Shell Grid (NO z-index to preserve root stacking!) ---------- */
 .app-shell {
   min-height: 100vh;
@@ -225,7 +260,7 @@
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #D9CFF0;
+  color: var(--sb-ink-soft);
   transition:
     background 200ms var(--ease-out),
     border-color 200ms var(--ease-out),
@@ -249,9 +284,9 @@
 }
 
 .sidebar-nav-item:hover .sb-icon-well {
-  background: rgba(196, 162, 255, 0.16);
-  border-color: rgba(236, 208, 152, 0.28);
-  color: #F6F1FE;
+  background: var(--sb-surface-hover);
+  border-color: var(--sb-border);
+  color: var(--sb-ink);
 }
 
 .sidebar-nav-item.is-active {
@@ -262,10 +297,10 @@
 }
 
 .sidebar-nav-item.is-active .sb-icon-well {
-  background: linear-gradient(145deg, rgba(196, 162, 255, 0.28) 0%, rgba(236, 208, 152, 0.20) 100%);
-  border-color: rgba(236, 208, 152, 0.45);
-  color: #F4DAA2;
-  box-shadow: 0 0 14px rgba(196, 162, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: var(--sb-surface-active);
+  border-color: var(--sb-border);
+  color: var(--sb-gold);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--purple-bright) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .sidebar-nav-item.is-active::before {
@@ -285,9 +320,9 @@
   font-size: 9.5px;
   letter-spacing: 0.02em;
   padding: 0 6px;
-  background: rgba(196, 162, 255, 0.16);
-  color: #E8DBFF;
-  border: 1px solid rgba(196, 162, 255, 0.24);
+  background: var(--sb-badge-bg);
+  color: var(--sb-badge-ink);
+  border: 1px solid var(--sb-border);
 }
 
 .sidebar-nav-item .nav-label {
@@ -297,7 +332,8 @@
   text-overflow: ellipsis;
 }
 
-.sb-badge {
+.sb-badge,
+.nav-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -310,9 +346,18 @@
   font-variant-numeric: tabular-nums;
   background: var(--sb-badge-bg);
   color: var(--sb-badge-ink);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.sidebar-nav-item.is-active .sb-badge {
+.nav-badge {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--sb-border);
+}
+
+.sidebar-nav-item.is-active .sb-badge,
+.sidebar-nav-item.is-active .nav-badge {
   background: var(--sb-gold-soft);
   color: var(--sb-gold);
 }
@@ -395,6 +440,7 @@
   .app-shell[data-sidebar="collapsed"] .sb-text-link,
   .app-shell[data-sidebar="collapsed"] .nav-label,
   .app-shell[data-sidebar="collapsed"] .sb-badge,
+  .app-shell[data-sidebar="collapsed"] .nav-badge,
   .app-shell[data-sidebar="collapsed"] .tree-label,
   .app-shell[data-sidebar="collapsed"] .tree-chevron,
   .app-shell[data-sidebar="collapsed"] .tree-children,
@@ -648,7 +694,7 @@ html[data-theme="dark"] .search-popover {
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #5B359A;
+  color: var(--purple);
   margin-bottom: 6px;
 }
 
@@ -667,8 +713,8 @@ html[data-theme="dark"] .view-kicker {
 
 .view-sub {
   margin-top: 6px;
-  font-size: 14.5px;
-  line-height: 1.7;
+  font-size: calc(var(--base-font-size, 15px) * 0.96);
+  line-height: var(--reading-line-height, 1.72);
   color: var(--muted);
 }
 
@@ -757,8 +803,8 @@ html[data-theme="dark"] .view-kicker {
 .hero-desc {
   margin-top: 16px;
   max-width: 560px;
-  font-size: 15px;
-  line-height: 1.74;
+  font-size: var(--base-font-size, 15px);
+  line-height: var(--reading-line-height, 1.72);
   color: var(--ink-soft);
 }
 

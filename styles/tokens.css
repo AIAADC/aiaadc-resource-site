@@ -13,6 +13,11 @@
   --font-sans: "Outfit", "MiSans", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-hand: "LXGW WenKai", "MiSans", "PingFang SC", "Noto Sans SC", cursive, sans-serif;
   --font-mono: "Maple Mono NF CN", "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --base-font-size: 15px;
+  --reading-line-height: 1.72;
+  --typo-scale: 1;
+  --pdf-paper-bg: #FFFFFF;
+  --pdf-paper-filter: none;
 
   /* ---------- Sculptural Deep Imperial Velvet-Plum Sidebar (Always Rich Royal Plum) ---------- */
   --sb-bg: linear-gradient(180deg, #1E0F3B 0%, #150A2C 56%, #100722 100%);
@@ -366,4 +371,877 @@ html[data-theme="dark"] {
   :root {
     --stage-max-w: 1380px;
   }
+}
+
+/* ==========================================================================
+   v28 Flagship Theme Palettes (6 Dual-Mode Schemes, 100% WCAG AA+ >= 4.5:1)
+   1. amethyst (Default :root / html[data-theme="dark"]) — 星岚御紫 · Royal Amethyst
+   2. cerulean — 青云霁蓝 · Cerulean Mist
+   3. celadon  — 竹韵松青 · Celadon Jade
+   4. sakura   — 绯樱烟粉 · Sakura Velvet
+   5. amber    — 琥珀鎏金 · Amber Pavilion
+   6. obsidian — 墨韵寒烟 · Obsidian Ink
+   Rule: Every token set in html[data-palette="X"] is explicitly mirrored in
+         html[data-theme="dark"][data-palette="X"] so zero light tokens leak.
+   ========================================================================== */
+
+/* ---------- Palette 2: 青云霁蓝 · Cerulean Mist (Light) ---------- */
+html[data-palette="cerulean"] {
+  --sb-bg: linear-gradient(180deg, #0D1E3D 0%, #0A1833 56%, #081329 100%);
+  --sb-bg-solid: #0A1833;
+  --sb-surface-active: linear-gradient(90deg, rgba(125, 178, 255, 0.22) 0%, rgba(232, 204, 148, 0.10) 100%);
+  --sb-indicator: linear-gradient(180deg, #E8CC94 0%, #7DB2FF 100%);
+  --sb-border: rgba(147, 197, 253, 0.22);
+  --sb-ink: #F3F8FF;
+  --sb-ink-soft: #C8DCF7;
+  --sb-muted: #8FAED8;
+  --sb-badge-ink: #DCEBFF;
+  --sb-shadow: 10px 0 42px -12px rgba(8, 20, 44, 0.40), 1px 0 0 rgba(125, 178, 255, 0.16);
+
+  --bg: #EAF2FB;
+  --bg-tint: #DFECFA;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 14%, rgba(77, 142, 240, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 52% at 92% 18%, rgba(96, 186, 232, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 54% 48% at 76% 92%, rgba(232, 202, 144, 0.15) 0%, transparent 64%),
+    linear-gradient(148deg, #E7F0FA 0%, #F1F6FC 48%, #E5EFF9 100%);
+  --bg-subtle: rgba(26, 82, 176, 0.075);
+  --surface: #FFFFFF;
+  --surface-elev: #FFFFFF;
+  --surface-hover: #F5F9FF;
+
+  --glass-card: rgba(255, 255, 255, 0.78);
+  --glass-card-strong: rgba(255, 255, 255, 0.90);
+  --glass-card-hover: rgba(255, 255, 255, 0.96);
+  --glass-topbar: rgba(234, 242, 251, 0.82);
+  --glass-dock: rgba(242, 247, 253, 0.92);
+  --glass-popover: rgba(255, 255, 255, 0.97);
+  --glass-border: rgba(26, 82, 176, 0.13);
+  --glass-border-strong: rgba(26, 82, 176, 0.24);
+
+  --ink: #0E1B33;
+  --ink-soft: #2D4163;
+  --muted: #4C6285;
+  --faint: #53688A;
+
+  --line: rgba(26, 82, 176, 0.13);
+  --line-solid: #D8E6F7;
+  --line-strong: rgba(26, 82, 176, 0.24);
+
+  --purple: #1A52B0;
+  --purple-deep: #123D88;
+  --purple-mid: #2C6CD1;
+  --purple-bright: #4D8EF0;
+  --purple-soft: rgba(26, 82, 176, 0.095);
+  --purple-soft-solid: #E6F0FC;
+  --purple-border: rgba(26, 82, 176, 0.24);
+  --purple-ring: rgba(44, 108, 209, 0.24);
+  --on-purple: #FFFFFF;
+
+  --aurora-1: rgba(56, 128, 232, 0.30);
+  --aurora-2: rgba(96, 186, 240, 0.24);
+  --aurora-3: rgba(224, 188, 118, 0.20);
+  --aurora-4: rgba(108, 158, 246, 0.26);
+  --aurora-grid: rgba(26, 82, 176, 0.048);
+
+  --spotlight-color: rgba(44, 108, 209, 0.14);
+  --fx-bloom: rgba(77, 142, 240, 0.28);
+  --fx-ring-outer: rgba(26, 82, 176, 0.54);
+  --fx-spark-lilac: #4D8EF0;
+  --fx-spark-iris: #60B8E8;
+  --canvas-particle-purple: rgba(44, 108, 209, 0.44);
+  --canvas-link: rgba(44, 108, 209, 0.17);
+
+  --backdrop-bg: rgba(8, 19, 41, 0.44);
+  --monolith-bg: linear-gradient(142deg, #0D2147 0%, #19448C 50%, #091733 100%);
+  --monolith-muted: #CFE0F7;
+  --monolith-shadow: 0 24px 56px -14px rgba(10, 29, 64, 0.36), 0 4px 16px rgba(10, 29, 64, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --shadow-sm: 0 4px 16px -4px rgba(16, 46, 98, 0.08), 0 1px 3px rgba(10, 24, 52, 0.04);
+  --shadow-md: 0 14px 36px -10px rgba(16, 46, 98, 0.13), 0 3px 10px rgba(10, 24, 52, 0.05);
+  --shadow-glass: 0 8px 28px -10px rgba(16, 46, 98, 0.09), 0 2px 6px rgba(10, 24, 52, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --shadow-glass-hover: 0 18px 44px -12px rgba(26, 82, 176, 0.16), 0 4px 12px rgba(10, 24, 52, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-popover: 0 24px 64px -14px rgba(10, 28, 64, 0.22), 0 4px 16px rgba(10, 28, 64, 0.08);
+}
+
+/* ---------- Palette 2: 青云霁蓝 · Cerulean Mist (Dark) ---------- */
+html[data-theme="dark"][data-palette="cerulean"] {
+  --sb-bg: linear-gradient(180deg, #0A1730 0%, #071124 56%, #050C1B 100%);
+  --sb-bg-solid: #071124;
+  --sb-surface-active: linear-gradient(90deg, rgba(125, 178, 255, 0.22) 0%, rgba(232, 204, 148, 0.11) 100%);
+  --sb-indicator: linear-gradient(180deg, #E8CC94 0%, #7DB2FF 100%);
+  --sb-border: rgba(125, 178, 255, 0.22);
+  --sb-ink: #F3F8FF;
+  --sb-ink-soft: #C8DCF7;
+  --sb-muted: #8FAED8;
+  --sb-badge-ink: #DCEBFF;
+  --sb-shadow: 8px 0 38px -10px rgba(0, 0, 0, 0.68);
+
+  --bg: #07101F;
+  --bg-tint: #0C182D;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 18%, rgba(44, 118, 232, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 90% 16%, rgba(56, 168, 224, 0.17) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 46% at 72% 92%, rgba(212, 176, 102, 0.10) 0%, transparent 64%),
+    linear-gradient(150deg, #07101F 0%, #0B172B 50%, #050C17 100%);
+  --bg-subtle: rgba(125, 178, 255, 0.085);
+  --surface: #0E1A2E;
+  --surface-elev: #15243E;
+  --surface-hover: #1B2E4E;
+
+  --glass-card: rgba(14, 26, 46, 0.80);
+  --glass-card-strong: rgba(19, 34, 58, 0.90);
+  --glass-card-hover: rgba(26, 45, 76, 0.94);
+  --glass-topbar: rgba(7, 16, 31, 0.86);
+  --glass-dock: rgba(12, 24, 45, 0.93);
+  --glass-popover: rgba(16, 29, 51, 0.97);
+  --glass-border: rgba(125, 178, 255, 0.15);
+  --glass-border-strong: rgba(125, 178, 255, 0.28);
+
+  --ink: #EEF5FF;
+  --ink-soft: #C7DAFA;
+  --muted: #92AED6;
+  --faint: #84A1CA;
+
+  --line: rgba(125, 178, 255, 0.15);
+  --line-solid: #1E3254;
+  --line-strong: rgba(125, 178, 255, 0.28);
+
+  --purple: #7DB2FF;
+  --purple-deep: #A6CBFF;
+  --purple-mid: #5E9BF5;
+  --purple-bright: #B8D6FF;
+  --purple-soft: rgba(125, 178, 255, 0.14);
+  --purple-soft-solid: #162847;
+  --purple-border: rgba(125, 178, 255, 0.30);
+  --purple-ring: rgba(125, 178, 255, 0.32);
+  --on-purple: #071429;
+
+  --aurora-1: rgba(56, 130, 246, 0.36);
+  --aurora-2: rgba(56, 182, 236, 0.26);
+  --aurora-3: rgba(224, 184, 104, 0.18);
+  --aurora-4: rgba(96, 156, 248, 0.28);
+  --aurora-grid: rgba(125, 178, 255, 0.052);
+
+  --spotlight-color: rgba(125, 178, 255, 0.16);
+  --fx-bloom: rgba(125, 178, 255, 0.30);
+  --fx-ring-outer: rgba(125, 178, 255, 0.66);
+  --fx-spark-lilac: #8EC0FF;
+  --fx-spark-iris: #6FD0F6;
+  --canvas-particle-purple: rgba(125, 178, 255, 0.46);
+  --canvas-link: rgba(125, 178, 255, 0.20);
+
+  --backdrop-bg: rgba(3, 8, 18, 0.74);
+  --monolith-bg: linear-gradient(142deg, #0A1A38 0%, #163975 50%, #061024 100%);
+  --monolith-muted: #C8DCF7;
+  --monolith-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.70), 0 0 0 1px rgba(125, 178, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --shadow-sm: 0 6px 20px -4px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 18px 42px -10px rgba(0, 0, 0, 0.64), 0 0 0 1px rgba(125, 178, 255, 0.10);
+  --shadow-glass: 0 12px 34px -10px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-glass-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.72), 0 0 28px -8px rgba(88, 152, 246, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-popover: 0 28px 72px -12px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(125, 178, 255, 0.18);
+}
+
+/* ---------- Palette 3: 竹韵松青 · Celadon Jade (Light) ---------- */
+html[data-palette="celadon"] {
+  --sb-bg: linear-gradient(180deg, #0B2620 0%, #091F1A 56%, #071915 100%);
+  --sb-bg-solid: #091F1A;
+  --sb-surface-active: linear-gradient(90deg, rgba(94, 214, 179, 0.22) 0%, rgba(232, 204, 148, 0.10) 100%);
+  --sb-indicator: linear-gradient(180deg, #E8CC94 0%, #5ED6B3 100%);
+  --sb-border: rgba(94, 214, 179, 0.22);
+  --sb-ink: #F2FBF8;
+  --sb-ink-soft: #C5E6DC;
+  --sb-muted: #8AB5A8;
+  --sb-badge-ink: #D9F4EC;
+  --sb-shadow: 10px 0 42px -12px rgba(7, 26, 21, 0.40), 1px 0 0 rgba(94, 214, 179, 0.16);
+
+  --bg: #E9F5F0;
+  --bg-tint: #DDF0E8;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 14%, rgba(52, 168, 137, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 52% at 92% 18%, rgba(102, 186, 168, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 54% 48% at 76% 92%, rgba(226, 196, 132, 0.16) 0%, transparent 64%),
+    linear-gradient(148deg, #E6F3EE 0%, #F1F9F6 48%, #E4F2EC 100%);
+  --bg-subtle: rgba(20, 107, 84, 0.075);
+  --surface: #FFFFFF;
+  --surface-elev: #FFFFFF;
+  --surface-hover: #F4FBF8;
+
+  --glass-card: rgba(255, 255, 255, 0.78);
+  --glass-card-strong: rgba(255, 255, 255, 0.90);
+  --glass-card-hover: rgba(255, 255, 255, 0.96);
+  --glass-topbar: rgba(233, 245, 240, 0.82);
+  --glass-dock: rgba(242, 250, 247, 0.92);
+  --glass-popover: rgba(255, 255, 255, 0.97);
+  --glass-border: rgba(20, 107, 84, 0.13);
+  --glass-border-strong: rgba(20, 107, 84, 0.24);
+
+  --ink: #0E231D;
+  --ink-soft: #2C4A41;
+  --muted: #496B61;
+  --faint: #4E7066;
+
+  --line: rgba(20, 107, 84, 0.13);
+  --line-solid: #D3EAE1;
+  --line-strong: rgba(20, 107, 84, 0.24);
+
+  --purple: #146B54;
+  --purple-deep: #0E503E;
+  --purple-mid: #1F876B;
+  --purple-bright: #34A889;
+  --purple-soft: rgba(20, 107, 84, 0.095);
+  --purple-soft-solid: #E4F4EE;
+  --purple-border: rgba(20, 107, 84, 0.24);
+  --purple-ring: rgba(31, 135, 107, 0.24);
+  --on-purple: #FFFFFF;
+
+  --aurora-1: rgba(36, 152, 120, 0.30);
+  --aurora-2: rgba(94, 192, 168, 0.24);
+  --aurora-3: rgba(224, 188, 118, 0.22);
+  --aurora-4: rgba(74, 174, 146, 0.26);
+  --aurora-grid: rgba(20, 107, 84, 0.048);
+
+  --spotlight-color: rgba(31, 135, 107, 0.14);
+  --fx-bloom: rgba(52, 168, 137, 0.28);
+  --fx-ring-outer: rgba(20, 107, 84, 0.54);
+  --fx-spark-lilac: #34A889;
+  --fx-spark-iris: #68C6AD;
+  --canvas-particle-purple: rgba(31, 135, 107, 0.44);
+  --canvas-link: rgba(31, 135, 107, 0.17);
+
+  --backdrop-bg: rgba(7, 25, 21, 0.44);
+  --monolith-bg: linear-gradient(142deg, #0B2A22 0%, #155947 50%, #071C17 100%);
+  --monolith-muted: #CBE7DE;
+  --monolith-shadow: 0 24px 56px -14px rgba(10, 44, 35, 0.36), 0 4px 16px rgba(10, 44, 35, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --shadow-sm: 0 4px 16px -4px rgba(12, 58, 46, 0.08), 0 1px 3px rgba(8, 30, 24, 0.04);
+  --shadow-md: 0 14px 36px -10px rgba(12, 58, 46, 0.13), 0 3px 10px rgba(8, 30, 24, 0.05);
+  --shadow-glass: 0 8px 28px -10px rgba(12, 58, 46, 0.09), 0 2px 6px rgba(8, 30, 24, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --shadow-glass-hover: 0 18px 44px -12px rgba(20, 107, 84, 0.16), 0 4px 12px rgba(8, 30, 24, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-popover: 0 24px 64px -14px rgba(10, 40, 32, 0.22), 0 4px 16px rgba(10, 40, 32, 0.08);
+}
+
+/* ---------- Palette 3: 竹韵松青 · Celadon Jade (Dark) ---------- */
+html[data-theme="dark"][data-palette="celadon"] {
+  --sb-bg: linear-gradient(180deg, #081E19 0%, #061612 56%, #04100D 100%);
+  --sb-bg-solid: #061612;
+  --sb-surface-active: linear-gradient(90deg, rgba(94, 214, 179, 0.22) 0%, rgba(232, 204, 148, 0.11) 100%);
+  --sb-indicator: linear-gradient(180deg, #E8CC94 0%, #5ED6B3 100%);
+  --sb-border: rgba(94, 214, 179, 0.22);
+  --sb-ink: #F2FBF8;
+  --sb-ink-soft: #C5E6DC;
+  --sb-muted: #8AB5A8;
+  --sb-badge-ink: #D9F4EC;
+  --sb-shadow: 8px 0 38px -10px rgba(0, 0, 0, 0.68);
+
+  --bg: #071411;
+  --bg-tint: #0C1F1A;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 18%, rgba(36, 156, 122, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 90% 16%, rgba(62, 178, 152, 0.17) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 46% at 72% 92%, rgba(212, 176, 102, 0.10) 0%, transparent 64%),
+    linear-gradient(150deg, #071411 0%, #0B1D18 50%, #050F0D 100%);
+  --bg-subtle: rgba(94, 214, 179, 0.085);
+  --surface: #0E201B;
+  --surface-elev: #152D26;
+  --surface-hover: #1C3A31;
+
+  --glass-card: rgba(14, 32, 27, 0.80);
+  --glass-card-strong: rgba(19, 42, 36, 0.90);
+  --glass-card-hover: rgba(26, 56, 48, 0.94);
+  --glass-topbar: rgba(7, 20, 17, 0.86);
+  --glass-dock: rgba(11, 29, 24, 0.93);
+  --glass-popover: rgba(16, 36, 31, 0.97);
+  --glass-border: rgba(94, 214, 179, 0.15);
+  --glass-border-strong: rgba(94, 214, 179, 0.28);
+
+  --ink: #EDFBF6;
+  --ink-soft: #C5E8DC;
+  --muted: #8DB8AA;
+  --faint: #80AA9D;
+
+  --line: rgba(94, 214, 179, 0.15);
+  --line-solid: #1D3D34;
+  --line-strong: rgba(94, 214, 179, 0.28);
+
+  --purple: #5ED6B3;
+  --purple-deep: #89E5C9;
+  --purple-mid: #43BD9A;
+  --purple-bright: #A5EED7;
+  --purple-soft: rgba(94, 214, 179, 0.14);
+  --purple-soft-solid: #14332A;
+  --purple-border: rgba(94, 214, 179, 0.30);
+  --purple-ring: rgba(94, 214, 179, 0.32);
+  --on-purple: #061D17;
+
+  --aurora-1: rgba(46, 174, 138, 0.36);
+  --aurora-2: rgba(76, 194, 168, 0.24);
+  --aurora-3: rgba(224, 184, 104, 0.18);
+  --aurora-4: rgba(66, 186, 152, 0.28);
+  --aurora-grid: rgba(94, 214, 179, 0.052);
+
+  --spotlight-color: rgba(94, 214, 179, 0.16);
+  --fx-bloom: rgba(94, 214, 179, 0.30);
+  --fx-ring-outer: rgba(94, 214, 179, 0.66);
+  --fx-spark-lilac: #72DFC0;
+  --fx-spark-iris: #8EEAD2;
+  --canvas-particle-purple: rgba(94, 214, 179, 0.46);
+  --canvas-link: rgba(94, 214, 179, 0.20);
+
+  --backdrop-bg: rgba(3, 12, 9, 0.74);
+  --monolith-bg: linear-gradient(142deg, #09221C 0%, #134A3B 50%, #051511 100%);
+  --monolith-muted: #C5E6DC;
+  --monolith-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.70), 0 0 0 1px rgba(94, 214, 179, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --shadow-sm: 0 6px 20px -4px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 18px 42px -10px rgba(0, 0, 0, 0.64), 0 0 0 1px rgba(94, 214, 179, 0.10);
+  --shadow-glass: 0 12px 34px -10px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-glass-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.72), 0 0 28px -8px rgba(64, 196, 158, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-popover: 0 28px 72px -12px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(94, 214, 179, 0.18);
+}
+
+/* ---------- Palette 4: 绯樱烟粉 · Sakura Velvet (Light) ---------- */
+html[data-palette="sakura"] {
+  --sb-bg: linear-gradient(180deg, #311022 0%, #270C1B 56%, #1F0A16 100%);
+  --sb-bg-solid: #270C1B;
+  --sb-surface-active: linear-gradient(90deg, rgba(245, 155, 192, 0.22) 0%, rgba(236, 208, 152, 0.11) 100%);
+  --sb-indicator: linear-gradient(180deg, #ECD098 0%, #F59BC0 100%);
+  --sb-border: rgba(245, 155, 192, 0.22);
+  --sb-ink: #FDF5F8;
+  --sb-ink-soft: #E9CDD9;
+  --sb-muted: #BA93A5;
+  --sb-badge-ink: #F7DDE8;
+  --sb-shadow: 10px 0 42px -12px rgba(42, 11, 28, 0.40), 1px 0 0 rgba(245, 155, 192, 0.16);
+
+  --bg: #FAEEF4;
+  --bg-tint: #F4E2EB;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 14%, rgba(214, 112, 154, 0.19) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 52% at 92% 18%, rgba(196, 146, 186, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 54% 48% at 76% 92%, rgba(232, 198, 140, 0.16) 0%, transparent 64%),
+    linear-gradient(148deg, #F9ECF2 0%, #FDF6F9 48%, #F6E7EF 100%);
+  --bg-subtle: rgba(168, 50, 100, 0.072);
+  --surface: #FFFFFF;
+  --surface-elev: #FFFFFF;
+  --surface-hover: #FDF7FA;
+
+  --glass-card: rgba(255, 255, 255, 0.80);
+  --glass-card-strong: rgba(255, 255, 255, 0.91);
+  --glass-card-hover: rgba(255, 255, 255, 0.97);
+  --glass-topbar: rgba(250, 238, 244, 0.82);
+  --glass-dock: rgba(252, 244, 248, 0.92);
+  --glass-popover: rgba(255, 255, 255, 0.97);
+  --glass-border: rgba(168, 50, 100, 0.13);
+  --glass-border-strong: rgba(168, 50, 100, 0.24);
+
+  --ink: #27101C;
+  --ink-soft: #543244;
+  --muted: #765265;
+  --faint: #785568;
+
+  --line: rgba(168, 50, 100, 0.13);
+  --line-solid: #F0DAE5;
+  --line-strong: rgba(168, 50, 100, 0.24);
+
+  --purple: #A83264;
+  --purple-deep: #84224C;
+  --purple-mid: #C2487B;
+  --purple-bright: #DC6A99;
+  --purple-soft: rgba(168, 50, 100, 0.09);
+  --purple-soft-solid: #FCEBF2;
+  --purple-border: rgba(168, 50, 100, 0.24);
+  --purple-ring: rgba(194, 72, 123, 0.24);
+  --on-purple: #FFFFFF;
+
+  --aurora-1: rgba(208, 104, 148, 0.26);
+  --aurora-2: rgba(188, 134, 184, 0.22);
+  --aurora-3: rgba(232, 194, 126, 0.20);
+  --aurora-4: rgba(224, 138, 174, 0.24);
+  --aurora-grid: rgba(168, 50, 100, 0.044);
+
+  --spotlight-color: rgba(194, 72, 123, 0.13);
+  --fx-bloom: rgba(220, 106, 153, 0.26);
+  --fx-ring-outer: rgba(168, 50, 100, 0.52);
+  --fx-spark-lilac: #DC6A99;
+  --fx-spark-iris: #C98EB8;
+  --canvas-particle-purple: rgba(184, 72, 118, 0.40);
+  --canvas-link: rgba(184, 72, 118, 0.16);
+
+  --backdrop-bg: rgba(31, 10, 22, 0.44);
+  --monolith-bg: linear-gradient(142deg, #391227 0%, #6D2148 50%, #260B1A 100%);
+  --monolith-muted: #EDD4DF;
+  --monolith-shadow: 0 24px 56px -14px rgba(56, 16, 38, 0.36), 0 4px 16px rgba(56, 16, 38, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --shadow-sm: 0 4px 16px -4px rgba(72, 22, 48, 0.08), 0 1px 3px rgba(42, 12, 28, 0.04);
+  --shadow-md: 0 14px 36px -10px rgba(72, 22, 48, 0.13), 0 3px 10px rgba(42, 12, 28, 0.05);
+  --shadow-glass: 0 8px 28px -10px rgba(72, 22, 48, 0.09), 0 2px 6px rgba(42, 12, 28, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-glass-hover: 0 18px 44px -12px rgba(168, 50, 100, 0.16), 0 4px 12px rgba(42, 12, 28, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-popover: 0 24px 64px -14px rgba(48, 14, 32, 0.22), 0 4px 16px rgba(48, 14, 32, 0.08);
+}
+
+/* ---------- Palette 4: 绯樱烟粉 · Sakura Velvet (Dark) ---------- */
+html[data-theme="dark"][data-palette="sakura"] {
+  --sb-bg: linear-gradient(180deg, #270C1B 0%, #1D0914 56%, #14060E 100%);
+  --sb-bg-solid: #1D0914;
+  --sb-surface-active: linear-gradient(90deg, rgba(245, 155, 192, 0.22) 0%, rgba(236, 208, 152, 0.11) 100%);
+  --sb-indicator: linear-gradient(180deg, #ECD098 0%, #F59BC0 100%);
+  --sb-border: rgba(245, 155, 192, 0.22);
+  --sb-ink: #FDF5F8;
+  --sb-ink-soft: #E9CDD9;
+  --sb-muted: #BA93A5;
+  --sb-badge-ink: #F7DDE8;
+  --sb-shadow: 8px 0 38px -10px rgba(0, 0, 0, 0.68);
+
+  --bg: #170A12;
+  --bg-tint: #22101B;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 18%, rgba(196, 72, 126, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 90% 16%, rgba(164, 96, 158, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 46% at 72% 92%, rgba(218, 178, 108, 0.11) 0%, transparent 64%),
+    linear-gradient(150deg, #170A12 0%, #200E19 50%, #12070E 100%);
+  --bg-subtle: rgba(245, 155, 192, 0.085);
+  --surface: #21101A;
+  --surface-elev: #2E1725;
+  --surface-hover: #3B1E30;
+
+  --glass-card: rgba(33, 16, 26, 0.80);
+  --glass-card-strong: rgba(43, 21, 34, 0.90);
+  --glass-card-hover: rgba(56, 28, 45, 0.94);
+  --glass-topbar: rgba(23, 10, 18, 0.86);
+  --glass-dock: rgba(31, 14, 24, 0.93);
+  --glass-popover: rgba(38, 18, 30, 0.97);
+  --glass-border: rgba(245, 155, 192, 0.16);
+  --glass-border-strong: rgba(245, 155, 192, 0.28);
+
+  --ink: #FDF2F7;
+  --ink-soft: #E9CAD8;
+  --muted: #BF98AA;
+  --faint: #B28B9D;
+
+  --line: rgba(245, 155, 192, 0.16);
+  --line-solid: #422234;
+  --line-strong: rgba(245, 155, 192, 0.28);
+
+  --purple: #F59BC0;
+  --purple-deep: #F9B8D3;
+  --purple-mid: #E67DA8;
+  --purple-bright: #FBC9DE;
+  --purple-soft: rgba(245, 155, 192, 0.14);
+  --purple-soft-solid: #3A1C2D;
+  --purple-border: rgba(245, 155, 192, 0.32);
+  --purple-ring: rgba(245, 155, 192, 0.32);
+  --on-purple: #280A18;
+
+  --aurora-1: rgba(212, 88, 142, 0.34);
+  --aurora-2: rgba(178, 108, 174, 0.24);
+  --aurora-3: rgba(228, 186, 104, 0.18);
+  --aurora-4: rgba(232, 128, 172, 0.26);
+  --aurora-grid: rgba(245, 155, 192, 0.052);
+
+  --spotlight-color: rgba(245, 155, 192, 0.16);
+  --fx-bloom: rgba(245, 155, 192, 0.30);
+  --fx-ring-outer: rgba(245, 155, 192, 0.64);
+  --fx-spark-lilac: #F59BC0;
+  --fx-spark-iris: #E2A8D8;
+  --canvas-particle-purple: rgba(245, 155, 192, 0.44);
+  --canvas-link: rgba(245, 155, 192, 0.19);
+
+  --backdrop-bg: rgba(12, 4, 9, 0.74);
+  --monolith-bg: linear-gradient(142deg, #2E0E20 0%, #581A3A 50%, #1D0814 100%);
+  --monolith-muted: #E9CDD9;
+  --monolith-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.70), 0 0 0 1px rgba(245, 155, 192, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --shadow-sm: 0 6px 20px -4px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 18px 42px -10px rgba(0, 0, 0, 0.64), 0 0 0 1px rgba(245, 155, 192, 0.10);
+  --shadow-glass: 0 12px 34px -10px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-glass-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.72), 0 0 28px -8px rgba(220, 106, 153, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-popover: 0 28px 72px -12px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(245, 155, 192, 0.18);
+}
+
+/* ---------- Palette 5: 琥珀鎏金 · Amber Pavilion (Light) ---------- */
+html[data-palette="amber"] {
+  --sb-bg: linear-gradient(180deg, #2B1B0C 0%, #231509 56%, #1C1107 100%);
+  --sb-bg-solid: #231509;
+  --sb-surface-active: linear-gradient(90deg, rgba(235, 192, 116, 0.22) 0%, rgba(212, 156, 76, 0.12) 100%);
+  --sb-indicator: linear-gradient(180deg, #F5DCAA 0%, #D99B43 100%);
+  --sb-border: rgba(235, 192, 116, 0.22);
+  --sb-ink: #FBF6EE;
+  --sb-ink-soft: #E6D6BE;
+  --sb-muted: #B6A081;
+  --sb-badge-ink: #F5E5C8;
+  --sb-shadow: 10px 0 42px -12px rgba(34, 20, 8, 0.42), 1px 0 0 rgba(235, 192, 116, 0.18);
+
+  --bg: #F8F2E7;
+  --bg-tint: #F1E7D6;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 14%, rgba(212, 154, 72, 0.20) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 52% at 92% 18%, rgba(196, 144, 88, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 54% 48% at 76% 92%, rgba(176, 146, 98, 0.15) 0%, transparent 64%),
+    linear-gradient(148deg, #F7F0E3 0%, #FCF8F0 48%, #F3E9D8 100%);
+  --bg-subtle: rgba(142, 82, 16, 0.075);
+  --surface: #FFFDF9;
+  --surface-elev: #FFFFFF;
+  --surface-hover: #FCF7EE;
+
+  --glass-card: rgba(255, 253, 249, 0.80);
+  --glass-card-strong: rgba(255, 253, 249, 0.91);
+  --glass-card-hover: rgba(255, 254, 251, 0.97);
+  --glass-topbar: rgba(248, 242, 231, 0.84);
+  --glass-dock: rgba(251, 247, 239, 0.93);
+  --glass-popover: rgba(255, 253, 249, 0.98);
+  --glass-border: rgba(142, 82, 16, 0.14);
+  --glass-border-strong: rgba(142, 82, 16, 0.26);
+
+  --ink: #241709;
+  --ink-soft: #513B22;
+  --muted: #70583C;
+  --faint: #735B40;
+
+  --line: rgba(142, 82, 16, 0.14);
+  --line-solid: #E8DAC3;
+  --line-strong: rgba(142, 82, 16, 0.26);
+
+  --purple: #8E5210;
+  --purple-deep: #6E3E0A;
+  --purple-mid: #AC691C;
+  --purple-bright: #C98632;
+  --purple-soft: rgba(142, 82, 16, 0.095);
+  --purple-soft-solid: #F8EFE0;
+  --purple-border: rgba(142, 82, 16, 0.26);
+  --purple-ring: rgba(172, 105, 28, 0.24);
+  --on-purple: #FFFFFF;
+
+  --aurora-1: rgba(204, 140, 56, 0.28);
+  --aurora-2: rgba(226, 178, 96, 0.22);
+  --aurora-3: rgba(186, 128, 62, 0.20);
+  --aurora-4: rgba(218, 164, 84, 0.24);
+  --aurora-grid: rgba(142, 82, 16, 0.048);
+
+  --spotlight-color: rgba(172, 105, 28, 0.14);
+  --fx-bloom: rgba(201, 134, 50, 0.26);
+  --fx-ring-outer: rgba(142, 82, 16, 0.54);
+  --fx-spark-lilac: #C98632;
+  --fx-spark-iris: #DFB262;
+  --canvas-particle-purple: rgba(164, 102, 28, 0.42);
+  --canvas-link: rgba(164, 102, 28, 0.17);
+
+  --backdrop-bg: rgba(28, 17, 7, 0.46);
+  --monolith-bg: linear-gradient(142deg, #331F0C 0%, #633B14 50%, #221407 100%);
+  --monolith-muted: #EBDEC8;
+  --monolith-shadow: 0 24px 56px -14px rgba(48, 28, 10, 0.36), 0 4px 16px rgba(48, 28, 10, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --shadow-sm: 0 4px 16px -4px rgba(62, 38, 12, 0.08), 0 1px 3px rgba(36, 22, 8, 0.04);
+  --shadow-md: 0 14px 36px -10px rgba(62, 38, 12, 0.13), 0 3px 10px rgba(36, 22, 8, 0.05);
+  --shadow-glass: 0 8px 28px -10px rgba(62, 38, 12, 0.09), 0 2px 6px rgba(36, 22, 8, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-glass-hover: 0 18px 44px -12px rgba(142, 82, 16, 0.16), 0 4px 12px rgba(36, 22, 8, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-popover: 0 24px 64px -14px rgba(42, 24, 8, 0.22), 0 4px 16px rgba(42, 24, 8, 0.08);
+}
+
+/* ---------- Palette 5: 琥珀鎏金 · Amber Pavilion (Dark) ---------- */
+html[data-theme="dark"][data-palette="amber"] {
+  --sb-bg: linear-gradient(180deg, #221509 0%, #190F06 56%, #120B04 100%);
+  --sb-bg-solid: #190F06;
+  --sb-surface-active: linear-gradient(90deg, rgba(235, 192, 116, 0.22) 0%, rgba(212, 156, 76, 0.12) 100%);
+  --sb-indicator: linear-gradient(180deg, #F5DCAA 0%, #D99B43 100%);
+  --sb-border: rgba(235, 192, 116, 0.22);
+  --sb-ink: #FBF6EE;
+  --sb-ink-soft: #E6D6BE;
+  --sb-muted: #B6A081;
+  --sb-badge-ink: #F5E5C8;
+  --sb-shadow: 8px 0 38px -10px rgba(0, 0, 0, 0.70);
+
+  --bg: #140E08;
+  --bg-tint: #1E150C;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 18%, rgba(196, 134, 48, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 90% 16%, rgba(174, 118, 56, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 46% at 72% 92%, rgba(224, 180, 96, 0.12) 0%, transparent 64%),
+    linear-gradient(150deg, #140E08 0%, #1C140B 50%, #0F0A05 100%);
+  --bg-subtle: rgba(235, 192, 116, 0.085);
+  --surface: #1D150D;
+  --surface-elev: #291E13;
+  --surface-hover: #352719;
+
+  --glass-card: rgba(29, 21, 13, 0.82);
+  --glass-card-strong: rgba(38, 28, 17, 0.90);
+  --glass-card-hover: rgba(49, 36, 22, 0.94);
+  --glass-topbar: rgba(20, 14, 8, 0.86);
+  --glass-dock: rgba(27, 19, 11, 0.93);
+  --glass-popover: rgba(34, 24, 14, 0.97);
+  --glass-border: rgba(235, 192, 116, 0.16);
+  --glass-border-strong: rgba(235, 192, 116, 0.28);
+
+  --ink: #FBF4E9;
+  --ink-soft: #E5D4BC;
+  --muted: #BAA487;
+  --faint: #AC967A;
+
+  --line: rgba(235, 192, 116, 0.16);
+  --line-solid: #3D2D1C;
+  --line-strong: rgba(235, 192, 116, 0.28);
+
+  --purple: #EBC074;
+  --purple-deep: #F4D49A;
+  --purple-mid: #D8A753;
+  --purple-bright: #F8DFB2;
+  --purple-soft: rgba(235, 192, 116, 0.14);
+  --purple-soft-solid: #332515;
+  --purple-border: rgba(235, 192, 116, 0.32);
+  --purple-ring: rgba(235, 192, 116, 0.32);
+  --on-purple: #221305;
+
+  --aurora-1: rgba(206, 146, 56, 0.34);
+  --aurora-2: rgba(232, 184, 96, 0.24);
+  --aurora-3: rgba(186, 126, 52, 0.20);
+  --aurora-4: rgba(224, 168, 78, 0.26);
+  --aurora-grid: rgba(235, 192, 116, 0.052);
+
+  --spotlight-color: rgba(235, 192, 116, 0.16);
+  --fx-bloom: rgba(235, 192, 116, 0.30);
+  --fx-ring-outer: rgba(235, 192, 116, 0.66);
+  --fx-spark-lilac: #EBC074;
+  --fx-spark-iris: #F5DCA8;
+  --canvas-particle-purple: rgba(235, 192, 116, 0.46);
+  --canvas-link: rgba(235, 192, 116, 0.20);
+
+  --backdrop-bg: rgba(10, 6, 3, 0.76);
+  --monolith-bg: linear-gradient(142deg, #281809 0%, #4F2F10 50%, #1A0F05 100%);
+  --monolith-muted: #E6D6BE;
+  --monolith-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(235, 192, 116, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --shadow-sm: 0 6px 20px -4px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 18px 42px -10px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(235, 192, 116, 0.10);
+  --shadow-glass: 0 12px 34px -10px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-glass-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.74), 0 0 28px -8px rgba(212, 156, 68, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-popover: 0 28px 72px -12px rgba(0, 0, 0, 0.84), 0 0 0 1px rgba(235, 192, 116, 0.18);
+}
+
+/* ---------- Palette 6: 墨韵寒烟 · Obsidian Ink (Light) ---------- */
+html[data-palette="obsidian"] {
+  --sb-bg: linear-gradient(180deg, #12161E 0%, #0E1219 56%, #0B0E14 100%);
+  --sb-bg-solid: #0E1219;
+  --sb-surface-active: linear-gradient(90deg, rgba(203, 213, 225, 0.18) 0%, rgba(226, 206, 165, 0.09) 100%);
+  --sb-indicator: linear-gradient(180deg, #E2CEA5 0%, #CBD5E1 100%);
+  --sb-border: rgba(203, 213, 225, 0.18);
+  --sb-ink: #F4F7FA;
+  --sb-ink-soft: #CBD5E1;
+  --sb-muted: #94A3B8;
+  --sb-badge-ink: #E2E8F0;
+  --sb-shadow: 10px 0 42px -12px rgba(11, 14, 20, 0.42), 1px 0 0 rgba(203, 213, 225, 0.14);
+
+  --bg: #EEF1F5;
+  --bg-tint: #E4E9EF;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 14%, rgba(100, 116, 139, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 52% at 92% 18%, rgba(148, 163, 184, 0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 54% 48% at 76% 92%, rgba(203, 186, 152, 0.13) 0%, transparent 64%),
+    linear-gradient(148deg, #ECEFF4 0%, #F5F7FA 48%, #E9EEF4 100%);
+  --bg-subtle: rgba(47, 62, 82, 0.068);
+  --surface: #FFFFFF;
+  --surface-elev: #FFFFFF;
+  --surface-hover: #F7F9FB;
+
+  --glass-card: rgba(255, 255, 255, 0.80);
+  --glass-card-strong: rgba(255, 255, 255, 0.91);
+  --glass-card-hover: rgba(255, 255, 255, 0.97);
+  --glass-topbar: rgba(238, 241, 245, 0.84);
+  --glass-dock: rgba(245, 247, 250, 0.93);
+  --glass-popover: rgba(255, 255, 255, 0.98);
+  --glass-border: rgba(47, 62, 82, 0.13);
+  --glass-border-strong: rgba(47, 62, 82, 0.24);
+
+  --ink: #111827;
+  --ink-soft: #334155;
+  --muted: #526075;
+  --faint: #58667A;
+
+  --line: rgba(47, 62, 82, 0.13);
+  --line-solid: #DCE2EA;
+  --line-strong: rgba(47, 62, 82, 0.24);
+
+  --purple: #2F3E52;
+  --purple-deep: #1E2A3A;
+  --purple-mid: #445770;
+  --purple-bright: #5E7491;
+  --purple-soft: rgba(47, 62, 82, 0.085);
+  --purple-soft-solid: #E6EBF1;
+  --purple-border: rgba(47, 62, 82, 0.24);
+  --purple-ring: rgba(68, 87, 112, 0.24);
+  --on-purple: #FFFFFF;
+
+  --aurora-1: rgba(94, 116, 145, 0.22);
+  --aurora-2: rgba(148, 163, 184, 0.20);
+  --aurora-3: rgba(206, 184, 142, 0.18);
+  --aurora-4: rgba(116, 134, 158, 0.20);
+  --aurora-grid: rgba(47, 62, 82, 0.044);
+
+  --spotlight-color: rgba(68, 87, 112, 0.12);
+  --fx-bloom: rgba(94, 116, 145, 0.24);
+  --fx-ring-outer: rgba(47, 62, 82, 0.50);
+  --fx-spark-lilac: #5E7491;
+  --fx-spark-iris: #94A3B8;
+  --canvas-particle-purple: rgba(68, 87, 112, 0.38);
+  --canvas-link: rgba(68, 87, 112, 0.15);
+
+  --backdrop-bg: rgba(11, 14, 20, 0.46);
+  --monolith-bg: linear-gradient(142deg, #161C26 0%, #2C384A 50%, #0E1219 100%);
+  --monolith-muted: #D5DDE8;
+  --monolith-shadow: 0 24px 56px -14px rgba(15, 23, 42, 0.34), 0 4px 16px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --shadow-sm: 0 4px 16px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 14px 36px -10px rgba(15, 23, 42, 0.13), 0 3px 10px rgba(15, 23, 42, 0.05);
+  --shadow-glass: 0 8px 28px -10px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.035), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-glass-hover: 0 18px 44px -12px rgba(47, 62, 82, 0.16), 0 4px 12px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-popover: 0 24px 64px -14px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+/* ---------- Palette 6: 墨韵寒烟 · Obsidian Ink (Dark) ---------- */
+html[data-theme="dark"][data-palette="obsidian"] {
+  --sb-bg: linear-gradient(180deg, #0E1117 0%, #0A0D12 56%, #07090D 100%);
+  --sb-bg-solid: #0A0D12;
+  --sb-surface-active: linear-gradient(90deg, rgba(203, 213, 225, 0.18) 0%, rgba(226, 206, 165, 0.09) 100%);
+  --sb-indicator: linear-gradient(180deg, #E2CEA5 0%, #CBD5E1 100%);
+  --sb-border: rgba(203, 213, 225, 0.18);
+  --sb-ink: #F4F7FA;
+  --sb-ink-soft: #CBD5E1;
+  --sb-muted: #94A3B8;
+  --sb-badge-ink: #E2E8F0;
+  --sb-shadow: 8px 0 38px -10px rgba(0, 0, 0, 0.72);
+
+  --bg: #0A0D12;
+  --bg-tint: #11161F;
+  --bg-wash:
+    radial-gradient(ellipse 68% 58% at 6% 18%, rgba(100, 116, 139, 0.20) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 90% 16%, rgba(148, 163, 184, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 46% at 72% 92%, rgba(212, 188, 140, 0.09) 0%, transparent 64%),
+    linear-gradient(150deg, #0A0D12 0%, #10151E 50%, #07090D 100%);
+  --bg-subtle: rgba(203, 213, 225, 0.08);
+  --surface: #131822;
+  --surface-elev: #1B2230;
+  --surface-hover: #242D3F;
+
+  --glass-card: rgba(19, 24, 34, 0.82);
+  --glass-card-strong: rgba(25, 32, 45, 0.90);
+  --glass-card-hover: rgba(34, 43, 60, 0.94);
+  --glass-topbar: rgba(10, 13, 18, 0.88);
+  --glass-dock: rgba(17, 22, 31, 0.94);
+  --glass-popover: rgba(22, 28, 40, 0.98);
+  --glass-border: rgba(203, 213, 225, 0.15);
+  --glass-border-strong: rgba(203, 213, 225, 0.26);
+
+  --ink: #F4F7FA;
+  --ink-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --faint: #8898AE;
+
+  --line: rgba(203, 213, 225, 0.14);
+  --line-solid: #263042;
+  --line-strong: rgba(203, 213, 225, 0.26);
+
+  --purple: #CBD5E1;
+  --purple-deep: #E2E8F0;
+  --purple-mid: #94A3B8;
+  --purple-bright: #F1F5F9;
+  --purple-soft: rgba(203, 213, 225, 0.13);
+  --purple-soft-solid: #1E2736;
+  --purple-border: rgba(203, 213, 225, 0.28);
+  --purple-ring: rgba(203, 213, 225, 0.28);
+  --on-purple: #0F172A;
+
+  --aurora-1: rgba(126, 144, 168, 0.28);
+  --aurora-2: rgba(164, 178, 196, 0.20);
+  --aurora-3: rgba(212, 188, 140, 0.14);
+  --aurora-4: rgba(142, 158, 182, 0.22);
+  --aurora-grid: rgba(203, 213, 225, 0.048);
+
+  --spotlight-color: rgba(203, 213, 225, 0.14);
+  --fx-bloom: rgba(203, 213, 225, 0.24);
+  --fx-ring-outer: rgba(203, 213, 225, 0.56);
+  --fx-spark-lilac: #CBD5E1;
+  --fx-spark-iris: #94A3B8;
+  --canvas-particle-purple: rgba(203, 213, 225, 0.40);
+  --canvas-link: rgba(203, 213, 225, 0.17);
+
+  --backdrop-bg: rgba(4, 6, 10, 0.76);
+  --monolith-bg: linear-gradient(142deg, #121720 0%, #242E3D 50%, #0B0E14 100%);
+  --monolith-muted: #CBD5E1;
+  --monolith-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.74), 0 0 0 1px rgba(203, 213, 225, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --shadow-sm: 0 6px 20px -4px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 18px 42px -10px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(203, 213, 225, 0.09);
+  --shadow-glass: 0 12px 34px -10px rgba(0, 0, 0, 0.60), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-glass-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.76), 0 0 28px -8px rgba(148, 163, 184, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-popover: 0 28px 72px -12px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(203, 213, 225, 0.16);
+}
+
+/* ==========================================================================
+   v28 Global Typography Family, Scale & Reading Rhythm Switches
+   ========================================================================== */
+html[data-font="sans"] {
+  --font-sans: "Outfit", "MiSans", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html[data-font="serif"] {
+  --font-sans: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+}
+
+html[data-font="kai"] {
+  --font-sans: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+}
+
+html[data-font-size="sm"] {
+  --base-font-size: 14px;
+  --typo-scale: 0.933;
+}
+
+html[data-font-size="md"] {
+  --base-font-size: 15px;
+  --typo-scale: 1;
+}
+
+html[data-font-size="lg"] {
+  --base-font-size: 16.5px;
+  --typo-scale: 1.1;
+}
+
+html[data-font-size="xl"] {
+  --base-font-size: 18px;
+  --typo-scale: 1.2;
+}
+
+html[data-line-height="compact"] {
+  --reading-line-height: 1.55;
+}
+
+html[data-line-height="normal"] {
+  --reading-line-height: 1.72;
+}
+
+html[data-line-height="relaxed"] {
+  --reading-line-height: 1.92;
+}
+
+/* ==========================================================================
+   v28 PDF Eye-Care Reading Paper Filters (4 Tiers)
+   Applied softly to PDF render canvases without distorting annotation ink
+   ========================================================================== */
+html[data-paper="white"] {
+  --pdf-paper-bg: #FFFFFF;
+  --pdf-paper-filter: none;
+}
+
+html[data-paper="warm"] {
+  --pdf-paper-bg: #FBF4E4;
+  --pdf-paper-filter: sepia(0.18) saturate(0.92) brightness(0.985) contrast(0.98);
+}
+
+html[data-paper="sage"] {
+  --pdf-paper-bg: #EBF4EC;
+  --pdf-paper-filter: sepia(0.13) hue-rotate(64deg) saturate(0.86) brightness(0.96) contrast(0.97);
+}
+
+html[data-paper="night"] {
+  --pdf-paper-bg: #171A22;
+  --pdf-paper-filter: invert(0.88) hue-rotate(180deg) brightness(0.94) contrast(0.93);
 }

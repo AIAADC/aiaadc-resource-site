@@ -1,9 +1,75 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light" data-fx="on">
+<html lang="zh-CN" data-theme="light" data-palette="amethyst" data-font="sans" data-font-size="md" data-line-height="normal" data-paper="white" data-fx="on">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1B0E35" />
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var palettes = { amethyst: 1, cerulean: 1, celadon: 1, sakura: 1, amber: 1, obsidian: 1 };
+          var fonts = { sans: 1, serif: 1, kai: 1 };
+          var sizes = { sm: 1, md: 1, lg: 1, xl: 1 };
+          var lines = { compact: 1, normal: 1, relaxed: 1 };
+          var papers = { white: 1, warm: 1, sage: 1, night: 1 };
+          var raw = localStorage.getItem("aiaadc-ui-prefs-v1");
+          var prefs = raw ? JSON.parse(raw) : {};
+          if (!prefs || typeof prefs !== "object") prefs = {};
+
+          var palette = palettes[prefs.palette] ? prefs.palette : "amethyst";
+          var font = fonts[prefs.font] ? prefs.font : "sans";
+          var fontSize = sizes[prefs.fontSize] ? prefs.fontSize : "md";
+          var lineHeight = lines[prefs.lineHeight] ? prefs.lineHeight : "normal";
+          var paper = papers[prefs.paper] ? prefs.paper : "white";
+
+          var legacyFx = localStorage.getItem("aiaadc-fx");
+          var fx =
+            prefs.fx === "on" || prefs.fx === "off"
+              ? prefs.fx
+              : legacyFx === "on" || legacyFx === "off"
+                ? legacyFx
+                : window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "off"
+                  : "on";
+
+          var legacyTheme = localStorage.getItem("aiaadc-theme");
+          var mode =
+            prefs.themeMode === "light" || prefs.themeMode === "dark" || prefs.themeMode === "system"
+              ? prefs.themeMode
+              : legacyTheme === "light" || legacyTheme === "dark"
+                ? legacyTheme
+                : "system";
+          var resolvedTheme =
+            mode === "dark" || mode === "light"
+              ? mode
+              : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+
+          root.dataset.palette = palette;
+          root.dataset.theme = resolvedTheme;
+          root.dataset.font = font;
+          root.dataset.fontSize = fontSize;
+          root.dataset.lineHeight = lineHeight;
+          root.dataset.paper = paper;
+          root.dataset.fx = fx;
+
+          var metaColors = {
+            amethyst: ["#1B0E35", "#0B0814"],
+            cerulean: ["#0D1E3D", "#081222"],
+            celadon: ["#0B2620", "#071512"],
+            sakura: ["#311022", "#160912"],
+            amber: ["#2B1B0C", "#140D07"],
+            obsidian: ["#12161E", "#090B0F"],
+          };
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta && metaColors[palette]) {
+            meta.setAttribute("content", metaColors[palette][resolvedTheme === "dark" ? 1 : 0]);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self';" />
     <meta
       name="description"
@@ -37,12 +103,12 @@
     <link rel="icon" href="./assets/brand/favicon.png" type="image/png" />
 
     <!-- Strict 5-Layer v4 Stylesheet Order -->
-    <link rel="stylesheet" href="./styles/tokens.css?v=27" />
-    <link rel="stylesheet" href="./styles/base.css?v=27" />
-    <link rel="stylesheet" href="./styles/motion.css?v=27" />
-    <link rel="stylesheet" href="./styles/layout.css?v=27" />
-    <link rel="stylesheet" href="./styles/components.css?v=27" />
-    <link rel="stylesheet" href="./styles/wrongbook.css?v=27" />
+    <link rel="stylesheet" href="./styles/tokens.css?v=28" />
+    <link rel="stylesheet" href="./styles/base.css?v=28" />
+    <link rel="stylesheet" href="./styles/motion.css?v=28" />
+    <link rel="stylesheet" href="./styles/layout.css?v=28" />
+    <link rel="stylesheet" href="./styles/components.css?v=28" />
+    <link rel="stylesheet" href="./styles/wrongbook.css?v=28" />
   </head>
   <body>
     <!-- Ambient Living Aurora & Interactive Constellation Layer -->
@@ -242,6 +308,26 @@
               </span>
               <span class="nav-label">贡献者名单</span>
               <span class="sb-badge" id="badgeContribs">14+</span>
+            </button>
+
+            <button
+              id="navSettingsBtn"
+              class="sidebar-nav-item"
+              type="button"
+              data-route="settings"
+              data-view="settings"
+              title="个性化与 AI 设置（6 套高雅主题、字体排版、全协议 AI 自动读模型）"
+            >
+              <span class="sb-icon-well" aria-hidden="true">
+                <svg class="sb-glyph" viewBox="0 0 24 24">
+                  <path d="M4 6.5h7M15 6.5h5M4 12h4M12 12h8M4 17.5h10M18 17.5h2" />
+                  <circle cx="13" cy="6.5" r="2" />
+                  <circle cx="10" cy="12" r="2" />
+                  <circle cx="16" cy="17.5" r="2" />
+                </svg>
+              </span>
+              <span class="nav-label">个性化与 AI 设置</span>
+              <span class="sb-badge sb-badge--soft nav-badge">主题·AI</span>
             </button>
           </div>
 
@@ -1710,24 +1796,51 @@
 
                     <div class="form-row-2">
                       <label class="field">
-                        <span>AI 接口地址（OpenAI 兼容 Chat Completions）</span>
-                        <input id="adminAiEndpointInput" type="url" placeholder="例如：https://api.openai.com/v1/chat/completions 或代理地址" />
+                        <span>接口协议（支持 4 大主流 AI 协议）</span>
+                        <select id="adminAiProtocol" aria-label="AI 接口协议">
+                          <option value="openai-chat">OpenAI Chat Completions (/v1/chat/completions)</option>
+                          <option value="openai-responses">OpenAI Responses API (/v1/responses)</option>
+                          <option value="anthropic-messages">Anthropic Messages (/v1/messages)</option>
+                          <option value="gemini-native">Google Gemini 原生 (:generateContent)</option>
+                        </select>
                       </label>
                       <label class="field">
-                        <span>模型名称（支持视觉读图的模型效果最佳）</span>
-                        <input id="adminAiModelInput" type="text" placeholder="例如：gemini-2.5-flash / gpt-4o-mini / qwen-vl-max" />
+                        <span>AI Base URL（填根地址或 /v1 即可自动补全路径）</span>
+                        <input id="adminAiEndpointInput" type="url" placeholder="例如：https://api.openai.com/v1 或中转站基础地址" />
                       </label>
                     </div>
 
+                    <div id="adminAiResolvedUrl" class="ai-resolved-url" hidden></div>
+
                     <div class="form-row-2">
                       <label class="field">
-                        <span>管理员 API Key（留空表示仅提供截图+提问词复制）</span>
+                        <span>模型名称（支持视觉读图的模型效果最佳）</span>
+                        <input id="adminAiModelInput" type="text" placeholder="例如：gemini-2.5-flash / gpt-4o-mini / claude-sonnet-4" />
+                      </label>
+                      <label class="field">
+                        <span>管理员 API Key（留空保持云端已存 Key 不变）</span>
                         <input id="adminAiKeyInput" type="password" placeholder="sk-...（不会回显或写入仓库）" autocomplete="new-password" />
                       </label>
+                    </div>
+
+                    <div class="admin-ai-tools-row">
+                      <button id="adminFetchModelsBtn" class="btn-soft btn-sm" type="button">↻ 自动读取模型</button>
+                      <select id="adminDiscoveredModels" class="admin-inline-select" hidden aria-label="自动读取的可用模型列表">
+                        <option value="">— 选择上游可用模型 —</option>
+                      </select>
+                      <button id="adminTestAiBtn" class="btn-soft btn-sm" type="button">⚡ 测试输出</button>
+                    </div>
+
+                    <div id="adminAiTestResult" class="ai-test-box" hidden role="status" aria-live="polite"></div>
+
+                    <div class="form-row-2">
                       <label class="field">
                         <span>默认每人每日 AI 提问额度</span>
                         <input id="adminAiQuotaInput" type="number" min="0" max="500" value="20" />
                       </label>
+                      <div class="field" style="justify-content:flex-end">
+                        <span class="muted-small">也可在左侧「个性化与 AI 设置」→「AI 助教与模型」中以可视化工作台管理全院云端配置。</span>
+                      </div>
                     </div>
 
                     <label class="field">
@@ -1737,7 +1850,6 @@
 
                     <div class="admin-inline-actions">
                       <button id="adminAiSaveBtn" class="btn-primary btn-sm" type="button">保存 AI 配置</button>
-                      <button id="adminAiTestBtn" class="btn-soft btn-sm" type="button">测试连通性</button>
                       <span id="adminAiStatusText" class="muted-small"></span>
                     </div>
                   </div>
@@ -1921,6 +2033,26 @@
                 <button type="button" class="btn-soft" id="wbEmptyImportBtn">导入已有批注 / 分享包</button>
               </div>
             </div>
+          </section>
+
+          <!-- VIEW 10: Personalization & Multi-Protocol AI Studio (#view-settings) -->
+          <section
+            id="view-settings"
+            class="workspace-view view"
+            data-view="settings"
+            aria-label="个性化与 AI 设置"
+          >
+            <div class="view-header">
+              <div class="view-heading">
+                <p class="view-kicker">PERSONALIZATION &amp; AI STUDIO</p>
+                <h2>个性化与 AI 设置</h2>
+                <p class="view-sub">
+                  自由切换 6 套高雅学院配色、明暗模式与阅读排版，或一站式配置 4 大主流协议 AI 助教、自动读取可用模型并实测对话输出。
+                </p>
+              </div>
+            </div>
+
+            <div id="settingsMount" class="settings-shell"></div>
           </section>
         </main>
 
@@ -2737,6 +2869,6 @@
     <!-- Live Status Toast -->
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-    <script src="./app.js?v=27" type="module"></script>
+    <script src="./app.js?v=28" type="module"></script>
   </body>
 </html>

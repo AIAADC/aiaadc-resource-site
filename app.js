@@ -6,6 +6,7 @@ import { createAuthManager } from "./auth.js";
 import { createStudyHub } from "./study-hub.js";
 import { createWrongbookManager } from "./wrongbook.js";
 import { createWrongbookUI } from "./wrongbook-ui.js";
+import { initSettingsStudio, applySavedUiPrefs, THEME_PALETTES } from "./settings.js?v=28";
 
 /* ---------- Bespoke Duotone SVG Icon Registry (Zero Emojis / Wireframes) ---------- */
 const ICONS = {
@@ -46,9 +47,10 @@ const VIEW_META = {
   wall: { title: "留言便签墙", kicker: "CAMPUS NOTE WALL" },
   upload: { title: "上传与审核", kicker: "UPLOAD & REVIEW" },
   contributors: { title: "贡献者名单", kicker: "CONTRIBUTORS" },
+  settings: { title: "个性化与 AI 设置", kicker: "PERSONALIZATION & AI STUDIO" },
 };
 
-const MORE_MOBILE_VIEWS = new Set(["exams", "wrongbook", "upload", "contributors"]);
+const MORE_MOBILE_VIEWS = new Set(["exams", "wrongbook", "upload", "contributors", "settings"]);
 
 const GRADE_GROUPS = [
   { key: "大一", label: "大一课程", dotClass: "grade-dot--g1" },
@@ -609,6 +611,8 @@ let auth = null;
 let studyHub = null;
 let wb = null;
 let wbUI = null;
+let settingsStudio = null;
+let silentFxSync = false;
 let bypassLeaveGuard = false;
 
 function resolveOfficePreviewUrl(file) {
@@ -916,7 +920,9 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute("content", theme === "dark" ? "#0B0814" : "#1B0E35");
+    const activePaletteId = document.documentElement.dataset.palette || "amethyst";
+    const pMeta = THEME_PALETTES.find((p) => p.id === activePaletteId) || THEME_PALETTES[0];
+    metaTheme.setAttribute("content", theme === "dark" ? pMeta.metaDark : pMeta.metaLight);
   }
 
   const toggleBtn = $("#themeToggle");
@@ -931,16 +937,14 @@ function applyTheme(theme) {
 }
 
 function initTheme() {
-  const saved = localStorage.getItem("aiaadc-theme");
-  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const initialTheme =
-    saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light";
-  applyTheme(initialTheme);
+  const { resolvedTheme } = applySavedUiPrefs();
+  applyTheme(resolvedTheme);
 
   $("#themeToggle")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     localStorage.setItem("aiaadc-theme", next);
     applyTheme(next);
+    settingsStudio?.syncThemeToggle?.();
   });
 }
 
@@ -1318,7 +1322,7 @@ function resetGlobalFileFilters() {
 
 function navigateTo(
   targetView,
-  { grade, repo, dir, query, readerFile, uploadTab, shareId, resetFilters = false, updateHash = true, scrollTop = true } = {}
+  { grade, repo, dir, query, readerFile, uploadTab, shareId, tab, resetFilters = false, updateHash = true, scrollTop = true } = {}
 ) {
   const view = VIEW_META[targetView] ? targetView : "overview";
   const leavingReaderDoc =
@@ -1344,6 +1348,7 @@ function navigateTo(
           readerFile,
           uploadTab,
           shareId,
+          tab,
           resetFilters,
           updateHash,
           scrollTop,
@@ -1430,6 +1435,9 @@ function navigateTo(
     renderHomeStudyHub();
   } else if (view === "upload") {
     if (uploadTab) setUploadTab(uploadTab);
+  } else if (view === "settings") {
+    if (tab) settingsStudio?.openTab?.(tab);
+    settingsStudio?.refresh?.();
   } else if (view === "reader" && !readerFile) {
     showReaderLaunchpad();
   }
@@ -1446,6 +1454,8 @@ function navigateTo(
       nextHash = buildFilesHash();
     } else if (view === "reader") {
       nextHash = readerFile ? buildReaderHash(readerFile) : "#reader";
+    } else if (view === "settings" && (tab === "ai" || tab === "theme")) {
+      nextHash = `#settings?tab=${tab}`;
     }
     if (location.hash !== nextHash) {
       history.pushState(null, "", nextHash);
@@ -1506,6 +1516,14 @@ function applyHashRoute() {
   if (view === "files") {
     navigateTo("files", {
       query: params.get("q") || "",
+      updateHash: false,
+    });
+    return;
+  }
+
+  if (view === "settings") {
+    navigateTo("settings", {
+      tab: params.get("tab") || undefined,
       updateHash: false,
     });
     return;
@@ -3569,19 +3587,53 @@ function renderUploadLoginGate() {
   }
 }
 
+function updateAdminAiResolvedPreview() {
+  const box = $("#adminAiResolvedUrl");
+  if (!box) return;
+  const protocol = $("#adminAiProtocol")?.value || "openai-chat";
+  const baseUrl = $("#adminAiEndpointInput")?.value.trim() || "";
+  const model = $("#adminAiModelInput")?.value.trim() || "";
+  if (!baseUrl) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  const chatUrl =
+    typeof auth?.normalizeAiEndpoint === "function"
+      ? auth.normalizeAiEndpoint(baseUrl, protocol, model)
+      : baseUrl;
+  const modelsUrl =
+    typeof auth?.buildAiModelsUrl === "function"
+      ? auth.buildAiModelsUrl(baseUrl, protocol)
+      : "";
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="ai-resolved-line">
+      <span class="ai-resolved-tag">实际请求地址</span>
+      <code>${esc(chatUrl)}</code>
+    </div>
+    ${modelsUrl ? `<div class="ai-resolved-line ai-resolved-line--sub"><span class="ai-resolved-tag">模型列表地址</span><code>${esc(modelsUrl)}</code></div>` : ""}
+  `;
+}
+
 async function renderAdminAiSettings() {
   if (!auth) return;
   const st = auth.getState();
-  const cfg = await auth.fetchAdminAiConfig().catch(() => st.policy);
-  if ($("#adminAiEnabledToggle")) $("#adminAiEnabledToggle").checked = Boolean(cfg.aiEnabled ?? cfg.ai_enabled ?? true);
+  const cfg = await (
+    typeof auth.fetchRemoteAiConfig === "function"
+      ? auth.fetchRemoteAiConfig()
+      : auth.fetchAdminAiConfig()
+  ).catch(() => st.policy);
+  if ($("#adminAiEnabledToggle")) $("#adminAiEnabledToggle").checked = Boolean(cfg.aiEnabled ?? cfg.ai_enabled ?? cfg.enabled ?? true);
   if ($("#adminAiRequireLoginToggle")) {
     $("#adminAiRequireLoginToggle").checked = st.isRemoteMode ? true : Boolean(cfg.requireLoginForAi ?? cfg.require_login ?? true);
     $("#adminAiRequireLoginToggle").disabled = Boolean(st.isRemoteMode);
     $("#adminAiRequireLoginToggle").title = st.isRemoteMode ? "云端代理强制登录后调用，防止匿名盗用 API 额度" : "";
   }
   if ($("#adminAiRequireUploadLoginToggle")) $("#adminAiRequireUploadLoginToggle").checked = Boolean(cfg.requireLoginForUpload ?? true);
-  if ($("#adminAiEndpointInput")) $("#adminAiEndpointInput").value = cfg.aiEndpoint || cfg.endpoint || "";
-  if ($("#adminAiModelInput")) $("#adminAiModelInput").value = cfg.aiModel || cfg.model || "";
+  if ($("#adminAiProtocol")) $("#adminAiProtocol").value = cfg.protocol || cfg.aiProtocol || "openai-chat";
+  if ($("#adminAiEndpointInput")) $("#adminAiEndpointInput").value = cfg.baseUrl || cfg.base_url || cfg.aiEndpoint || cfg.endpoint || "";
+  if ($("#adminAiModelInput")) $("#adminAiModelInput").value = cfg.model || cfg.aiModel || "";
   if ($("#adminAiKeyInput")) {
     $("#adminAiKeyInput").placeholder = st.isRemoteMode && cfg.hasKey
       ? `已加密保存（${cfg.keyPreview || "已配置"}），留空则保持不变`
@@ -3589,6 +3641,7 @@ async function renderAdminAiSettings() {
   }
   if ($("#adminAiQuotaInput")) $("#adminAiQuotaInput").value = String(cfg.defaultDailyQuota ?? cfg.default_daily_quota ?? 20);
   if ($("#adminAiSystemPromptInput")) $("#adminAiSystemPromptInput").value = cfg.systemPrompt || cfg.system_prompt || auth.DEFAULT_SYSTEM_PROMPT;
+  updateAdminAiResolvedPreview();
   if ($("#adminAiStatusText")) {
     const rt = auth.getAiRuntime();
     $("#adminAiStatusText").textContent = rt.canUseLive
@@ -4739,23 +4792,113 @@ function bindEvents() {
     }
   });
 
-  // Admin AI Settings & Connectivity Test
+  // Admin AI Settings, Protocol Preview, Model Discovery & Live Output Test
+  $("#adminAiProtocol")?.addEventListener("change", updateAdminAiResolvedPreview);
+  $("#adminAiEndpointInput")?.addEventListener("input", updateAdminAiResolvedPreview);
+  $("#adminAiModelInput")?.addEventListener("input", updateAdminAiResolvedPreview);
+
+  $("#adminDiscoveredModels")?.addEventListener("change", (e) => {
+    const picked = e.target.value;
+    if (!picked) return;
+    if ($("#adminAiModelInput")) $("#adminAiModelInput").value = picked;
+    updateAdminAiResolvedPreview();
+    showToast(`已选用模型：${picked}`);
+  });
+
+  $("#adminFetchModelsBtn")?.addEventListener("click", async () => {
+    const btn = $("#adminFetchModelsBtn");
+    const selectEl = $("#adminDiscoveredModels");
+    const resultBox = $("#adminAiTestResult");
+    const st = auth.getState();
+    const protocol = $("#adminAiProtocol")?.value || "openai-chat";
+    const baseUrl = $("#adminAiEndpointInput")?.value.trim() || "";
+    const apiKey = $("#adminAiKeyInput")?.value.trim() || "";
+    const useSavedKey = Boolean(st.isRemoteMode && !apiKey);
+
+    if (!baseUrl && !useSavedKey) {
+      showToast("请先填写 AI Base URL");
+      $("#adminAiEndpointInput")?.focus();
+      return;
+    }
+    if (typeof auth.discoverAiModels !== "function") {
+      showToast("当前版本不支持自动读取模型");
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "↻ 读取模型中…";
+    }
+    try {
+      const res = await auth.discoverAiModels({ protocol, baseUrl, apiKey, useSavedKey });
+      if (!res?.ok) throw new Error(res?.error?.message || res?.error || "上游未返回模型列表");
+      const models = Array.isArray(res.models) ? res.models : [];
+      if (selectEl) {
+        selectEl.innerHTML = [
+          `<option value="">— 共读取 ${models.length} 个模型，点此选择 —</option>`,
+          ...models.map(
+            (m) =>
+              `<option value="${esc(m.id)}">${esc(m.id)}${m.vision ? " [识图 Vision]" : ""}${m.ownedBy ? ` (${esc(m.ownedBy)})` : ""}</option>`
+          ),
+        ].join("");
+        selectEl.hidden = models.length === 0;
+      }
+      showToast(models.length ? `已自动读取 ${models.length} 个可用模型` : "连接正常，但上游未返回模型列表，请手填模型 ID");
+    } catch (err) {
+      if (resultBox) {
+        resultBox.hidden = false;
+        resultBox.className = "ai-test-box is-err";
+        resultBox.innerHTML = `<div class="ai-test-meta">✕ 自动读取模型失败 · ${esc(protocol)}</div><div class="ai-test-reply">${esc(err.message)}</div>`;
+      }
+      showToast(`读取模型失败：${err.message}`);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "↻ 自动读取模型";
+      }
+    }
+  });
+
   $("#adminAiSaveBtn")?.addEventListener("click", async () => {
+    const protocol = $("#adminAiProtocol")?.value || "openai-chat";
+    const baseUrl = $("#adminAiEndpointInput")?.value.trim() || "";
+    const model = $("#adminAiModelInput")?.value.trim() || "";
+    const systemPrompt = $("#adminAiSystemPromptInput")?.value.trim() || auth.DEFAULT_SYSTEM_PROMPT;
+    const quota = Math.max(0, Number($("#adminAiQuotaInput")?.value || 20));
+    const enabled = Boolean($("#adminAiEnabledToggle")?.checked);
     const patch = {
-      aiEnabled: Boolean($("#adminAiEnabledToggle")?.checked),
+      enabled: enabled ? 1 : 0,
+      aiEnabled: enabled,
       requireLoginForAi: Boolean($("#adminAiRequireLoginToggle")?.checked),
+      require_login: Boolean($("#adminAiRequireLoginToggle")?.checked) ? 1 : 0,
       requireLoginForUpload: Boolean($("#adminAiRequireUploadLoginToggle")?.checked),
-      aiEndpoint: $("#adminAiEndpointInput")?.value.trim() || "",
-      aiModel: $("#adminAiModelInput")?.value.trim() || "",
-      defaultDailyQuota: Math.max(0, Number($("#adminAiQuotaInput")?.value || 20)),
-      systemPrompt: $("#adminAiSystemPromptInput")?.value.trim() || auth.DEFAULT_SYSTEM_PROMPT,
+      protocol,
+      aiProtocol: protocol,
+      baseUrl,
+      base_url: baseUrl,
+      aiEndpoint: baseUrl,
+      model,
+      aiModel: model,
+      defaultDailyQuota: quota,
+      default_daily_quota: quota,
+      systemPrompt,
+      system_prompt: systemPrompt,
     };
     const keyVal = $("#adminAiKeyInput")?.value.trim();
-    if (keyVal) patch.aiApiKey = keyVal;
+    if (keyVal) {
+      patch.aiApiKey = keyVal;
+      patch.apiKey = keyVal;
+      patch.api_key = keyVal;
+    }
     try {
-      await auth.saveAdminAiConfig(patch);
+      if (typeof auth.updateRemoteAiConfig === "function" && auth.getState().isRemoteMode) {
+        await auth.updateRemoteAiConfig(patch);
+      } else {
+        await auth.saveAdminAiConfig(patch);
+      }
       if ($("#adminAiKeyInput")) $("#adminAiKeyInput").value = "";
       renderAdminAiSettings();
+      settingsStudio?.refresh?.();
       annotations?.rerenderAi?.();
       showToast("已保存 AI 助教配置");
     } catch (err) {
@@ -4763,16 +4906,68 @@ function bindEvents() {
     }
   });
 
-  $("#adminAiTestBtn")?.addEventListener("click", async () => {
-    const btn = $("#adminAiTestBtn");
-    if (btn) btn.disabled = true;
+  $("#adminTestAiBtn")?.addEventListener("click", async () => {
+    const btn = $("#adminTestAiBtn");
+    const resultBox = $("#adminAiTestResult");
+    const st = auth.getState();
+    const protocol = $("#adminAiProtocol")?.value || "openai-chat";
+    const baseUrl = $("#adminAiEndpointInput")?.value.trim() || "";
+    const model = $("#adminAiModelInput")?.value.trim() || "";
+    const apiKey = $("#adminAiKeyInput")?.value.trim() || "";
+    const useSavedKey = Boolean(st.isRemoteMode && !apiKey);
+
+    if (!model) {
+      showToast("请先选择或填写模型名称");
+      $("#adminAiModelInput")?.focus();
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⚡ 测试中…";
+    }
+    if (resultBox) {
+      resultBox.hidden = false;
+      resultBox.className = "ai-test-box is-pending";
+      resultBox.innerHTML = `<div class="ai-test-meta">正在测试 ${esc(model)} (${esc(protocol)})…</div><div class="ai-test-reply">等待上游模型返回真实回复…</div>`;
+    }
     try {
-      const reply = await auth.chatWithAi({ prompt: "请用一句话回复：AIAADC AI 助教已连通！", docName: "连通性测试" });
-      showToast(`连通成功：${reply.slice(0, 40)}`);
+      if (typeof auth.testAiConnection === "function") {
+        const res = await auth.testAiConnection({ protocol, baseUrl, apiKey, model, useSavedKey });
+        if (res?.ok) {
+          const msTxt = Number.isFinite(Number(res.latencyMs)) ? `${Math.round(Number(res.latencyMs))} ms` : "—";
+          if (resultBox) {
+            resultBox.className = "ai-test-box is-ok";
+            resultBox.innerHTML = `<div class="ai-test-meta">✓ 测试成功 · 耗时 ${esc(msTxt)} · ${esc(res.resolvedUrl || baseUrl)}</div><div class="ai-test-reply">模型回复：${esc(res.reply || "（空回复）")}</div>`;
+          }
+          showToast(`连通成功（${msTxt}）：${String(res.reply || "").slice(0, 40)}`);
+        } else {
+          const errMsg = (typeof res?.error === "object" ? res.error?.message : res?.error) || "上游返回异常";
+          if (resultBox) {
+            resultBox.className = "ai-test-box is-err";
+            resultBox.innerHTML = `<div class="ai-test-meta">✕ 测试失败 · ${esc(res?.resolvedUrl || baseUrl)}</div><div class="ai-test-reply">${esc(errMsg)}</div>`;
+          }
+          showToast(`测试失败：${errMsg.slice(0, 60)}`);
+        }
+      } else {
+        const reply = await auth.chatWithAi({ prompt: "请用一句话回复：AIAADC AI 助教已连通！", docName: "连通性测试" });
+        if (resultBox) {
+          resultBox.className = "ai-test-box is-ok";
+          resultBox.innerHTML = `<div class="ai-test-meta">✓ 测试成功</div><div class="ai-test-reply">${esc(reply)}</div>`;
+        }
+        showToast(`连通成功：${reply.slice(0, 40)}`);
+      }
     } catch (err) {
-      showToast(err.code === "NO_LIVE_AI" ? "请先填写接口地址、模型名和 API Key 并保存" : `测试失败：${err.message}`);
+      const msg = err.code === "NO_LIVE_AI" ? "请先填写接口地址、模型名和 API Key 并保存" : err.message;
+      if (resultBox) {
+        resultBox.className = "ai-test-box is-err";
+        resultBox.innerHTML = `<div class="ai-test-meta">✕ 请求失败</div><div class="ai-test-reply">${esc(msg)}</div>`;
+      }
+      showToast(`测试失败：${msg}`);
     } finally {
-      if (btn) btn.disabled = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "⚡ 测试输出";
+      }
     }
   });
 
@@ -5150,7 +5345,10 @@ async function boot() {
   initSidebarShell();
   initFX({
     onToggle: (mode) => {
-      showToast(mode === "on" ? "已开启背景流光与点击特效" : "已关闭动效，进入静谧阅读模式");
+      settingsStudio?.syncFxState?.(mode);
+      if (!silentFxSync) {
+        showToast(mode === "on" ? "已开启背景流光与点击特效" : "已关闭动效，进入静谧阅读模式");
+      }
     },
   });
 
@@ -5164,10 +5362,38 @@ async function boot() {
       renderHomeStudyHub();
       renderExams();
       annotations?.refreshScope?.();
+      annotations?.rerenderAi?.();
       wb?.refreshScope?.();
+      settingsStudio?.refresh?.();
       if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
       if (state.activeView === "upload" && state.uploadTab === "admin" && !auth.getState().isAdmin) renderAdminWorkbench();
     },
+  });
+
+  settingsStudio = initSettingsStudio({
+    auth,
+    onToast: showToast,
+    onThemeModeChange: (resolvedTheme) => {
+      applyTheme(resolvedTheme);
+    },
+    onFxChange: (mode) => {
+      const btn = $("#fxToggleBtn");
+      const btnActive = btn?.getAttribute("aria-pressed") === "true";
+      const wantActive = mode === "on";
+      if (btn && btnActive !== wantActive) {
+        silentFxSync = true;
+        try {
+          btn.click();
+        } finally {
+          silentFxSync = false;
+        }
+      } else {
+        document.documentElement.dataset.fx = mode;
+        localStorage.setItem("aiaadc-fx", mode);
+      }
+    },
+    onNavigate: (view, opts) => navigateTo(view, opts || {}),
+    onRequestLogin: (tab) => openAuthModal(tab || "student"),
   });
   studyHub = createStudyHub({ getScopeId: () => auth?.getActiveScopeId?.() || "" });
   wb = createWrongbookManager({
@@ -5208,6 +5434,7 @@ async function boot() {
     siteConfig: SITE_CONFIG,
     auth,
     onRequestLogin: (tab) => openAuthModal(tab || "student"),
+    onOpenSettings: (tab) => navigateTo("settings", tab ? { tab } : {}),
     onToast: showToast,
     onCopy: copyText,
     onJumpToPage: (pg) => reader?.jumpToPage(pg),
