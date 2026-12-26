@@ -201,13 +201,13 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToPage, getCurrentPage, getPdfBytes, getPageCanvas }) {
+export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onToast, onCopy, onJumpToPage, getCurrentPage, getPdfBytes, getPageCanvas }) {
   const $ = (s) => document.querySelector(s);
 
   let currentFile = null;
   let isPdf = false;
   let data = null;
-  let activeTool = "cursor"; // cursor | hl | pen | pin | eraser
+  let activeTool = "cursor"; // cursor | hl | pen | pin | eraser | snip
   let activeColor = "#FACC15";
   let activeNoteKind = "hard";
   let panelOpen = false;
@@ -217,6 +217,27 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
   let undoStack = []; // [{ page, stroke }]
   let aiHistory = [];
   let aiBusy = false;
+  let pendingSnip = null; // { page, dataUrl, width, height, ts }
+  let activeScope = auth?.getActiveScopeId?.() || "";
+
+  function scopedDocKey(file) {
+    const base = makeDocKey(file);
+    if (!base) return "";
+    return activeScope ? `${activeScope}::${base}` : base;
+  }
+
+  function loadScopedDoc(file) {
+    const key = scopedDocKey(file);
+    if (!key) return emptyDocData(file);
+    try {
+      const raw = localStorage.getItem(STORE_PREFIX + key);
+      if (!raw) return { ...emptyDocData(file), docKey: key };
+      const parsed = JSON.parse(raw);
+      return { ...emptyDocData(file), ...parsed, docKey: key, docName: file?.name || parsed.docName };
+    } catch {
+      return { ...emptyDocData(file), docKey: key };
+    }
+  }
 
   const isDirty = () => Boolean(data && countItems(data) > 0 && (data.updatedAt || 0) > (data.exportedAt || 0));
 
@@ -270,11 +291,11 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     }
     document.querySelectorAll(".pdf-anno-layer").forEach((c) => {
       c.classList.toggle("is-drawing", tool !== "cursor");
+      c.classList.toggle("is-snipping", tool === "snip");
     });
-    if (tool === "hl" && activeColor === "#E11D48") {
-      // keep user color choice — no forced surprise
-    }
-    if (tool !== "cursor" && !isPdf) {
+    if (tool === "snip" && !isPdf) {
+      onToast?.("框选截图适用于 PDF；其他格式可直接在右侧输入问题");
+    } else if (tool !== "cursor" && !isPdf) {
       onToast?.("画笔与荧光笔适用于 PDF；其他格式可在右侧直接记录文字笔记");
     }
   }
@@ -317,6 +338,10 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     if (notesBody) notesBody.hidden = tab !== "notes";
     if (aiBody) aiBody.hidden = tab !== "ai";
     renderPanel();
+    // Auto-refit PDF canvas slightly after grid expands/shrinks so formulas stay unclipped
+    if (isPdf && window.innerWidth >= 960) {
+      window.setTimeout(() => document.querySelector("#pdfFitBtn")?.click(), 80);
+    }
   }
 
   function closePanel() {
@@ -328,6 +353,9 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     $("#readerAiToggleBtn")?.classList.remove("is-active");
     $("#mNotesToggleBtn")?.classList.remove("is-active");
     $("#mAiToggleBtn")?.classList.remove("is-active");
+    if (isPdf && window.innerWidth >= 960) {
+      window.setTimeout(() => document.querySelector("#pdfFitBtn")?.click(), 80);
+    }
   }
 
   function togglePanel(tab) {
@@ -362,7 +390,7 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     const cssH = parseFloat(pdfCanvas.style.height) || pdfCanvas.clientHeight || 800;
 
     const layer = document.createElement("canvas");
-    layer.className = `pdf-anno-layer${activeTool !== "cursor" ? " is-drawing" : ""}`;
+    layer.className = `pdf-anno-layer${activeTool !== "cursor" ? " is-drawing" : ""}${activeTool === "snip" ? " is-snipping" : ""}`;
     layer.width = Math.max(1, Math.floor(cssW * dpr));
     layer.height = Math.max(1, Math.floor(cssH * dpr));
     layer.style.width = `${cssW}px`;
@@ -386,14 +414,24 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     renderPagePins(pinsLayer, pageNum);
     renderPageFlagBadge(wrap, pageNum);
 
-    // Interactive drawing / erasing / pinning
+    // Interactive drawing / erasing / pinning / box-select snip to AI
     let drawing = null;
+    let snipStart = null;
+    let snipBoxEl = null;
     const getNormPos = (e) => {
       const rect = layer.getBoundingClientRect();
       return [
         Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width))),
         Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height))),
       ];
+    };
+
+    const removeSnipBox = () => {
+      if (snipBoxEl) {
+        snipBoxEl.remove();
+        snipBoxEl = null;
+      }
+      snipStart = null;
     };
 
     layer.addEventListener("pointerdown", (e) => {
@@ -403,6 +441,16 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
       e.stopPropagation();
 
       const [nx, ny] = getNormPos(e);
+      if (activeTool === "snip") {
+        removeSnipBox();
+        layer.setPointerCapture?.(e.pointerId);
+        snipStart = [nx, ny];
+        snipBoxEl = document.createElement("div");
+        snipBoxEl.className = "pdf-snip-box";
+        snipBoxEl.innerHTML = `<span class="pdf-snip-size">拖动框选题目</span>`;
+        wrap.appendChild(snipBoxEl);
+        return;
+      }
       if (activeTool === "pin") {
         openPinComposer(pageNum, nx, ny);
         return;
@@ -440,6 +488,23 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     });
 
     layer.addEventListener("pointermove", (e) => {
+      if (snipStart && snipBoxEl) {
+        e.preventDefault();
+        const [nx, ny] = getNormPos(e);
+        const x0 = Math.min(snipStart[0], nx);
+        const y0 = Math.min(snipStart[1], ny);
+        const rw = Math.abs(nx - snipStart[0]);
+        const rh = Math.abs(ny - snipStart[1]);
+        snipBoxEl.style.left = `${(x0 * 100).toFixed(2)}%`;
+        snipBoxEl.style.top = `${(y0 * 100).toFixed(2)}%`;
+        snipBoxEl.style.width = `${(rw * 100).toFixed(2)}%`;
+        snipBoxEl.style.height = `${(rh * 100).toFixed(2)}%`;
+        const pxW = Math.round(rw * pdfCanvas.width);
+        const pxH = Math.round(rh * pdfCanvas.height);
+        const sizeEl = snipBoxEl.querySelector(".pdf-snip-size");
+        if (sizeEl) sizeEl.textContent = `${pxW} × ${pxH} px · 松开发给 AI`;
+        return;
+      }
       if (!drawing) return;
       e.preventDefault();
       const [nx, ny] = getNormPos(e);
@@ -454,7 +519,55 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
       }
     });
 
-    const finishStroke = () => {
+    const finishStroke = (e) => {
+      if (snipStart && snipBoxEl) {
+        const [nx, ny] = getNormPos(e);
+        const x0 = Math.min(snipStart[0], nx);
+        const y0 = Math.min(snipStart[1], ny);
+        const rw = Math.abs(nx - snipStart[0]);
+        const rh = Math.abs(ny - snipStart[1]);
+        removeSnipBox();
+
+        const sx = Math.max(0, Math.floor(x0 * pdfCanvas.width));
+        const sy = Math.max(0, Math.floor(y0 * pdfCanvas.height));
+        const sw = Math.min(pdfCanvas.width - sx, Math.ceil(rw * pdfCanvas.width));
+        const sh = Math.min(pdfCanvas.height - sy, Math.ceil(rh * pdfCanvas.height));
+        if (sw < 24 || sh < 24) {
+          onToast?.("框选区域太小啦，按住拖动圈出一整道题试试");
+          return;
+        }
+        const scale = Math.min(1, 1440 / sw);
+        const out = document.createElement("canvas");
+        out.width = Math.max(1, Math.round(sw * scale));
+        out.height = Math.max(1, Math.round(sh * scale));
+        const octx = out.getContext("2d");
+        octx.fillStyle = "#FFFFFF";
+        octx.fillRect(0, 0, out.width, out.height);
+        octx.drawImage(pdfCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        drawStrokesToCtx(
+          octx,
+          (data?.strokes?.[String(pageNum)] || []).map((st) => ({
+            ...st,
+            pts: (st.pts || []).map(([px, py]) => [
+              (px * pdfCanvas.width - sx) / sw,
+              (py * pdfCanvas.height - sy) / sh,
+            ]),
+          })),
+          out.width,
+          out.height
+        );
+        pendingSnip = {
+          page: pageNum,
+          dataUrl: out.toDataURL("image/png"),
+          width: out.width,
+          height: out.height,
+          ts: Date.now(),
+        };
+        setTool("cursor");
+        openPanel("ai");
+        onToast?.(`已截取第 ${pageNum} 页题目（${out.width}×${out.height}），已发送到右侧 AI 助教`);
+        return;
+      }
       if (!drawing || !data) return;
       const key = String(pageNum);
       if (!Array.isArray(data.strokes[key])) data.strokes[key] = [];
@@ -466,7 +579,13 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
       touch();
     };
     layer.addEventListener("pointerup", finishStroke);
-    layer.addEventListener("pointercancel", finishStroke);
+    layer.addEventListener("pointercancel", (e) => {
+      if (snipStart) {
+        removeSnipBox();
+        return;
+      }
+      finishStroke(e);
+    });
   }
 
   function renderPageFlagBadge(wrap, pageNum) {
@@ -768,48 +887,131 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     }
 
     if (aiBody) {
+      const rt = auth?.getAiRuntime?.() || {};
       const savedCfg = getSavedAiConfig();
-      const readyLive = Boolean(savedCfg.endpoint && savedCfg.model && savedCfg.apiKey);
-      const curPg = getCurrentPage?.() || 1;
+      const readyLive = Boolean(rt.canUseLive || (savedCfg.endpoint && savedCfg.model && savedCfg.apiKey));
+      const curPg = pendingSnip?.page || getCurrentPage?.() || 1;
       const itemCnt = countItems(data);
+      const qInfo = auth?.getAiQuotaInfo?.() || { used: 0, quota: 20, unlimited: true };
+      const statusText = rt.canUseLive
+        ? `已连接 · ${rt.modelLabel || savedCfg.model}`
+        : readyLive
+          ? `已连接 · ${savedCfg.model}`
+          : "框选截图 & 提问词就绪";
 
       aiBody.innerHTML = `
         <div class="anno-ai-status">
-          <span class="anno-ai-pill ${readyLive ? "is-live" : ""}">${readyLive ? `已连接 · ${esc(savedCfg.model)}` : "AI 接口预留就绪"}</span>
-          <small>已关联当前文档${itemCnt ? `及你的 ${itemCnt} 处标记/笔记` : ""}</small>
+          <div class="anno-ai-status-row">
+            <span class="anno-ai-pill ${readyLive ? "is-live" : ""}">${esc(statusText)}</span>
+            ${!qInfo.unlimited ? `<span class="anno-ai-quota tabular-nums">今日 ${qInfo.used}/${qInfo.quota}</span>` : ""}
+          </div>
+          <small>已关联当前文档${itemCnt ? `及 ${itemCnt} 处标记/笔记` : ""}${pendingSnip ? ` · 已附第 ${pendingSnip.page} 页截图` : ""}</small>
         </div>
 
-        <div class="anno-ai-quick">
-          <button type="button" class="btn-primary btn-sm" id="aiCopyPromptBtn">一键复制复盘提问词</button>
-          ${isPdf ? `<button type="button" class="btn-soft btn-sm" id="aiExportPngBtn">导出第 ${curPg} 页标注图 (PNG)</button>` : ""}
+        ${
+          isPdf
+            ? `<div class="anno-ai-quick">
+                <button type="button" class="btn-ai btn-sm anno-ai-snip-trigger" id="aiStartSnipBtn">
+                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><rect x="8" y="8" width="8" height="8" rx="1" stroke-dasharray="2 2" /></svg>
+                  <span>${pendingSnip ? "重新框选试卷题目" : "框选试卷题目发给 AI"}</span>
+                </button>
+              </div>`
+            : ""
+        }
+
+        ${
+          pendingSnip
+            ? `<div class="anno-snip-preview">
+                <img src="${pendingSnip.dataUrl}" alt="框选的试卷题目截图" />
+                <div class="anno-snip-meta">
+                  <span>第 ${pendingSnip.page} 页 · ${pendingSnip.width}×${pendingSnip.height}</span>
+                  <div class="anno-snip-actions">
+                    <button type="button" class="link-btn" id="aiCopySnipImgBtn">复制图</button>
+                    <button type="button" class="link-btn" id="aiDlSnipImgBtn">下载</button>
+                    <button type="button" class="link-btn anno-snip-remove" id="aiClearSnipBtn">移除</button>
+                  </div>
+                </div>
+              </div>`
+            : ""
+        }
+
+        <div class="anno-ai-chips" aria-label="快捷提问">
+          <button type="button" class="anno-ai-chip" data-ai-chip="请先讲解这道题考查的核心知识点与解题突破口，思路讲清楚。">讲解思路</button>
+          <button type="button" class="anno-ai-chip" data-ai-chip="请给出这道题规范、有条理的分步解答与关键公式推导。">详细步骤</button>
+          <button type="button" class="anno-ai-chip" data-ai-chip="我在图中勾画了自己的做法或疑问，请帮我检查哪里可能出错或漏了条件。">检查错因</button>
+          <button type="button" class="anno-ai-chip" data-ai-chip="请根据这道题出 1 道同难度的变式巩固题，并给出简要提示。">举一反三</button>
+        </div>
+
+        <div class="anno-ai-quick anno-ai-quick--row">
+          <button type="button" class="btn-soft btn-xs" id="aiCopyPromptBtn">复制提问词</button>
+          ${isPdf ? `<button type="button" class="btn-soft btn-xs" id="aiExportPngBtn">导出第 ${curPg} 页图</button>` : ""}
         </div>
 
         <div class="anno-ai-chat" id="aiChatLog">
           ${
             aiHistory.length
-              ? aiHistory.map((m) => `<div class="anno-ai-msg is-${m.role}"><strong>${m.role === "user" ? "我" : "AI 助教"}</strong><p>${esc(m.content)}</p></div>`).join("")
-              : `<div class="anno-empty">后续接入学院 AI 或填写你自己的 API Key 后，即可在这里直接针对当前文档与「不会」标记对话讲题。<br/><br/>现在也可以直接点上面按钮复制结构化 Prompt 或导出标注图，发给任意大模型！</div>`
+              ? aiHistory
+                  .map(
+                    (m) => `<div class="anno-ai-msg is-${m.role}"><strong>${m.role === "user" ? "我" : "AI 助教"}</strong>${m.imageDataUrl ? `<img class="anno-ai-msg-img" src="${m.imageDataUrl}" alt="提问截图" />` : ""}<p>${esc(m.content)}</p></div>`
+                  )
+                  .join("")
+              : `<div class="anno-empty">点击上方「框选试卷题目发给 AI」，在卷面上按住拖动圈出任意题目，截图就会自动送到这里！<br/><br/>管理员统一配置接口后可直接对话讲题；当前也可一键复制截图和提问词发给任意 AI。</div>`
           }
         </div>
 
         <div class="anno-ai-input-wrap">
-          <textarea id="aiQuestionInput" rows="2" placeholder="输入你想问这页/这题的问题…"></textarea>
+          <textarea id="aiQuestionInput" rows="2" placeholder="输入你想问这题的问题（已自动带上框选截图与页码）…"></textarea>
           <button type="button" class="btn-primary btn-xs" id="aiAskBtn" ${aiBusy ? "disabled" : ""}>${aiBusy ? "思考中…" : "发送给 AI"}</button>
         </div>
 
         <details class="anno-ai-cfg">
-          <summary>配置 AI 接口（可选 · 仅存本地浏览器）</summary>
+          <summary>自备个人 AI Key（可选 · 仅存本机）</summary>
           <div class="anno-ai-cfg-grid">
             <input type="url" id="aiCfgEndpoint" placeholder="OpenAI 兼容接口地址（.../chat/completions）" value="${esc(savedCfg.endpoint)}" />
-            <input type="text" id="aiCfgModel" placeholder="模型名（如 deepseek-chat / gemini-2.5-flash）" value="${esc(savedCfg.model)}" />
+            <input type="text" id="aiCfgModel" placeholder="模型名（如 gpt-4o-mini / gemini-2.5-flash / deepseek-chat）" value="${esc(savedCfg.model)}" />
             <input type="password" id="aiCfgKey" placeholder="API Key（仅存本机 localStorage）" value="${esc(savedCfg.apiKey)}" />
-            <button type="button" class="btn-soft btn-xs" id="aiCfgSaveBtn">保存配置</button>
+            <button type="button" class="btn-soft btn-xs" id="aiCfgSaveBtn">保存个人配置</button>
           </div>
         </details>`;
 
+      aiBody.querySelector("#aiStartSnipBtn")?.addEventListener("click", () => {
+        startSnipTool();
+      });
+      aiBody.querySelector("#aiClearSnipBtn")?.addEventListener("click", () => {
+        pendingSnip = null;
+        renderPanel();
+      });
+      aiBody.querySelector("#aiDlSnipImgBtn")?.addEventListener("click", () => {
+        if (!pendingSnip?.dataUrl) return;
+        fetch(pendingSnip.dataUrl)
+          .then((r) => r.blob())
+          .then((blob) => {
+            downloadBlob(blob, `${safeFileStem(data.docName)}_第${pendingSnip.page}页_框选题目.png`);
+            onToast?.("已下载框选题目截图");
+          });
+      });
+      aiBody.querySelector("#aiCopySnipImgBtn")?.addEventListener("click", async () => {
+        if (!pendingSnip?.dataUrl) return;
+        try {
+          const blob = await (await fetch(pendingSnip.dataUrl)).blob();
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          onToast?.("截图已复制，可直接 Ctrl+V 粘贴给 AI！");
+        } catch {
+          onToast?.("当前浏览器不支持直接复制图片，请点「下载」");
+        }
+      });
+      aiBody.querySelectorAll("[data-ai-chip]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inp = aiBody.querySelector("#aiQuestionInput");
+          if (inp) {
+            inp.value = btn.dataset.aiChip;
+            inp.focus();
+          }
+        });
+      });
       aiBody.querySelector("#aiCopyPromptBtn")?.addEventListener("click", () => {
         const q = aiBody.querySelector("#aiQuestionInput")?.value || "";
-        onCopy?.(buildAiPrompt(q), "已复制 AI 复盘提问词，可直接粘贴到 DeepSeek / Gemini / Kimi");
+        onCopy?.(buildAiPrompt(q), "已复制 AI 复盘提问词，可直接粘贴到 Gemini / DeepSeek / Kimi");
       });
       aiBody.querySelector("#aiExportPngBtn")?.addEventListener("click", () => exportCurrentPagePng());
       aiBody.querySelector("#aiCfgSaveBtn")?.addEventListener("click", () => {
@@ -821,7 +1023,7 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
         try {
           localStorage.setItem(AI_CFG_KEY, JSON.stringify(cfg));
         } catch {}
-        onToast?.("已保存本地 AI 配置");
+        onToast?.("已保存个人 AI 配置");
         renderPanel();
       });
       aiBody.querySelector("#aiAskBtn")?.addEventListener("click", () => sendAiQuestion(aiBody.querySelector("#aiQuestionInput")?.value || ""));
@@ -842,45 +1044,60 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
 
   async function sendAiQuestion(rawQ) {
     const q = rawQ.trim();
-    const cfg = getSavedAiConfig();
-    if (!cfg.endpoint || !cfg.model || !cfg.apiKey) {
-      onCopy?.(buildAiPrompt(q), "尚未配置 AI API，已自动帮你复制结构化提问词！");
+    const snip = pendingSnip;
+    if (!q && !snip && countItems(data) === 0) {
+      onToast?.("请先框选题目、输入问题或添加一些批注标记");
       return;
     }
-    if (!q && countItems(data) === 0) {
-      onToast?.("请先输入问题或添加一些批注标记");
-      return;
-    }
-    const prompt = buildAiPrompt(q);
-    aiHistory.push({ role: "user", content: q || "请结合我的全部标记与疑问笔记，给我做一次复盘讲解。" });
-    aiBusy = true;
-    renderPanel();
-    try {
-      const res = await fetch(cfg.endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${cfg.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: cfg.model,
-          messages: [
-            { role: "system", content: "你是华中科技大学人工智能与自动化学院的课程学习助教，请用清晰有条理的中文解答学生疑问，给出核心思路、关键步骤和易错提醒。" },
-            { role: "user", content: prompt },
-          ],
-          temperature: 0.4,
-        }),
+    const prompt = buildAiPrompt(q || (snip ? `请详细讲解我框选的这道题（来自第 ${snip.page} 页），先讲知识点和思路，再给出分步推导与易错点。` : ""));
+    if (auth?.chatWithAi) {
+      aiHistory.push({
+        role: "user",
+        content: q || (snip ? `讲解第 ${snip.page} 页框选的这道题` : "请结合我的全部标记与疑问笔记，给我做一次复盘讲解。"),
+        imageDataUrl: snip?.dataUrl || "",
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      const reply = json?.choices?.[0]?.message?.content || "（未收到有效回复）";
-      aiHistory.push({ role: "assistant", content: reply });
-    } catch (err) {
-      aiHistory.push({ role: "assistant", content: `调用接口失败（${err.message}）。请检查接口地址、模型名、API Key 或跨域权限；也可以先点「一键复制复盘提问词」。` });
-    } finally {
-      aiBusy = false;
+      aiBusy = true;
       renderPanel();
+      try {
+        const reply = await auth.chatWithAi({
+          prompt,
+          imageDataUrl: snip?.dataUrl || "",
+          docName: data?.docName || "",
+          page: snip?.page || getCurrentPage?.() || 1,
+        });
+        aiHistory.push({ role: "assistant", content: reply });
+        pendingSnip = null;
+      } catch (err) {
+        aiHistory.pop();
+        if (err.code === "LOGIN_REQUIRED") {
+          onToast?.(err.message);
+          onRequestLogin?.("student");
+        } else if (err.code === "NO_LIVE_AI") {
+          onCopy?.(prompt, snip ? "尚未连接在线 AI，已自动复制提问词！可点「复制图/下载」把截图一并发给大模型" : "尚未配置在线 AI，已自动复制结构化提问词！");
+        } else {
+          aiHistory.push({ role: "assistant", content: `调用失败：${err.message}` });
+        }
+      } finally {
+        aiBusy = false;
+        renderPanel();
+      }
+      return;
     }
+    onCopy?.(prompt, "已复制 AI 复盘提问词！");
+  }
+
+  function startSnipTool() {
+    if (!isPdf) {
+      onToast?.("框选截图适用于 PDF，其他格式可直接在右侧输入问题");
+      openPanel("ai");
+      return;
+    }
+    if (window.matchMedia("(max-width: 959px)").matches) {
+      closePanel();
+    }
+    toggleRibbon(true);
+    setTool("snip");
+    onToast?.("在试卷上按住拖动框选任意题目，松开即自动发给 AI 助教");
   }
 
   /* ---------- Export Engines: Annotated PDF / Markdown / JSON / Page PNG ---------- */
@@ -1131,9 +1348,11 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
   function setDocument(file, pdfMode = false) {
     currentFile = file;
     isPdf = Boolean(pdfMode);
-    data = file ? loadDocData(file) : null;
+    activeScope = auth?.getActiveScopeId?.() || "";
+    data = file ? loadScopedDoc(file) : null;
     undoStack = [];
     aiHistory = [];
+    pendingSnip = null;
     if (!isPdf && ribbonOpen) toggleRibbon(false);
     setTool("cursor");
     setColor(activeColor);
@@ -1141,8 +1360,25 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     if (panelOpen) renderPanel();
   }
 
+  function refreshScope() {
+    const nextScope = auth?.getActiveScopeId?.() || "";
+    if (nextScope === activeScope) {
+      if (panelOpen && panelTab === "ai") renderPanel();
+      return;
+    }
+    activeScope = nextScope;
+    if (currentFile) {
+      data = loadScopedDoc(currentFile);
+      undoStack = [];
+      refreshAllOverlays();
+      updateBadges();
+      if (panelOpen) renderPanel();
+    }
+  }
+
   return {
     setDocument,
+    refreshScope,
     attachPageOverlay,
     confirmLeaveIfDirty,
     isDirty,
@@ -1151,6 +1387,10 @@ export function createAnnotationManager({ siteConfig, onToast, onCopy, onJumpToP
     updateBadges,
     exportAnnotatedPdf,
     exportMarkdown,
+    startSnipTool,
     getActiveTool: () => activeTool,
+    rerenderAi: () => {
+      if (panelOpen && panelTab === "ai") renderPanel();
+    },
   };
 }

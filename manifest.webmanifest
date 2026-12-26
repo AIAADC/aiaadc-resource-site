@@ -1,18 +1,18 @@
 {
   "name": "AIAADC 学习资源库 · 华中科技大学人工智能与自动化学院",
   "short_name": "AIAADC",
-  "description": "华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）官方课程资源图书馆：31 个开源仓库、1,200+ 课件真题直搜、高清修复详解与共建指南。",
+  "description": "华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）官方学习资源库：31 个开源仓库 / 32 个课程与专题目录、4,178 份学习资料（4.18 GB）、77 套双卷高清真题与站内批注 AI 助教。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#faf8fc",
-  "theme_color": "#4B267D",
+  "theme_color": "#1B0E35",
   "icons": [
     {
       "src": "./assets/brand/aiaadc-medal.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./assets/brand/favicon.png",

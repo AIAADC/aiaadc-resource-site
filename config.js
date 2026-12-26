@@ -13,11 +13,16 @@ export const SITE_CONFIG = {
     label: "wall-note",
     apiBase: "", // Fill when deploying custom backend API (e.g. https://api.aiaadc.org/wall)
   },
+  // Unified Auth System (Admin custom account/password + Student 学号/姓名 + AI Proxy)
+  auth: {
+    apiBase: "", // Deploy the companion Cloudflare Worker + D1 auth backend and paste its HTTPS URL here!
+    allowLocalAdminSetup: true, // Lets admin initialize a salted-hash account locally before backend deployment
+  },
   // Upload & Admin Review Workbench (frontend staging ready + pluggable FDE backend)
   admin: {
-    apiBase: "", // Fill when deploying admin review backend (login / pending / approve / reject)
+    apiBase: "", // Automatically falls back to auth.apiBase when set
     githubOrg: "AIAADC",
-    demoEnabled: true, // Enables local interactive admin review preview before backend goes live
+    demoEnabled: true,
   },
   // Pluggable AI Study Assistant (zero-backend Prompt/PNG export ready now; fill endpoint/model for live chat!)
   ai: {

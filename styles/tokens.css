@@ -69,7 +69,7 @@
   --ink: #161026;
   --ink-soft: #403659;
   --muted: #64597E;
-  --faint: #74698F;
+  --faint: #63587D;
 
   /* Hairlines */
   --line: rgba(96, 62, 162, 0.13);
@@ -86,6 +86,11 @@
   --purple-border: rgba(90, 45, 156, 0.24);
   --purple-ring: rgba(116, 68, 189, 0.24);
   --on-purple: #FFFFFF;
+
+  /* Compatibility Aliases for Component Styles */
+  --accent: var(--purple);
+  --accent-soft: var(--purple-soft);
+  --surface-tint: var(--bg-tint);
 
   /* Champagne Gold Accent (--gold-ink 6.1:1 on #FFF) */
   --gold: #BC9343;
@@ -249,7 +254,7 @@ html[data-theme="dark"] {
   --ink: #F5F2FC;
   --ink-soft: #D6CEE8;
   --muted: #ABA0C7;
-  --faint: #9287B0;
+  --faint: #9E93BA;
 
   --line: rgba(198, 166, 250, 0.14);
   --line-solid: #2B2145;
@@ -354,4 +359,11 @@ html[data-theme="dark"] {
   --shadow-glass-hover: 0 22px 50px -10px rgba(0, 0, 0, 0.70), 0 0 28px -8px rgba(154, 108, 232, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --shadow-popover: 0 28px 72px -12px rgba(0, 0, 0, 0.80), 0 0 0 1px rgba(198, 166, 250, 0.16);
   --shadow-note: 0 14px 32px -10px rgba(0, 0, 0, 0.56), 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+/* Ultra-wide desktop breathing room */
+@media (min-width: 1760px) {
+  :root {
+    --stage-max-w: 1380px;
+  }
 }

@@ -1,0 +1,2706 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-12-26",
+  "source": {
+    "resourcesGeneratedAt": "2026-12-26T01:18:33+08:00",
+    "filesIndexGeneratedAt": "2026-12-26T01:18:33+08:00",
+    "totalHubSubdirs": 33,
+    "totalStandaloneCourseRepos": 23,
+    "totalSubjects": 36
+  },
+  "categoryOrder": [
+    "PPT/讲义",
+    "真题试卷",
+    "参考答案与解析",
+    "实验/作业/代码",
+    "其他"
+  ],
+  "subjects": [
+    {
+      "id": "calculus-1",
+      "name": "微积分（上）",
+      "aliases": [
+        "高数上",
+        "高等数学上",
+        "高等数学A上",
+        "微积分一上",
+        "微积分B上",
+        "Calculus I",
+        "wjf"
+      ],
+      "grade": "大一",
+      "relation": "overlap_active",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "微积分上/",
+          "label": "大一课程资源总仓 · 微积分上",
+          "indexedCount": 150,
+          "totalRepoFiles": 173,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 53,
+            "真题试卷": 45,
+            "参考答案与解析": 29,
+            "实验/作业/代码": 21,
+            "其他": 2
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "wjf",
+          "githubRepo": "wjf",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 微积分",
+          "indexedCount": 30,
+          "totalRepoFiles": 33,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 25,
+            "真题试卷": 2,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 0,
+            "其他": 2
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2403班-黎冠群/微积分笔记/微积分上/",
+          "label": "个人笔记 · 自动化2403班-黎冠群/微积分笔记/微积分上",
+          "indexedCount": 15,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 15,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 150,
+        "standaloneIndexed": 30,
+        "exactDupCount": 5,
+        "exactDupSameSizeCount": 5,
+        "hubUniqueCount": 145,
+        "standaloneUniqueCount": 25,
+        "mergedHubStandaloneDistinct": 175,
+        "noteSharingIndexed": 15,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 190
+      },
+      "mergedCategories": {
+        "PPT/讲义": 90,
+        "真题试卷": 46,
+        "参考答案与解析": 29,
+        "实验/作业/代码": 21,
+        "其他": 4
+      },
+      "relatedSubjectIds": [
+        "calculus-2"
+      ],
+      "tip": "总仓「微积分上」含讲义 PPT、历年期中期末与 5 套 v2.1 双卷；独立仓 wjf 含习题课与 2025 模拟考（5 份同名重复）。另：总仓「微积分上/微积分讲义与近年题/」混入 5 份微积分下真题/解析。"
+    },
+    {
+      "id": "calculus-2",
+      "name": "微积分（下）",
+      "aliases": [
+        "高数下",
+        "高等数学下",
+        "高等数学A下",
+        "多元微积分",
+        "微积分一下",
+        "微积分B下",
+        "Calculus II"
+      ],
+      "grade": "大一",
+      "relation": "hub_only_related_standalone",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "微积分下/",
+          "label": "大一课程资源总仓 · 微积分下",
+          "indexedCount": 56,
+          "totalRepoFiles": 57,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 3,
+            "真题试卷": 25,
+            "参考答案与解析": 25,
+            "实验/作业/代码": 2,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2401班-杨洵姝/微积分下笔记/",
+          "label": "个人笔记 · 自动化2401班-杨洵姝/微积分下笔记",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2403班-黎冠群/微积分笔记/微积分下/",
+          "label": "个人笔记 · 自动化2403班-黎冠群/微积分笔记/微积分下",
+          "indexedCount": 7,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 7,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2405班-付琸然/微积分下/",
+          "label": "个人笔记 · 自动化2405班-付琸然/微积分下",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "presentation",
+          "repo": "Midterm-Presentation",
+          "pathPrefix": "微积分下/",
+          "label": "期中分享会资料 · 微积分下",
+          "indexedCount": 2,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 2,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "presentation",
+          "repo": "Final-Exam-Presentation",
+          "pathPrefix": "微积分下/",
+          "label": "期末分享会资料 · 微积分下",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 56,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 56,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 56,
+        "noteSharingIndexed": 9,
+        "presentationsIndexed": 3,
+        "mergedAllDistinct": 68
+      },
+      "mergedCategories": {
+        "PPT/讲义": 15,
+        "真题试卷": 25,
+        "参考答案与解析": 25,
+        "实验/作业/代码": 2,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "calculus-1"
+      ],
+      "tip": "无专门微积分下独立仓；总仓含 7 套 v2.1 双卷与华科/清华真题；关联 wjf（上册为主，零重复）、Note-Sharing 9 份笔记及分享会 3 份课件。"
+    },
+    {
+      "id": "linear-algebra",
+      "name": "线性代数",
+      "aliases": [
+        "线代",
+        "Linear Algebra",
+        "LA"
+      ],
+      "grade": "大一",
+      "relation": "overlap_active",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "线性代数/",
+          "label": "大一课程资源总仓 · 线性代数",
+          "indexedCount": 58,
+          "totalRepoFiles": 59,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 9,
+            "真题试卷": 16,
+            "参考答案与解析": 16,
+            "实验/作业/代码": 16,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "linear-algebra",
+          "githubRepo": "linear-algebra",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 线性代数",
+          "indexedCount": 38,
+          "totalRepoFiles": 45,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 9,
+            "真题试卷": 15,
+            "参考答案与解析": 12,
+            "实验/作业/代码": 2,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 58,
+        "standaloneIndexed": 38,
+        "exactDupCount": 8,
+        "exactDupSameSizeCount": 8,
+        "hubUniqueCount": 50,
+        "standaloneUniqueCount": 30,
+        "mergedHubStandaloneDistinct": 88,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 88
+      },
+      "mergedCategories": {
+        "PPT/讲义": 10,
+        "真题试卷": 31,
+        "参考答案与解析": 28,
+        "实验/作业/代码": 18,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "8 份讲义同名重复；总仓含 14–25 历年真题及文字版/TeX，独立仓独有 9 套 v2.1 双卷（18 份 PDF，含旗舰 2024–2025 与 USTC 系列）+ source_tex。"
+    },
+    {
+      "id": "probability-statistics",
+      "name": "概率论与数理统计",
+      "aliases": [
+        "概率论",
+        "概统",
+        "Probability",
+        "Probability and Statistics"
+      ],
+      "grade": "大一",
+      "relation": "hub_superset",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "概率论与数理统计/",
+          "label": "大一课程资源总仓 · 概率论与数理统计",
+          "indexedCount": 18,
+          "totalRepoFiles": 18,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 9,
+            "真题试卷": 5,
+            "参考答案与解析": 3,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Probability-and-Statistics",
+          "githubRepo": "Probability-and-Statistics",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 概率论与数理统计",
+          "indexedCount": 9,
+          "totalRepoFiles": 12,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 9,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2405班-付琸然/概率论/",
+          "label": "个人笔记 · 自动化2405班-付琸然/概率论",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 18,
+        "standaloneIndexed": 9,
+        "exactDupCount": 9,
+        "exactDupSameSizeCount": 9,
+        "hubUniqueCount": 9,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 18,
+        "noteSharingIndexed": 1,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 19
+      },
+      "mergedCategories": {
+        "PPT/讲义": 10,
+        "真题试卷": 5,
+        "参考答案与解析": 3,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "完全包含冗余：独立仓 9 份分章 PDF 100% 与总仓同名同大小重复！总仓独有 4 份 docx 真题 + 2 套 v2.1 双卷；建议以总仓为主入口。"
+    },
+    {
+      "id": "c-programming",
+      "name": "C 语言程序设计",
+      "aliases": [
+        "C语言",
+        "C 语言",
+        "C Programming",
+        "C++"
+      ],
+      "grade": "大一",
+      "relation": "overlap_active",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "C语言/",
+          "label": "大一课程资源总仓 · C语言",
+          "indexedCount": 88,
+          "totalRepoFiles": 88,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 21,
+            "真题试卷": 35,
+            "参考答案与解析": 22,
+            "实验/作业/代码": 8,
+            "其他": 2
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "C-Programming-Language",
+          "githubRepo": "C-Programming-Language",
+          "pathPrefix": "",
+          "label": "独立课程仓 · C 语言程序设计",
+          "indexedCount": 17,
+          "totalRepoFiles": 20,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 10,
+            "真题试卷": 7,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 88,
+        "standaloneIndexed": 17,
+        "exactDupCount": 9,
+        "exactDupSameSizeCount": 9,
+        "hubUniqueCount": 64,
+        "standaloneUniqueCount": 8,
+        "mergedHubStandaloneDistinct": 81,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 81
+      },
+      "mergedCategories": {
+        "PPT/讲义": 28,
+        "真题试卷": 27,
+        "参考答案与解析": 17,
+        "实验/作业/代码": 8,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "独立仓 C语言复习/ 9 份 PDF 全部与总仓重复；独立仓独有第 2–9 章 8 份讲义 PDF；总仓独有「资料分享--兰雁翔」PPTX/真题与 4 套 v2.1 双卷（总仓内另有 15 个重名重复项）。"
+    },
+    {
+      "id": "circuit-theory",
+      "name": "电路理论",
+      "aliases": [
+        "电路",
+        "Circuit Theory",
+        "电路分析"
+      ],
+      "grade": "大一/大二",
+      "relation": "overlap_zero_dup_grade_mismatch",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "电路理论/",
+          "label": "大一课程资源总仓 · 电路理论",
+          "indexedCount": 16,
+          "totalRepoFiles": 45,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 9,
+            "参考答案与解析": 6,
+            "实验/作业/代码": 1,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Circuit-Theory",
+          "githubRepo": "Circuit-Theory",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 电路理论",
+          "indexedCount": 15,
+          "totalRepoFiles": 18,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 15,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2401班-杨洵姝/电路理论实验报告/",
+          "label": "个人笔记 · 自动化2401班-杨洵姝/电路理论实验报告",
+          "indexedCount": 9,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 9,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "presentation",
+          "repo": "Final-Exam-Presentation",
+          "pathPrefix": "电路理论/",
+          "label": "期末分享会资料 · 电路理论",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 16,
+        "standaloneIndexed": 15,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 16,
+        "standaloneUniqueCount": 15,
+        "mergedHubStandaloneDistinct": 31,
+        "noteSharingIndexed": 9,
+        "presentationsIndexed": 1,
+        "mergedAllDistinct": 41
+      },
+      "mergedCategories": {
+        "PPT/讲义": 25,
+        "真题试卷": 9,
+        "参考答案与解析": 6,
+        "实验/作业/代码": 1,
+        "其他": 0
+      },
+      "relatedSubjectIds": [
+        "electronic-circuit-lab-1"
+      ],
+      "tip": "零重复 100% 互补且年级错位（独立仓标为大二，真题在大一总仓）：独立仓含第 1–16 章课件（缺第 6 章）；总仓含历年真题与 5 套 v2.1 双卷；Note-Sharing 另有 9 份实验报告。"
+    },
+    {
+      "id": "ideology-ethics-law",
+      "name": "思想道德与法治",
+      "aliases": [
+        "思修",
+        "道法",
+        "思政",
+        "思想道德修养与法律基础"
+      ],
+      "grade": "大一",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "思想道德与法治/",
+          "label": "大一课程资源总仓 · 思想道德与法治",
+          "indexedCount": 8,
+          "totalRepoFiles": 8,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 3,
+            "真题试卷": 2,
+            "参考答案与解析": 2,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 8,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 8,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 8,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 8
+      },
+      "mergedCategories": {
+        "PPT/讲义": 3,
+        "真题试卷": 2,
+        "参考答案与解析": 2,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "仅大一总仓收录（含复习重点与 1 套 v2.1 双卷）。"
+    },
+    {
+      "id": "college-english",
+      "name": "大学英语",
+      "aliases": [
+        "英语",
+        "视听说",
+        "College English"
+      ],
+      "grade": "大一",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-freshman-in-AIA",
+          "pathPrefix": "大学英语/",
+          "label": "大一课程资源总仓 · 大学英语",
+          "indexedCount": 8,
+          "totalRepoFiles": 8,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 7,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 8,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 8,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 8,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 8
+      },
+      "mergedCategories": {
+        "PPT/讲义": 7,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "仅大一总仓收录（视听说 3/4 听力原文与 Unit 资料）。"
+    },
+    {
+      "id": "digital-circuit",
+      "name": "数字电路",
+      "aliases": [
+        "数电",
+        "数字电子技术",
+        "数字逻辑",
+        "Digital Circuit"
+      ],
+      "grade": "大二",
+      "relation": "overlap_active",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "数字电路/",
+          "label": "大二课程资源总仓 · 数字电路",
+          "indexedCount": 32,
+          "totalRepoFiles": 57,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 19,
+            "真题试卷": 7,
+            "参考答案与解析": 5,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Digital-circuit",
+          "githubRepo": "Digital-circuit",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 数字电路",
+          "indexedCount": 40,
+          "totalRepoFiles": 45,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 36,
+            "真题试卷": 0,
+            "参考答案与解析": 2,
+            "实验/作业/代码": 2,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 32,
+        "standaloneIndexed": 40,
+        "exactDupCount": 7,
+        "exactDupSameSizeCount": 7,
+        "hubUniqueCount": 24,
+        "standaloneUniqueCount": 33,
+        "mergedHubStandaloneDistinct": 64,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 64
+      },
+      "mergedCategories": {
+        "PPT/讲义": 47,
+        "真题试卷": 7,
+        "参考答案与解析": 7,
+        "实验/作业/代码": 2,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "「数电笔记-lxm」7 份 PDF 在两处完全重复；独立仓独有「数电讲义」13 份及根目录 20 份课件/作业/Verilog；总仓独有复习资料、历年真题与 3 套 v2.1 双卷。"
+    },
+    {
+      "id": "numerical-methods",
+      "name": "数值计算方法",
+      "aliases": [
+        "计算方法",
+        "数值分析",
+        "Numerical Methods"
+      ],
+      "grade": "大二",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "数值计算方法/",
+          "label": "大二课程资源总仓 · 数值计算方法",
+          "indexedCount": 15,
+          "totalRepoFiles": 17,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 10,
+            "参考答案与解析": 5,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Numerical-Methods",
+          "githubRepo": "Numerical-Methods",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 数值计算方法",
+          "indexedCount": 23,
+          "totalRepoFiles": 28,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 23,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2401班-杨洵姝/计算方法复习笔记.pdf",
+          "label": "个人笔记 · 自动化2401班-杨洵姝/计算方法复习笔记.pdf",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 15,
+        "standaloneIndexed": 23,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 15,
+        "standaloneUniqueCount": 23,
+        "mergedHubStandaloneDistinct": 38,
+        "noteSharingIndexed": 1,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 39
+      },
+      "mergedCategories": {
+        "PPT/讲义": 24,
+        "真题试卷": 10,
+        "参考答案与解析": 5,
+        "实验/作业/代码": 0,
+        "其他": 0
+      },
+      "relatedSubjectIds": [],
+      "tip": "零重复 100% 互补：独立仓含全部 21 份 PPTX 课件 + 2 本参考书；大二总仓含 5 份往年题 + 5 套 v2.1 双卷；Note-Sharing 另有 1 份复习笔记。"
+    },
+    {
+      "id": "intro-to-ai",
+      "name": "人工智能导论",
+      "aliases": [
+        "AI导论",
+        "人工智能",
+        "Intro to AI",
+        "Introduction to Artificial Intelligence"
+      ],
+      "grade": "大二",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "人工智能导论/",
+          "label": "大二课程资源总仓 · 人工智能导论",
+          "indexedCount": 6,
+          "totalRepoFiles": 6,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 3,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Introduction-to-Artificial-Intelligence",
+          "githubRepo": "Introduction-to-Artificial-Intelligence",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 人工智能导论",
+          "indexedCount": 20,
+          "totalRepoFiles": 21,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 18,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 2,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-李明皓/人工智能导论/",
+          "label": "个人笔记 · 人工智能2401班-李明皓/人工智能导论",
+          "indexedCount": 5,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 3,
+            "真题试卷": 1,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 6,
+        "standaloneIndexed": 20,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 6,
+        "standaloneUniqueCount": 20,
+        "mergedHubStandaloneDistinct": 26,
+        "noteSharingIndexed": 5,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 29
+      },
+      "mergedCategories": {
+        "PPT/讲义": 21,
+        "真题试卷": 3,
+        "参考答案与解析": 2,
+        "实验/作业/代码": 2,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "零重复 100% 互补：独立仓含 2026 课件（18 份）与 2 份作业；大二总仓含真题与 1 套 v2.1 双卷；Note-Sharing/李明皓 另有 3 份独有解析/知识点（2 份与总仓重复）。"
+    },
+    {
+      "id": "data-structure",
+      "name": "数据结构",
+      "aliases": [
+        "数据结构与算法分析",
+        "DS",
+        "Data Structure"
+      ],
+      "grade": "大二",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "数据结构/",
+          "label": "大二课程资源总仓 · 数据结构",
+          "indexedCount": 19,
+          "totalRepoFiles": 20,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 12,
+            "参考答案与解析": 6,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Data-Structure",
+          "githubRepo": "Data-Structure",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 数据结构",
+          "indexedCount": 45,
+          "totalRepoFiles": 50,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 44,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 1,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-李明皓/数据结构与算法分析/",
+          "label": "个人笔记 · 人工智能2401班-李明皓/数据结构与算法分析",
+          "indexedCount": 19,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 18,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2401班-杨洵姝/数据结构笔记/",
+          "label": "个人笔记 · 自动化2401班-杨洵姝/数据结构笔记",
+          "indexedCount": 4,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 4,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 19,
+        "standaloneIndexed": 45,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 19,
+        "standaloneUniqueCount": 45,
+        "mergedHubStandaloneDistinct": 64,
+        "noteSharingIndexed": 23,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 86
+      },
+      "mergedCategories": {
+        "PPT/讲义": 66,
+        "真题试卷": 12,
+        "参考答案与解析": 6,
+        "实验/作业/代码": 1,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "零重复 100% 互补：独立仓含人工智能/自动化/电信 3 版课件（45 份）；大二总仓含 6 份历年真题 + 6 套 v2.1 双卷；Note-Sharing 另有 23 份笔记/汇编。"
+    },
+    {
+      "id": "signals-and-systems",
+      "name": "信号与系统 / 信号分析",
+      "aliases": [
+        "信号分析",
+        "信号与系统",
+        "信号与系统引论",
+        "信号与线性系统",
+        "Signals and Systems"
+      ],
+      "grade": "大二",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "信号分析/",
+          "label": "大二课程资源总仓 · 信号分析",
+          "indexedCount": 7,
+          "totalRepoFiles": 7,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 4,
+            "参考答案与解析": 2,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Introduction-to-Signals-and-Systems",
+          "githubRepo": "Introduction-to-Signals-and-Systems",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 信号与系统引论",
+          "indexedCount": 12,
+          "totalRepoFiles": 15,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 12,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-李明皓/信号分析/",
+          "label": "个人笔记 · 人工智能2401班-李明皓/信号分析",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2403班-黎冠群/信号分析笔记/",
+          "label": "个人笔记 · 自动化2403班-黎冠群/信号分析笔记",
+          "indexedCount": 8,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 8,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 7,
+        "standaloneIndexed": 12,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 7,
+        "standaloneUniqueCount": 12,
+        "mergedHubStandaloneDistinct": 19,
+        "noteSharingIndexed": 9,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 28
+      },
+      "mergedCategories": {
+        "PPT/讲义": 9,
+        "真题试卷": 4,
+        "参考答案与解析": 14,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "零重复 100% 互补：独立仓含第 1–12 章习题解析；大二总仓含 2 份真题 + 2 套 v2.1 双卷；Note-Sharing 另有 9 份公式整理与手写笔记。"
+    },
+    {
+      "id": "automatic-control-1",
+      "name": "自动控制原理（一）",
+      "aliases": [
+        "自控",
+        "自控一",
+        "自控原理一",
+        "自动控制原理",
+        "自动控制原理（一）（自动化方向）",
+        "Principles of Automatic Control"
+      ],
+      "grade": "大二",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "自动控制原理（一）（自动化方向）/",
+          "label": "大二课程资源总仓 · 自动控制原理（一）（自动化方向）",
+          "indexedCount": 7,
+          "totalRepoFiles": 8,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 4,
+            "参考答案与解析": 3,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Principles-of-Automatic-Control",
+          "githubRepo": "Principles-of-Automatic-Control",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 自动控制原理（一）",
+          "indexedCount": 23,
+          "totalRepoFiles": 27,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 15,
+            "真题试卷": 0,
+            "参考答案与解析": 8,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-李明皓/自动控制原理/",
+          "label": "个人笔记 · 人工智能2401班-李明皓/自动控制原理",
+          "indexedCount": 13,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 12,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 7,
+        "standaloneIndexed": 23,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 7,
+        "standaloneUniqueCount": 23,
+        "mergedHubStandaloneDistinct": 30,
+        "noteSharingIndexed": 13,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 43
+      },
+      "mergedCategories": {
+        "PPT/讲义": 27,
+        "真题试卷": 4,
+        "参考答案与解析": 11,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "automatic-control-2"
+      ],
+      "tip": "零重复 100% 互补：独立仓含 15 份课件 + 8 份习题解答；大二总仓含真题集 + 3 套 v2.1 双卷；Note-Sharing 另有 13 份汇编笔记。"
+    },
+    {
+      "id": "college-physics-2",
+      "name": "大学物理（下）",
+      "aliases": [
+        "大物下",
+        "大物二",
+        "大学物理二",
+        "大学物理（二）",
+        "大学物理",
+        "Physics II"
+      ],
+      "grade": "大二",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "大学物理/",
+          "label": "大二课程资源总仓 · 大学物理",
+          "indexedCount": 23,
+          "totalRepoFiles": 24,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 11,
+            "参考答案与解析": 10,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Physics-2",
+          "githubRepo": "Physics",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 大学物理（下）",
+          "indexedCount": 20,
+          "totalRepoFiles": 23,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 20,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2401班-杨洵姝/大学物理笔记/",
+          "label": "个人笔记 · 自动化2401班-杨洵姝/大学物理笔记",
+          "indexedCount": 8,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 8,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2401班-杨洵姝/物理实验报告/",
+          "label": "个人笔记 · 自动化2401班-杨洵姝/物理实验报告",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2403班-黎冠群/大物下/",
+          "label": "个人笔记 · 自动化2403班-黎冠群/大物下",
+          "indexedCount": 10,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 10,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 23,
+        "standaloneIndexed": 20,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 23,
+        "standaloneUniqueCount": 20,
+        "mergedHubStandaloneDistinct": 43,
+        "noteSharingIndexed": 19,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 62
+      },
+      "mergedCategories": {
+        "PPT/讲义": 40,
+        "真题试卷": 11,
+        "参考答案与解析": 10,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "college-physics-1"
+      ],
+      "tip": "零重复 100% 互补：独立仓 Physics-2（GitHub 仓 Physics）含课件/复习/实验笔记；大二总仓「大学物理」实际为大物二真题与 1 套 v2.1 双卷；Note-Sharing 另有 19 份笔记与实验报告。"
+    },
+    {
+      "id": "complex-functions",
+      "name": "复变函数与积分变换",
+      "aliases": [
+        "复变",
+        "复变函数",
+        "积分变换",
+        "Complex Functions"
+      ],
+      "grade": "大二",
+      "relation": "hub_stub_redirect",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "复变函数与积分变换/",
+          "label": "大二课程资源总仓 · 复变函数与积分变换",
+          "indexedCount": 1,
+          "totalRepoFiles": 1,
+          "isStub": true,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "AIAADC-Complex-Functions-and-Integral-Transforms",
+          "githubRepo": "AIAADC-Complex-Functions-and-Integral-Transforms",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 复变函数与积分变换",
+          "indexedCount": 35,
+          "totalRepoFiles": 38,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 29,
+            "真题试卷": 4,
+            "参考答案与解析": 2,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 1,
+        "standaloneIndexed": 35,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 1,
+        "standaloneUniqueCount": 35,
+        "mergedHubStandaloneDistinct": 36,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 36
+      },
+      "mergedCategories": {
+        "PPT/讲义": 29,
+        "真题试卷": 4,
+        "参考答案与解析": 2,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "总仓为 1 份 README 跳转桩，全部 35 份索引资料（含 2 套 v2.1 双卷）均在独立仓。"
+    },
+    {
+      "id": "analog-electronics",
+      "name": "模拟电子技术",
+      "aliases": [
+        "模电",
+        "模拟电路",
+        "Analog Electronics"
+      ],
+      "grade": "大二",
+      "relation": "hub_stub_redirect",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "模拟电路/",
+          "label": "大二课程资源总仓 · 模拟电路",
+          "indexedCount": 1,
+          "totalRepoFiles": 1,
+          "isStub": true,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Analog-Electronics-Technology",
+          "githubRepo": "Analog-Electronics-Technology",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 模拟电子技术",
+          "indexedCount": 30,
+          "totalRepoFiles": 33,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 12,
+            "真题试卷": 11,
+            "参考答案与解析": 7,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 1,
+        "standaloneIndexed": 30,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 1,
+        "standaloneUniqueCount": 30,
+        "mergedHubStandaloneDistinct": 31,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 31
+      },
+      "mergedCategories": {
+        "PPT/讲义": 12,
+        "真题试卷": 11,
+        "参考答案与解析": 7,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "analog-electronics-lab",
+        "electronic-circuit-lab-1"
+      ],
+      "tip": "总仓「模拟电路」为 1 份 README 跳转桩，全部理论/真题/4 套 v2.1 双卷均在独立仓；可关联大二总仓「模电实验」5 份实验报告。"
+    },
+    {
+      "id": "discrete-math",
+      "name": "离散数学",
+      "aliases": [
+        "离散",
+        "离散数学一",
+        "Discrete Math",
+        "Discrete Mathematics"
+      ],
+      "grade": "大二",
+      "relation": "hub_stub_redirect",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "离散数学/",
+          "label": "大二课程资源总仓 · 离散数学",
+          "indexedCount": 1,
+          "totalRepoFiles": 1,
+          "isStub": true,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Discrete-Mathematics",
+          "githubRepo": "Discrete-Mathematics",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 离散数学",
+          "indexedCount": 24,
+          "totalRepoFiles": 27,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 15,
+            "真题试卷": 5,
+            "参考答案与解析": 4,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 1,
+        "standaloneIndexed": 24,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 1,
+        "standaloneUniqueCount": 24,
+        "mergedHubStandaloneDistinct": 25,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 25
+      },
+      "mergedCategories": {
+        "PPT/讲义": 15,
+        "真题试卷": 5,
+        "参考答案与解析": 4,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "总仓为 1 份 README 跳转桩，全部 24 份索引资料（含 2 套 v2.1 双卷）均在独立仓。"
+    },
+    {
+      "id": "analog-electronics-lab",
+      "name": "模电实验（电路测试技术）",
+      "aliases": [
+        "电路测试技术",
+        "模电实验",
+        "模电实验报告"
+      ],
+      "grade": "大二",
+      "relation": "hub_only_related_standalone",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "模电实验/",
+          "label": "大二课程资源总仓 · 模电实验",
+          "indexedCount": 5,
+          "totalRepoFiles": 6,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 5,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 5,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 5,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 5,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 5
+      },
+      "mergedCategories": {
+        "PPT/讲义": 0,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 5,
+        "其他": 0
+      },
+      "relatedSubjectIds": [
+        "analog-electronics"
+      ],
+      "tip": "仅大二总仓收录 5 份电路测试技术实验报告 docx，建议与「模拟电子技术」关联展示。"
+    },
+    {
+      "id": "electronic-circuit-lab-1",
+      "name": "电子电路实验（上）",
+      "aliases": [
+        "电子电路实验",
+        "电电实验"
+      ],
+      "grade": "大二",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "电子电路实验(上)/",
+          "label": "大二课程资源总仓 · 电子电路实验(上)",
+          "indexedCount": 1,
+          "totalRepoFiles": 10,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 1,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 1,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 1,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 1
+      },
+      "mergedCategories": {
+        "PPT/讲义": 0,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "circuit-theory",
+        "analog-electronics"
+      ],
+      "tip": "仅大二总仓收录（totalFiles=10：含 8 张 JPG 实验图 + 2 份 MD，索引仅显示 README.md）。"
+    },
+    {
+      "id": "marxism-principles",
+      "name": "马克思主义基本原理",
+      "aliases": [
+        "马原",
+        "马哲",
+        "Marxism"
+      ],
+      "grade": "大二",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "马原/",
+          "label": "大二课程资源总仓 · 马原",
+          "indexedCount": 27,
+          "totalRepoFiles": 106,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 6,
+            "真题试卷": 11,
+            "参考答案与解析": 8,
+            "实验/作业/代码": 0,
+            "其他": 2
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 27,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 27,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 27,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 27
+      },
+      "mergedCategories": {
+        "PPT/讲义": 6,
+        "真题试卷": 11,
+        "参考答案与解析": 8,
+        "实验/作业/代码": 0,
+        "其他": 2
+      },
+      "relatedSubjectIds": [],
+      "tip": "仅大二总仓收录（totalFiles=106：26 PDF + 75 PNG + 4 JPG + 1 MD；含 5 套 v2.1 双卷）。"
+    },
+    {
+      "id": "xi-thought",
+      "name": "习近平新时代中国特色社会主义思想概论",
+      "aliases": [
+        "习概",
+        "习概复习资料",
+        "习思想"
+      ],
+      "grade": "大二",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "习概复习资料/",
+          "label": "大二课程资源总仓 · 习概复习资料",
+          "indexedCount": 5,
+          "totalRepoFiles": 5,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 3,
+            "真题试卷": 1,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 5,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 5,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 5,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 5
+      },
+      "mergedCategories": {
+        "PPT/讲义": 3,
+        "真题试卷": 1,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "仅大二总仓收录 5 份复习与题库资料。"
+    },
+    {
+      "id": "operations-research",
+      "name": "运筹学",
+      "aliases": [
+        "OR",
+        "Operations Research"
+      ],
+      "grade": "大二",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "运筹学/",
+          "label": "大二课程资源总仓 · 运筹学",
+          "indexedCount": 16,
+          "totalRepoFiles": 17,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 10,
+            "参考答案与解析": 5,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 16,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 16,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 16,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 16
+      },
+      "mergedCategories": {
+        "PPT/讲义": 0,
+        "真题试卷": 10,
+        "参考答案与解析": 5,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "optimization-theory"
+      ],
+      "tip": "仅大二总仓收录 5 份往年卷 + 5 套 v2.1 双卷；可与大三「最优化理论与方法」弱关联。"
+    },
+    {
+      "id": "database-tech",
+      "name": "数据库技术",
+      "aliases": [
+        "数据库",
+        "Database",
+        "SQL"
+      ],
+      "grade": "大二",
+      "relation": "hub_plus_notesharing",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "数据库/",
+          "label": "大二课程资源总仓 · 数据库",
+          "indexedCount": 18,
+          "totalRepoFiles": 20,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 13,
+            "真题试卷": 2,
+            "参考答案与解析": 2,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-李明皓/数据库技术/",
+          "label": "个人笔记 · 人工智能2401班-李明皓/数据库技术",
+          "indexedCount": 26,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 18,
+            "真题试卷": 0,
+            "参考答案与解析": 7,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 18,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 18,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 18,
+        "noteSharingIndexed": 26,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 44
+      },
+      "mergedCategories": {
+        "PPT/讲义": 31,
+        "真题试卷": 2,
+        "参考答案与解析": 9,
+        "实验/作业/代码": 0,
+        "其他": 2
+      },
+      "relatedSubjectIds": [],
+      "tip": "无独立仓，但 Note-Sharing/李明皓 有 26 份互补练习/模板/汇编！总仓含课件 + 1 套 v2.1 双卷。"
+    },
+    {
+      "id": "internet-technology",
+      "name": "互联网技术",
+      "aliases": [
+        "Web技术",
+        "Internet Technology"
+      ],
+      "grade": "大二",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "互联网技术/",
+          "label": "大二课程资源总仓 · 互联网技术",
+          "indexedCount": 3,
+          "totalRepoFiles": 11,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 2,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 3,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 3,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 3,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 3
+      },
+      "mergedCategories": {
+        "PPT/讲义": 0,
+        "真题试卷": 2,
+        "参考答案与解析": 1,
+        "实验/作业/代码": 0,
+        "其他": 0
+      },
+      "relatedSubjectIds": [],
+      "tip": "仅大二总仓收录（totalFiles=11：含 3 份试卷/v2.1 双卷 PDF + 7 份 HTML/JS/CSS/XML/XSD/XSL 网页代码 + 1 MD）。"
+    },
+    {
+      "id": "sophomore-study-guide",
+      "name": "大二学习攻略",
+      "aliases": [
+        "学习攻略",
+        "学习指南"
+      ],
+      "grade": "大二",
+      "relation": "hub_meta",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-sophomore-in-AIA",
+          "pathPrefix": "大二学习攻略/",
+          "label": "大二课程资源总仓 · 大二学习攻略",
+          "indexedCount": 2,
+          "totalRepoFiles": 3,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 2
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 2,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 2,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 2,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 2
+      },
+      "mergedCategories": {
+        "PPT/讲义": 0,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 2
+      },
+      "relatedSubjectIds": [],
+      "tip": "非课程目录，为 2 份学习经验指南 docx。"
+    },
+    {
+      "id": "pattern-recognition-ml",
+      "name": "模式识别与机器学习",
+      "aliases": [
+        "模式识别",
+        "机器学习",
+        "PRML",
+        "Pattern Recognition"
+      ],
+      "grade": "大三",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-junior-in-AIA",
+          "pathPrefix": "模式识别与机器学习/",
+          "label": "大三课程资源总仓 · 模式识别与机器学习",
+          "indexedCount": 3,
+          "totalRepoFiles": 3,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 2,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Pattern-Recognition-and-Machine-Learning",
+          "githubRepo": "Pattern-Recognition-and-Machine-Learning",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 模式识别与机器学习",
+          "indexedCount": 19,
+          "totalRepoFiles": 20,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 19,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-伍逸飞/模式识别笔记-伍逸飞（人工智能）.pdf",
+          "label": "个人笔记 · 人工智能2401班-伍逸飞/模式识别笔记-伍逸飞（人工智能）.pdf",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 3,
+        "standaloneIndexed": 19,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 3,
+        "standaloneUniqueCount": 19,
+        "mergedHubStandaloneDistinct": 22,
+        "noteSharingIndexed": 1,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 22
+      },
+      "mergedCategories": {
+        "PPT/讲义": 21,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "零重复互补：独立仓含 19 份课件/PPT；大三总仓含 2 份复习笔记 PDF（其中伍逸飞笔记与 Note-Sharing 同名重复）。"
+    },
+    {
+      "id": "automatic-control-2",
+      "name": "自动控制原理（二）",
+      "aliases": [
+        "自控二",
+        "自控原理二",
+        "现代控制理论",
+        "线性离散",
+        "非线性系统",
+        "状态空间"
+      ],
+      "grade": "大三",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-junior-in-AIA",
+          "pathPrefix": "自动控制原理（二）/",
+          "label": "大三课程资源总仓 · 自动控制原理（二）",
+          "indexedCount": 3,
+          "totalRepoFiles": 3,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 1,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Principles-of-Automatic-Control-",
+          "githubRepo": "Principles-of-Automatic-Control-",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 自动控制原理（二）",
+          "indexedCount": 50,
+          "totalRepoFiles": 55,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 45,
+            "真题试卷": 1,
+            "参考答案与解析": 4,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 3,
+        "standaloneIndexed": 50,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 3,
+        "standaloneUniqueCount": 50,
+        "mergedHubStandaloneDistinct": 53,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 53
+      },
+      "mergedCategories": {
+        "PPT/讲义": 45,
+        "真题试卷": 2,
+        "参考答案与解析": 5,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "automatic-control-1"
+      ],
+      "tip": "零重复互补：独立仓（仓名末尾带 `-`）含 50 份中英文课件/作业答案/旧卷；大三总仓含 1 套 2019–2020 A 卷 v2.1 双卷。"
+    },
+    {
+      "id": "computer-networks",
+      "name": "计算机网络",
+      "aliases": [
+        "计网",
+        "Computer Networks",
+        "CN"
+      ],
+      "grade": "大三",
+      "relation": "overlap_zero_dup",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-junior-in-AIA",
+          "pathPrefix": "计算机网络/",
+          "label": "大三课程资源总仓 · 计算机网络",
+          "indexedCount": 3,
+          "totalRepoFiles": 3,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 1,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Computer-Networks",
+          "githubRepo": "Computer-Networks",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 计算机网络",
+          "indexedCount": 73,
+          "totalRepoFiles": 78,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 35,
+            "真题试卷": 29,
+            "参考答案与解析": 9,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-伍逸飞/计网笔记-伍逸飞.pdf",
+          "label": "个人笔记 · 人工智能2401班-伍逸飞/计网笔记-伍逸飞.pdf",
+          "indexedCount": 1,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 1,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 3,
+        "standaloneIndexed": 73,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 3,
+        "standaloneUniqueCount": 72,
+        "mergedHubStandaloneDistinct": 75,
+        "noteSharingIndexed": 1,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 76
+      },
+      "mergedCategories": {
+        "PPT/讲义": 35,
+        "真题试卷": 30,
+        "参考答案与解析": 10,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "零重复互补：独立仓含 73 份中英文课件/吴斌笔记/习题/题库；大三总仓含 1 套试题一（学生版）v2.1 双卷；Note-Sharing/伍逸飞 独有 1 份计网笔记。"
+    },
+    {
+      "id": "sensor-principles",
+      "name": "传感技术",
+      "aliases": [
+        "传感器",
+        "传感技术与应用",
+        "Sensor"
+      ],
+      "grade": "大三",
+      "relation": "hub_stub_redirect",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-junior-in-AIA",
+          "pathPrefix": "传感技术/",
+          "label": "大三课程资源总仓 · 传感技术",
+          "indexedCount": 1,
+          "totalRepoFiles": 1,
+          "isStub": true,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Sensor-Principles-and-Applications",
+          "githubRepo": "Sensor-Principles-and-Applications",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 传感技术",
+          "indexedCount": 7,
+          "totalRepoFiles": 10,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 2,
+            "真题试卷": 2,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 2,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 1,
+        "standaloneIndexed": 7,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 1,
+        "standaloneUniqueCount": 7,
+        "mergedHubStandaloneDistinct": 8,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 8
+      },
+      "mergedCategories": {
+        "PPT/讲义": 2,
+        "真题试卷": 2,
+        "参考答案与解析": 1,
+        "实验/作业/代码": 2,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "总仓为 1 份 README 跳转桩，全部 7 份索引资料（含 1 套 v2.1 双卷）均在独立仓。"
+    },
+    {
+      "id": "microcomputers",
+      "name": "微机原理",
+      "aliases": [
+        "微机原理与接口技术",
+        "8086",
+        "Microcomputers"
+      ],
+      "grade": "大三",
+      "relation": "hub_stub_redirect",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-junior-in-AIA",
+          "pathPrefix": "微机原理/",
+          "label": "大三课程资源总仓 · 微机原理",
+          "indexedCount": 1,
+          "totalRepoFiles": 1,
+          "isStub": true,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Principles-of-Microcomputers",
+          "githubRepo": "Principles-of-Microcomputers",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 微机原理",
+          "indexedCount": 21,
+          "totalRepoFiles": 24,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 7,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 2,
+            "其他": 12
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 1,
+        "standaloneIndexed": 21,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 1,
+        "standaloneUniqueCount": 21,
+        "mergedHubStandaloneDistinct": 22,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 22
+      },
+      "mergedCategories": {
+        "PPT/讲义": 7,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 2,
+        "其他": 13
+      },
+      "relatedSubjectIds": [
+        "computer-organization"
+      ],
+      "tip": "总仓为 1 份 README 跳转桩，全部 21 份索引资料（课件/实验指导书/星研手册/补丁）均在独立仓。"
+    },
+    {
+      "id": "electric-machines",
+      "name": "电机拖动基础",
+      "aliases": [
+        "电拖",
+        "电机学",
+        "电力拖动",
+        "Electric Machines"
+      ],
+      "grade": "大三",
+      "relation": "hub_stub_redirect",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-junior-in-AIA",
+          "pathPrefix": "电机拖动基础/",
+          "label": "大三课程资源总仓 · 电机拖动基础",
+          "indexedCount": 1,
+          "totalRepoFiles": 1,
+          "isStub": true,
+          "categories": {
+            "PPT/讲义": 0,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        },
+        {
+          "kind": "standalone",
+          "repo": "Fundamentals-of-Electric-Machines-and-Drives",
+          "githubRepo": "Fundamentals-of-Electric-Machines-and-Drives",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 电机拖动基础",
+          "indexedCount": 9,
+          "totalRepoFiles": 27,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 9,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 1,
+        "standaloneIndexed": 9,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 1,
+        "standaloneUniqueCount": 9,
+        "mergedHubStandaloneDistinct": 10,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 10
+      },
+      "mergedCategories": {
+        "PPT/讲义": 9,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [],
+      "tip": "总仓为 1 份 README 跳转桩，全部资料（9 份索引文档 + 17 份未索引相量图文件）均在独立仓。"
+    },
+    {
+      "id": "optimization-theory",
+      "name": "最优化理论与方法",
+      "aliases": [
+        "最优化",
+        "优化理论",
+        "动态规划",
+        "Optimization"
+      ],
+      "grade": "大三",
+      "relation": "hub_only",
+      "sources": [
+        {
+          "kind": "hub",
+          "repo": "Resources-for-junior-in-AIA",
+          "pathPrefix": "最优化理论与方法/",
+          "label": "大三课程资源总仓 · 最优化理论与方法",
+          "indexedCount": 15,
+          "totalRepoFiles": 15,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 14,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 15,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 15,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 15,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 15
+      },
+      "mergedCategories": {
+        "PPT/讲义": 14,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "operations-research"
+      ],
+      "tip": "仅大三总仓收录 14 份 PPT/PPTX 课件 + README。"
+    },
+    {
+      "id": "college-physics-1",
+      "name": "大学物理（上）",
+      "aliases": [
+        "大物上",
+        "大物一",
+        "大学物理一",
+        "Physics I"
+      ],
+      "grade": "大一",
+      "relation": "standalone_only",
+      "sources": [
+        {
+          "kind": "standalone",
+          "repo": "Physics-1",
+          "githubRepo": "Physics",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 大学物理（上）",
+          "indexedCount": 16,
+          "totalRepoFiles": 16,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 16,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        },
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "自动化2405班-付琸然/大学物理上/",
+          "label": "个人笔记 · 自动化2405班-付琸然/大学物理上",
+          "indexedCount": 2,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 2,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 0,
+        "standaloneIndexed": 16,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 0,
+        "standaloneUniqueCount": 16,
+        "mergedHubStandaloneDistinct": 16,
+        "noteSharingIndexed": 2,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 18
+      },
+      "mergedCategories": {
+        "PPT/讲义": 18,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 0
+      },
+      "relatedSubjectIds": [
+        "college-physics-2"
+      ],
+      "tip": "无大一总仓子目录，仅独立仓 Physics-1（GitHub 仓 Physics）；Note-Sharing/付琸然 另有 2 份手写笔记。"
+    },
+    {
+      "id": "foundation-of-data-science",
+      "name": "数据科学基础",
+      "aliases": [
+        "数据科学",
+        "Foundation of Data Science"
+      ],
+      "grade": "大二",
+      "relation": "standalone_only",
+      "sources": [
+        {
+          "kind": "standalone",
+          "repo": "Foundation-of-data-science",
+          "githubRepo": "Foundation-of-data-science",
+          "pathPrefix": "",
+          "label": "独立课程仓 · 数据科学基础",
+          "indexedCount": 11,
+          "totalRepoFiles": 14,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 11,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 0,
+            "其他": 0
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 0,
+        "standaloneIndexed": 11,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 0,
+        "standaloneUniqueCount": 11,
+        "mergedHubStandaloneDistinct": 11,
+        "noteSharingIndexed": 0,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 11
+      },
+      "mergedCategories": {
+        "PPT/讲义": 11,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 0,
+        "其他": 0
+      },
+      "relatedSubjectIds": [],
+      "tip": "仅独立课程仓（11 份课件 PDF，缺第 11 章），无总仓子目录。"
+    },
+    {
+      "id": "computer-organization",
+      "name": "计算机组成原理",
+      "aliases": [
+        "计组",
+        "Computer Organization"
+      ],
+      "grade": "大二/大三",
+      "relation": "notesharing_only",
+      "sources": [
+        {
+          "kind": "noteSharing",
+          "repo": "Note-Sharing",
+          "pathPrefix": "人工智能2401班-李明皓/计算机组成原理/",
+          "label": "个人笔记 · 人工智能2401班-李明皓/计算机组成原理",
+          "indexedCount": 26,
+          "isStub": false,
+          "categories": {
+            "PPT/讲义": 20,
+            "真题试卷": 0,
+            "参考答案与解析": 0,
+            "实验/作业/代码": 5,
+            "其他": 1
+          }
+        }
+      ],
+      "dedupSummary": {
+        "hubIndexed": 0,
+        "standaloneIndexed": 0,
+        "exactDupCount": 0,
+        "exactDupSameSizeCount": 0,
+        "hubUniqueCount": 0,
+        "standaloneUniqueCount": 0,
+        "mergedHubStandaloneDistinct": 0,
+        "noteSharingIndexed": 26,
+        "presentationsIndexed": 0,
+        "mergedAllDistinct": 26
+      },
+      "mergedCategories": {
+        "PPT/讲义": 20,
+        "真题试卷": 0,
+        "参考答案与解析": 0,
+        "实验/作业/代码": 5,
+        "其他": 1
+      },
+      "relatedSubjectIds": [
+        "microcomputers"
+      ],
+      "tip": "无总仓子目录也无独立仓，仅 Note-Sharing/人工智能2401班-李明皓 下有 26 份完整资料与汇编。"
+    }
+  ],
+  "byRepo": {
+    "AIAADC-Complex-Functions-and-Integral-Transforms": [
+      "complex-functions"
+    ],
+    "Analog-Electronics-Technology": [
+      "analog-electronics"
+    ],
+    "C-Programming-Language": [
+      "c-programming"
+    ],
+    "Circuit-Theory": [
+      "circuit-theory"
+    ],
+    "Computer-Networks": [
+      "computer-networks"
+    ],
+    "Data-Structure": [
+      "data-structure"
+    ],
+    "Digital-circuit": [
+      "digital-circuit"
+    ],
+    "Discrete-Mathematics": [
+      "discrete-math"
+    ],
+    "Foundation-of-data-science": [
+      "foundation-of-data-science"
+    ],
+    "Fundamentals-of-Electric-Machines-and-Drives": [
+      "electric-machines"
+    ],
+    "Introduction-to-Artificial-Intelligence": [
+      "intro-to-ai"
+    ],
+    "Introduction-to-Signals-and-Systems": [
+      "signals-and-systems"
+    ],
+    "Numerical-Methods": [
+      "numerical-methods"
+    ],
+    "Pattern-Recognition-and-Machine-Learning": [
+      "pattern-recognition-ml"
+    ],
+    "Physics-1": [
+      "college-physics-1"
+    ],
+    "Physics-2": [
+      "college-physics-2"
+    ],
+    "Principles-of-Automatic-Control": [
+      "automatic-control-1"
+    ],
+    "Principles-of-Automatic-Control-": [
+      "automatic-control-2"
+    ],
+    "Principles-of-Microcomputers": [
+      "microcomputers"
+    ],
+    "Probability-and-Statistics": [
+      "probability-statistics"
+    ],
+    "Sensor-Principles-and-Applications": [
+      "sensor-principles"
+    ],
+    "linear-algebra": [
+      "linear-algebra"
+    ],
+    "wjf": [
+      "calculus-1"
+    ]
+  },
+  "byHubPath": {
+    "Resources-for-freshman-in-AIA/C语言": "c-programming",
+    "Resources-for-freshman-in-AIA/大学英语": "college-english",
+    "Resources-for-freshman-in-AIA/微积分上": "calculus-1",
+    "Resources-for-freshman-in-AIA/微积分下": "calculus-2",
+    "Resources-for-freshman-in-AIA/思想道德与法治": "ideology-ethics-law",
+    "Resources-for-freshman-in-AIA/概率论与数理统计": "probability-statistics",
+    "Resources-for-freshman-in-AIA/电路理论": "circuit-theory",
+    "Resources-for-freshman-in-AIA/线性代数": "linear-algebra",
+    "Resources-for-junior-in-AIA/传感技术": "sensor-principles",
+    "Resources-for-junior-in-AIA/微机原理": "microcomputers",
+    "Resources-for-junior-in-AIA/最优化理论与方法": "optimization-theory",
+    "Resources-for-junior-in-AIA/模式识别与机器学习": "pattern-recognition-ml",
+    "Resources-for-junior-in-AIA/电机拖动基础": "electric-machines",
+    "Resources-for-junior-in-AIA/自动控制原理（二）": "automatic-control-2",
+    "Resources-for-junior-in-AIA/计算机网络": "computer-networks",
+    "Resources-for-sophomore-in-AIA/习概复习资料": "xi-thought",
+    "Resources-for-sophomore-in-AIA/互联网技术": "internet-technology",
+    "Resources-for-sophomore-in-AIA/人工智能导论": "intro-to-ai",
+    "Resources-for-sophomore-in-AIA/信号分析": "signals-and-systems",
+    "Resources-for-sophomore-in-AIA/复变函数与积分变换": "complex-functions",
+    "Resources-for-sophomore-in-AIA/大二学习攻略": "sophomore-study-guide",
+    "Resources-for-sophomore-in-AIA/大学物理": "college-physics-2",
+    "Resources-for-sophomore-in-AIA/数值计算方法": "numerical-methods",
+    "Resources-for-sophomore-in-AIA/数字电路": "digital-circuit",
+    "Resources-for-sophomore-in-AIA/数据库": "database-tech",
+    "Resources-for-sophomore-in-AIA/数据结构": "data-structure",
+    "Resources-for-sophomore-in-AIA/模拟电路": "analog-electronics",
+    "Resources-for-sophomore-in-AIA/模电实验": "analog-electronics-lab",
+    "Resources-for-sophomore-in-AIA/电子电路实验(上)": "electronic-circuit-lab-1",
+    "Resources-for-sophomore-in-AIA/离散数学": "discrete-math",
+    "Resources-for-sophomore-in-AIA/自动控制原理（一）（自动化方向）": "automatic-control-1",
+    "Resources-for-sophomore-in-AIA/运筹学": "operations-research",
+    "Resources-for-sophomore-in-AIA/马原": "marxism-principles"
+  },
+  "byNotePath": {
+    "Note-Sharing/人工智能2401班-伍逸飞/模式识别笔记-伍逸飞（人工智能）.pdf": "pattern-recognition-ml",
+    "Note-Sharing/人工智能2401班-伍逸飞/计网笔记-伍逸飞.pdf": "computer-networks",
+    "Note-Sharing/人工智能2401班-李明皓/人工智能导论": "intro-to-ai",
+    "Note-Sharing/人工智能2401班-李明皓/信号分析": "signals-and-systems",
+    "Note-Sharing/人工智能2401班-李明皓/数据库技术": "database-tech",
+    "Note-Sharing/人工智能2401班-李明皓/数据结构与算法分析": "data-structure",
+    "Note-Sharing/人工智能2401班-李明皓/自动控制原理": "automatic-control-1",
+    "Note-Sharing/人工智能2401班-李明皓/计算机组成原理": "computer-organization",
+    "Note-Sharing/自动化2401班-杨洵姝/大学物理笔记": "college-physics-2",
+    "Note-Sharing/自动化2401班-杨洵姝/微积分下笔记": "calculus-2",
+    "Note-Sharing/自动化2401班-杨洵姝/数据结构笔记": "data-structure",
+    "Note-Sharing/自动化2401班-杨洵姝/物理实验报告": "college-physics-2",
+    "Note-Sharing/自动化2401班-杨洵姝/电路理论实验报告": "circuit-theory",
+    "Note-Sharing/自动化2401班-杨洵姝/计算方法复习笔记.pdf": "numerical-methods",
+    "Note-Sharing/自动化2403班-黎冠群/信号分析笔记": "signals-and-systems",
+    "Note-Sharing/自动化2403班-黎冠群/大物下": "college-physics-2",
+    "Note-Sharing/自动化2403班-黎冠群/微积分笔记/微积分上": "calculus-1",
+    "Note-Sharing/自动化2403班-黎冠群/微积分笔记/微积分下": "calculus-2",
+    "Note-Sharing/自动化2405班-付琸然/大学物理上": "college-physics-1",
+    "Note-Sharing/自动化2405班-付琸然/微积分下": "calculus-2",
+    "Note-Sharing/自动化2405班-付琸然/概率论": "probability-statistics"
+  }
+}

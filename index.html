@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1B0E35" />
     <meta
       name="description"
-      content="华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）学习资源库：32 个课程与专题目录、3,721 份课件真题与学长笔记，支持目录树浏览、内置 PDF/Markdown 在线阅读、校园留言便签墙与资料投稿审核。"
+      content="华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）学习资源库：32 个课程与专题目录、4,178 份课件真题与学长笔记（4.18 GB），支持目录树浏览、内置 PDF/PPT/Markdown 在线阅读、框选问 AI、校园留言便签墙与资料投稿审核。"
     />
     <title>AIAADC 学习资源库 · 华中科技大学人工智能与自动化学院</title>
 
@@ -176,7 +176,7 @@
                 </svg>
               </span>
               <span class="nav-label">全库文件</span>
-              <span class="sb-badge" id="badgeFiles">1,389</span>
+              <span class="sb-badge" id="badgeFiles">1,742</span>
             </button>
 
             <button
@@ -409,6 +409,20 @@
 
             <button id="installApp" class="btn-soft btn-sm" type="button" hidden>安装应用</button>
 
+            <button
+              id="accountBtn"
+              class="btn-soft btn-sm account-btn"
+              type="button"
+              title="学生学号登录 / 管理员登录"
+              aria-label="登录或查看账号"
+            >
+              <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8.5" r="3.8" />
+                <path d="M5 19.5a7 7 0 0 1 14 0" />
+              </svg>
+              <span id="accountBtnLabel">登录</span>
+            </button>
+
             <a
               class="btn-primary btn-sm topbar-gh"
               href="https://github.com/AIAADC"
@@ -445,7 +459,7 @@
                 </h1>
 
                 <p class="hero-desc">
-                  覆盖 32 个课程与专题目录、3,721 份学习资料。左侧按年级目录逐层展开，点开文件即可直接在线阅读或下载。
+                  覆盖 32 个课程与专题目录、4,178 份学习资料。左侧按年级目录逐层展开，点开文件即可直接在线阅读或下载。
                 </p>
 
                 <div class="hero-metrics" aria-label="资料库实时统计">
@@ -454,15 +468,15 @@
                     <span>课程目录</span>
                   </div>
                   <div class="hero-metric">
-                    <strong id="statFiles" class="tabular-nums">3,721</strong>
+                    <strong id="statFiles" class="tabular-nums">4,178</strong>
                     <span>资料文件</span>
                   </div>
                   <div class="hero-metric">
-                    <strong id="statSize" class="tabular-nums">3.24 GB</strong>
+                    <strong id="statSize" class="tabular-nums">4.18 GB</strong>
                     <span>总容量</span>
                   </div>
                   <div class="hero-metric">
-                    <strong id="statDocs" class="tabular-nums">1,389</strong>
+                    <strong id="statDocs" class="tabular-nums">1,742</strong>
                     <span>可检索文档</span>
                   </div>
                 </div>
@@ -534,7 +548,7 @@
                     <div class="spotlight-copy">
                       <span class="spotlight-kicker">高清重排真题 · 支持站内直读</span>
                       <strong class="spotlight-title">2024–2025《线性代数》考试试卷与详解 PDF</strong>
-                      <span class="spotlight-meta">9 页矢量重排 · 19 题全解 · SymPy 验算</span>
+                      <span class="spotlight-meta">打印 4 页 + 解析 15 页 · 19 题全解 · SymPy 验算</span>
                     </div>
                     <span class="spotlight-arrow" aria-hidden="true">
                       <svg class="icon-sm" viewBox="0 0 24 24">
@@ -625,7 +639,11 @@
                     <button class="subject-chip" type="button" data-open-repo="Introduction-to-Artificial-Intelligence">人工智能导论</button>
                     <button class="subject-chip" type="button" data-open-repo="Numerical-Methods">数值计算方法</button>
                     <button class="subject-chip" type="button" data-open-repo="Foundation-of-data-science">数据科学基础</button>
-                    <button class="subject-chip" type="button" data-open-repo="Resources-for-sophomore-in-AIA" data-open-dir="马原">马原与习概</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-sophomore-in-AIA" data-open-dir="运筹学">运筹学</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-sophomore-in-AIA" data-open-dir="数据库">数据库</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-sophomore-in-AIA" data-open-dir="互联网技术">互联网技术</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-sophomore-in-AIA" data-open-dir="马原">马原</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-sophomore-in-AIA" data-open-dir="习概复习资料">习概</button>
                   </div>
                 </article>
 
@@ -649,6 +667,7 @@
                     <button class="subject-chip" type="button" data-open-repo="Pattern-Recognition-and-Machine-Learning">模式识别与机器学习</button>
                     <button class="subject-chip" type="button" data-open-repo="Fundamentals-of-Electric-Machines-and-Drives">电机拖动基础</button>
                     <button class="subject-chip" type="button" data-open-repo="Sensor-Principles-and-Applications">传感技术</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-junior-in-AIA" data-open-dir="最优化理论与方法">最优化理论与方法</button>
                   </div>
                 </article>
 
@@ -916,6 +935,7 @@
             <div id="annoRibbon" class="anno-ribbon glass-surface" hidden aria-label="PDF 批注工具栏">
               <div class="anno-ribbon-group">
                 <button type="button" class="anno-tool-btn is-active" data-anno-tool="cursor" title="选择与滚动（默认）">滚动</button>
+                <button type="button" class="anno-tool-btn anno-tool-btn--snip" data-anno-tool="snip" title="在 PDF 上拖动框选任意题目，自动裁剪发送到右侧 AI 助教">框选问 AI</button>
                 <button type="button" class="anno-tool-btn" data-anno-tool="hl" title="荧光笔高亮">荧光笔</button>
                 <button type="button" class="anno-tool-btn" data-anno-tool="pen" title="自由画笔圈画">画笔</button>
                 <button type="button" class="anno-tool-btn" data-anno-tool="pin" title="点击页面贴疑问/重点便签">贴便签</button>
@@ -1010,7 +1030,7 @@
             </div>
 
             <div class="exam-pair-grid reveal-stagger" id="examCompletedGrid"></div>
-            <div class="empty-state" id="examEmptyState" hidden>未找到匹配的试卷，换个关键词或切换年级试试。</div>
+            <div class="empty-card" id="examEmptyState" hidden><p>未找到匹配的试卷，换个关键词或切换年级试试。</p></div>
           </section>
 
           <!-- VIEW 5: Global All-Files Lookup -->
@@ -1025,7 +1045,7 @@
                 <p class="view-kicker">ALL FILES INDEX</p>
                 <h2>全库文件</h2>
                 <p class="view-sub">
-                  跨 32 个课程与专题目录直接搜 1,389 份 PDF、PPTX、DOCX、TeX、Markdown 课件与真题，点开文件名即可直接在线阅读。
+                  跨 32 个课程与专题目录直接搜 1,742 份 PDF、PPTX、DOCX、TeX、Markdown 课件与真题，点开文件名即可直接在线阅读。
                 </p>
               </div>
               <label class="toggle-chip">
@@ -1328,9 +1348,9 @@
               </div>
             </div>
 
-            <!-- Panel 2: Admin Login & Review Workbench -->
+            <!-- Panel 2: Admin Login & Full Management Center -->
             <div id="uploadAdminPanel" class="upload-tab-panel" hidden>
-              <!-- Auth Gate -->
+              <!-- Auth Gate (Real First-Time Setup OR Password Login — zero hardcoded secrets!) -->
               <div id="adminLoginBox" class="admin-login-card glass-surface" data-spotlight="gold">
                 <img
                   class="admin-login-seal"
@@ -1339,71 +1359,228 @@
                   width="54"
                   height="54"
                 />
-                <h3>管理员审核台登录</h3>
-                <p class="muted-small admin-login-desc">
-                  支持对接后端审核接口（<code>SITE_CONFIG.admin.apiBase</code>）或使用 GitHub 维护者 Token 登录；在后端上线前，也可一键进入本地演示模式体验完整审核流程。
+                <h3 id="adminGateTitle">管理员端登录</h3>
+                <p id="adminGateDesc" class="muted-small admin-login-desc">
+                  使用你自己设定的管理员账号与密码登录。密码仅以加盐 PBKDF2-SHA256 哈希保存，仓库内不包含任何明文密码。
                 </p>
 
-                <div class="admin-login-fields">
+                <form id="adminGateForm" class="admin-login-fields" autocomplete="off">
                   <label class="field">
-                    <span>维护者账号 / 昵称</span>
-                    <input id="adminAccountInput" type="text" placeholder="例如：WenNinghan" autocomplete="username" />
+                    <span id="adminAccountLabel">管理员账号</span>
+                    <input id="adminAccountInput" type="text" placeholder="自定义账号（如 admin 或你的昵称）" autocomplete="username" required />
                   </label>
                   <label class="field">
-                    <span>GitHub Token 或审核口令</span>
+                    <span id="adminTokenLabel">管理员密码</span>
                     <input
                       id="adminTokenInput"
                       type="password"
-                      placeholder="ghp_... 或管理员口令（演示模式可留空）"
+                      placeholder="至少 6 位，建议字母+数字"
                       autocomplete="current-password"
+                      required
                     />
                   </label>
-                </div>
-
-                <div class="admin-login-actions">
-                  <button id="adminLoginBtn" class="btn-primary" type="button">登录审核台</button>
-                  <button id="adminDemoBtn" class="btn-gold" type="button">一键进入演示模式体验</button>
-                </div>
+                  <label class="field" id="adminConfirmWrap" hidden>
+                    <span>确认密码</span>
+                    <input
+                      id="adminConfirmInput"
+                      type="password"
+                      placeholder="再次输入管理员密码"
+                      autocomplete="new-password"
+                    />
+                  </label>
+                  <div class="admin-login-actions">
+                    <button id="adminLoginBtn" class="btn-primary" type="submit">登录管理员端</button>
+                  </div>
+                </form>
+                <p id="adminModeHint" class="muted-small admin-mode-hint"></p>
               </div>
 
-              <!-- Authenticated Review Workbench -->
+              <!-- Authenticated Full Admin Management Center -->
               <div id="adminWorkbench" class="admin-workbench" hidden>
                 <div class="admin-bar glass-surface">
                   <div class="admin-bar-left">
-                    <span class="chip chip-gold">审核员在线</span>
-                    <strong id="adminIdentityLabel">演示模式 · 学院维护者</strong>
+                    <span class="chip chip-gold">管理员已登录</span>
+                    <strong id="adminIdentityLabel">管理员</strong>
+                    <span id="adminBackendBadge" class="chip chip-neutral">本机哈希模式</span>
                   </div>
                   <button id="adminLogoutBtn" class="btn-soft btn-sm" type="button">退出登录</button>
                 </div>
 
-                <div class="admin-kpi-grid reveal-stagger">
-                  <div class="admin-kpi-card glass-surface">
-                    <span class="muted-small">待审核投稿</span>
-                    <strong id="adminKpiPending" class="tabular-nums">0</strong>
+                <div id="adminSectionTabs" class="segmented-tabs admin-section-tabs" role="tablist" aria-label="管理员端功能模块">
+                  <button class="segmented-tab is-active" type="button" data-admin-section="review">投稿审核</button>
+                  <button class="segmented-tab" type="button" data-admin-section="students">学生名册</button>
+                  <button class="segmented-tab" type="button" data-admin-section="ai">AI 配置与指引</button>
+                  <button class="segmented-tab" type="button" data-admin-section="security">账号与安全</button>
+                </div>
+
+                <!-- Module 1: Submission Review -->
+                <div id="adminSecReview" class="admin-section-panel">
+                  <div class="admin-kpi-grid reveal-stagger">
+                    <div class="admin-kpi-card glass-surface">
+                      <span class="muted-small">待审核投稿</span>
+                      <strong id="adminKpiPending" class="tabular-nums">0</strong>
+                    </div>
+                    <div class="admin-kpi-card glass-surface">
+                      <span class="muted-small">已通过收录</span>
+                      <strong id="adminKpiApproved" class="tabular-nums">0</strong>
+                    </div>
+                    <div class="admin-kpi-card glass-surface">
+                      <span class="muted-small">已退回修改</span>
+                      <strong id="adminKpiRejected" class="tabular-nums">0</strong>
+                    </div>
+                    <div class="admin-kpi-card glass-surface">
+                      <span class="muted-small">平均质量评分</span>
+                      <strong id="adminKpiAvgScore" class="tabular-nums">—</strong>
+                    </div>
                   </div>
-                  <div class="admin-kpi-card glass-surface">
-                    <span class="muted-small">已通过收录</span>
-                    <strong id="adminKpiApproved" class="tabular-nums">0</strong>
+
+                  <div class="admin-queue-toolbar">
+                    <div id="adminStatusTabs" class="segmented-tabs" role="tablist" aria-label="审核状态筛选">
+                      <button class="segmented-tab is-active" type="button" data-admin-status="pending">待审核</button>
+                      <button class="segmented-tab" type="button" data-admin-status="approved">已通过</button>
+                      <button class="segmented-tab" type="button" data-admin-status="rejected">已退回</button>
+                    </div>
                   </div>
-                  <div class="admin-kpi-card glass-surface">
-                    <span class="muted-small">已退回修改</span>
-                    <strong id="adminKpiRejected" class="tabular-nums">0</strong>
+
+                  <div id="adminQueueList" class="admin-queue-list"></div>
+                </div>
+
+                <!-- Module 2: Student Roster (学号 + 姓名) -->
+                <div id="adminSecStudents" class="admin-section-panel" hidden>
+                  <div class="panel glass-surface admin-sub-card">
+                    <div class="admin-sub-head">
+                      <div>
+                        <h4>学生登录策略与名册导入</h4>
+                        <p class="muted-small">支持「开放华科学号格式」先体验，或切换「严格名册模式」仅允许已导入的学号+姓名登录。</p>
+                      </div>
+                      <select id="adminLoginModeSelect" class="admin-inline-select" aria-label="学生登录验证模式">
+                        <option value="format">开放华科学号格式（U/M/D/I + 9位数字）</option>
+                        <option value="roster">严格名册模式（须匹配下方导入名册）</option>
+                      </select>
+                    </div>
+
+                    <div class="admin-roster-add form-row-3">
+                      <label class="field">
+                        <span>学号</span>
+                        <input id="rosterAddId" type="text" placeholder="U202412345" />
+                      </label>
+                      <label class="field">
+                        <span>姓名</span>
+                        <input id="rosterAddName" type="text" placeholder="张三" />
+                      </label>
+                      <label class="field">
+                        <span>班级 / 每日 AI 额度</span>
+                        <div class="admin-inline-pair">
+                          <input id="rosterAddClass" type="text" placeholder="自动化2401" />
+                          <input id="rosterAddQuota" type="number" min="0" max="500" value="20" style="width:76px" />
+                        </div>
+                      </label>
+                    </div>
+                    <div class="admin-inline-actions">
+                      <button id="rosterAddBtn" class="btn-primary btn-sm" type="button">添加 / 更新学生</button>
+                      <button id="rosterExportBtn" class="btn-soft btn-sm" type="button">导出名册 CSV</button>
+                      <span class="muted-small" id="rosterCountLabel">共 0 人</span>
+                    </div>
+
+                    <details class="admin-bulk-details">
+                      <summary>批量导入学生名册（粘贴 CSV 或上传 .csv / .txt）</summary>
+                      <textarea id="rosterBulkInput" rows="4" placeholder="每行一名同学：学号,姓名,班级,每日AI额度&#10;U202410001,李华,人工智能2401,25&#10;U202410002,王明,自动化2403,20"></textarea>
+                      <div class="admin-inline-actions">
+                        <button id="rosterBulkImportBtn" class="btn-primary btn-xs" type="button">批量解析导入</button>
+                        <label class="btn-soft btn-xs" style="cursor:pointer">
+                          选择 CSV 文件
+                          <input id="rosterCsvFileInput" type="file" accept=".csv,.txt" hidden />
+                        </label>
+                      </div>
+                    </details>
                   </div>
-                  <div class="admin-kpi-card glass-surface">
-                    <span class="muted-small">平均质量评分</span>
-                    <strong id="adminKpiAvgScore" class="tabular-nums">—</strong>
+
+                  <div class="panel glass-surface admin-sub-card">
+                    <div class="admin-sub-head">
+                      <h4>已导入学生列表</h4>
+                      <input id="rosterSearchInput" type="search" class="admin-search-input" placeholder="搜学号、姓名或班级…" />
+                    </div>
+                    <div id="adminRosterList" class="admin-roster-list"></div>
                   </div>
                 </div>
 
-                <div class="admin-queue-toolbar">
-                  <div id="adminStatusTabs" class="segmented-tabs" role="tablist" aria-label="审核状态筛选">
-                    <button class="segmented-tab is-active" type="button" data-admin-status="pending">待审核</button>
-                    <button class="segmented-tab" type="button" data-admin-status="approved">已通过</button>
-                    <button class="segmented-tab" type="button" data-admin-status="rejected">已退回</button>
+                <!-- Module 3: AI Config & Tutoring Prompt -->
+                <div id="adminSecAi" class="admin-section-panel" hidden>
+                  <div class="panel glass-surface admin-sub-card">
+                    <div class="admin-security-banner">
+                      <strong>安全说明：</strong>当前若未部署后端，配置仅保存在你自己的管理员浏览器内，<strong>绝不会写入公开 GitHub 仓库</strong>。向全院同学统一开放共享 API Key 时，请部署配套 <strong>Cloudflare Worker + D1 代理后端模板</strong>，将地址填入 <code>config.js</code> 的 <code>auth.apiBase</code>，学生全程无法看到 Key。
+                    </div>
+
+                    <div class="admin-ai-toggles">
+                      <label class="toggle-chip">
+                        <input type="checkbox" id="adminAiEnabledToggle" checked />
+                        <span>开启全站 AI 助教与框选讲解</span>
+                      </label>
+                      <label class="toggle-chip">
+                        <input type="checkbox" id="adminAiRequireLoginToggle" />
+                        <span>仅限学号登录后使用 AI</span>
+                      </label>
+                    </div>
+
+                    <div class="form-row-2">
+                      <label class="field">
+                        <span>AI 接口地址（OpenAI 兼容 Chat Completions）</span>
+                        <input id="adminAiEndpointInput" type="url" placeholder="例如：https://api.openai.com/v1/chat/completions 或代理地址" />
+                      </label>
+                      <label class="field">
+                        <span>模型名称（支持视觉读图的模型效果最佳）</span>
+                        <input id="adminAiModelInput" type="text" placeholder="例如：gemini-2.5-flash / gpt-4o-mini / qwen-vl-max" />
+                      </label>
+                    </div>
+
+                    <div class="form-row-2">
+                      <label class="field">
+                        <span>管理员 API Key（留空表示仅提供截图+提问词复制）</span>
+                        <input id="adminAiKeyInput" type="password" placeholder="sk-...（不会回显或写入仓库）" autocomplete="new-password" />
+                      </label>
+                      <label class="field">
+                        <span>默认每人每日 AI 提问额度</span>
+                        <input id="adminAiQuotaInput" type="number" min="0" max="500" value="20" />
+                      </label>
+                    </div>
+
+                    <label class="field">
+                      <span>AI 助教系统指引词（决定 AI 怎么给 A 院同学讲试卷）</span>
+                      <textarea id="adminAiSystemPromptInput" rows="5"></textarea>
+                    </label>
+
+                    <div class="admin-inline-actions">
+                      <button id="adminAiSaveBtn" class="btn-primary btn-sm" type="button">保存 AI 配置</button>
+                      <button id="adminAiTestBtn" class="btn-soft btn-sm" type="button">测试连通性</button>
+                      <span id="adminAiStatusText" class="muted-small"></span>
+                    </div>
                   </div>
                 </div>
 
-                <div id="adminQueueList" class="admin-queue-list"></div>
+                <!-- Module 4: Admin Account & Security -->
+                <div id="adminSecSecurity" class="admin-section-panel" hidden>
+                  <div class="panel glass-surface admin-sub-card">
+                    <h4>修改管理员账号与密码</h4>
+                    <div class="form-row-3">
+                      <label class="field">
+                        <span>当前密码</span>
+                        <input id="secOldPwd" type="password" autocomplete="current-password" placeholder="输入原密码验证" />
+                      </label>
+                      <label class="field">
+                        <span>新管理员账号</span>
+                        <input id="secNewUser" type="text" placeholder="留空保持不变" />
+                      </label>
+                      <label class="field">
+                        <span>新管理员密码</span>
+                        <input id="secNewPwd" type="password" autocomplete="new-password" placeholder="留空表示不改密码" />
+                      </label>
+                    </div>
+                    <div class="admin-inline-actions">
+                      <button id="secSaveCredBtn" class="btn-primary btn-sm" type="button">更新管理员账号密码</button>
+                      <button id="secExportHashBtn" class="btn-soft btn-sm" type="button">导出哈希 JSON（部署后端用）</button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -1642,6 +1819,7 @@
         </div>
       </div>
       <div class="m-sheet-grid">
+        <button id="mSheetSnipBtn" class="m-sheet-action m-sheet-action--ai" type="button">框选问 AI</button>
         <button id="mSheetRailBtn" class="m-sheet-action" type="button">同目录文件</button>
         <button id="mSheetZenBtn" class="m-sheet-action" type="button">隐藏/显示工具栏</button>
         <button id="mSheetExportPdfBtn" class="m-sheet-action" type="button">导出批注 PDF</button>
@@ -1650,6 +1828,77 @@
         <a id="mSheetGithubBtn" class="m-sheet-action" href="#" target="_blank" rel="noreferrer">GitHub 打开</a>
       </div>
       <p class="m-sheet-tip">小技巧：在浏览模式下轻点 PDF 空白处，可一键隐藏/恢复上下工具栏进入全屏沉浸阅读。</p>
+    </div>
+
+    <!-- Unified Login / Student & Admin Account Modal -->
+    <div id="authModalBackdrop" class="modal-backdrop" hidden></div>
+    <div id="authModal" class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+      <div class="modal-card glass-surface-strong auth-modal-card">
+        <div class="modal-head">
+          <h3 id="authModalTitle">AIAADC 账号登录</h3>
+          <button id="authCloseBtn" class="icon-btn" type="button" aria-label="关闭登录窗口">
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="authLoggedOutBody" class="modal-body">
+          <div class="segmented-tabs auth-tabs" role="tablist">
+            <button type="button" class="segmented-tab is-active" data-auth-tab="student">同学登录（学号）</button>
+            <button type="button" class="segmented-tab" data-auth-tab="admin">管理员登录</button>
+          </div>
+
+          <form id="authStudentForm" class="auth-form">
+            <label class="field">
+              <span>学号</span>
+              <input id="authStuId" type="text" placeholder="如：U202412345" autocomplete="username" required />
+            </label>
+            <label class="field">
+              <span>姓名</span>
+              <input id="authStuName" type="text" placeholder="输入真实姓名" required />
+            </label>
+            <p id="authStuHint" class="muted-small"></p>
+            <button type="submit" class="btn-primary">以同学身份登录</button>
+          </form>
+
+          <form id="authAdminForm" class="auth-form" hidden>
+            <label class="field">
+              <span>管理员账号</span>
+              <input id="authAdmUser" type="text" placeholder="自定义账号" autocomplete="username" required />
+            </label>
+            <label class="field">
+              <span id="authAdmPwdLabel">管理员密码</span>
+              <input id="authAdmPwd" type="password" placeholder="至少 6 位" autocomplete="current-password" required />
+            </label>
+            <label class="field" id="authAdmConfirmWrap" hidden>
+              <span>确认密码</span>
+              <input id="authAdmConfirm" type="password" placeholder="再次输入密码" autocomplete="new-password" />
+            </label>
+            <p id="authAdmHint" class="muted-small"></p>
+            <button type="submit" class="btn-primary" id="authAdmSubmitBtn">登录管理员端</button>
+          </form>
+        </div>
+
+        <div id="authProfileBody" class="modal-body" hidden>
+          <div class="auth-profile-box">
+            <span id="authProfileBadge" class="chip chip-gold">已登录</span>
+            <strong id="authProfileTitle">—</strong>
+            <p id="authProfileMeta" class="muted-small">—</p>
+            <div id="authQuotaWrap" class="auth-quota-wrap">
+              <div class="auth-quota-row">
+                <span>今日 AI 助教提问额度</span>
+                <strong id="authQuotaText" class="tabular-nums">0 / 20</strong>
+              </div>
+              <div class="auth-quota-bar"><span id="authQuotaFill"></span></div>
+            </div>
+          </div>
+          <div class="auth-profile-actions">
+            <button type="button" class="btn-primary" id="authGoAdminBtn" hidden>进入管理员控制台</button>
+            <button type="button" class="btn-soft" id="authLogoutBtn">退出登录</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Live Status Toast -->

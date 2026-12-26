@@ -90,7 +90,7 @@ export function initFX({ onToggle } = {}) {
     frag.appendChild(innerRing);
     created.push(innerRing);
 
-    const dropCount = 7;
+    const dropCount = window.innerWidth < 768 ? 4 : 7;
     const baseAngle = Math.random() * Math.PI * 2;
     for (let i = 0; i < dropCount; i++) {
       const drop = document.createElement("span");
@@ -159,39 +159,66 @@ export function initFX({ onToggle } = {}) {
     { passive: true }
   );
 
-  document.addEventListener("pointerleave", () => {
+  document.documentElement.addEventListener("mouseleave", () => {
     pointerActive = false;
   });
 
   /* ---------- 3. Interactive Constellation & Mote Canvas ---------- */
   const ctx = canvas?.getContext?.("2d") || null;
 
+  const TAU = Math.PI * 2;
+  const LINK_BUCKET_ALPHAS = [0.16, 0.32, 0.48, 0.65];
+  const TETHER_BUCKET_ALPHAS = [0.18, 0.36, 0.55];
+  const linkBuckets = [[], [], [], []];
+  const goldTetherBuckets = [[], [], []];
+  const linkTetherBuckets = [[], [], []];
+
   function buildParticles() {
     const count = canvasW < 768 ? 22 : 44;
-    particles = Array.from({ length: count }, (_, idx) => ({
-      x: Math.random() * canvasW,
-      y: Math.random() * canvasH,
-      r: 1.45 + Math.random() * 2.1,
-      vx: (Math.random() - 0.5) * 0.34,
-      vy: -(0.14 + Math.random() * 0.26),
-      phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.008 + Math.random() * 0.012,
-      alpha: 0.5 + Math.random() * 0.45,
-      isGold: idx % 3 === 0,
-    }));
+    particles = Array.from({ length: count }, (_, idx) => {
+      const alpha = 0.5 + Math.random() * 0.45;
+      return {
+        x: Math.random() * canvasW,
+        y: Math.random() * canvasH,
+        r: 1.45 + Math.random() * 2.1,
+        vx: (Math.random() - 0.5) * 0.34,
+        vy: -(0.14 + Math.random() * 0.26),
+        phase: Math.random() * TAU,
+        phaseSpeed: 0.008 + Math.random() * 0.012,
+        alpha,
+        alphaBand: alpha >= 0.72 ? 1 : 0,
+        isGold: idx % 3 === 0,
+      };
+    });
   }
 
   function resizeCanvas() {
     if (!canvas || !ctx) return;
-    canvasW = window.innerWidth;
-    canvasH = window.innerHeight;
+    const prevW = canvasW;
+    const prevH = canvasH;
+    const nextW = window.innerWidth;
+    const nextH = window.innerHeight;
+    if (nextW === prevW && nextH === prevH && particles.length) return;
+
+    canvasW = nextW;
+    canvasH = nextH;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(canvasW * dpr);
     canvas.height = Math.round(canvasH * dpr);
     canvas.style.width = `${canvasW}px`;
     canvas.style.height = `${canvasH}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    buildParticles();
+
+    const widthChanged = nextW !== prevW;
+    const heightDiff = Math.abs(nextH - prevH);
+    if (!prevW || !prevH || !particles.length || widthChanged || heightDiff > 120) {
+      buildParticles();
+    } else {
+      const scaleY = nextH / prevH;
+      for (const p of particles) {
+        p.y *= scaleY;
+      }
+    }
   }
 
   function stopCanvas() {
@@ -204,6 +231,54 @@ export function initFX({ onToggle } = {}) {
     }
   }
 
+  function flushSegments(buckets, alphas, strokeStyle) {
+    ctx.strokeStyle = strokeStyle;
+    for (let b = 0; b < buckets.length; b++) {
+      const segs = buckets[b];
+      if (!segs.length) continue;
+      ctx.globalAlpha = alphas[b];
+      ctx.beginPath();
+      for (let k = 0; k < segs.length; k += 4) {
+        ctx.moveTo(segs[k], segs[k + 1]);
+        ctx.lineTo(segs[k + 2], segs[k + 3]);
+      }
+      ctx.stroke();
+      segs.length = 0;
+    }
+  }
+
+  function drawParticleGroup(isGold, band, fillStyle, haloAlpha, coreAlpha) {
+    let hasAny = false;
+    for (const p of particles) {
+      if (p.isGold === isGold && p.alphaBand === band) {
+        hasAny = true;
+        break;
+      }
+    }
+    if (!hasAny) return;
+
+    ctx.fillStyle = fillStyle;
+    ctx.globalAlpha = haloAlpha;
+    ctx.beginPath();
+    for (const p of particles) {
+      if (p.isGold !== isGold || p.alphaBand !== band) continue;
+      const haloR = p.r * (2.65 + 0.55 * p.pulse);
+      ctx.moveTo(p.x + haloR, p.y);
+      ctx.arc(p.x, p.y, haloR, 0, TAU);
+    }
+    ctx.fill();
+
+    ctx.globalAlpha = coreAlpha;
+    ctx.beginPath();
+    for (const p of particles) {
+      if (p.isGold !== isGold || p.alphaBand !== band) continue;
+      const coreR = p.r * (0.88 + 0.18 * p.pulse);
+      ctx.moveTo(p.x + coreR, p.y);
+      ctx.arc(p.x, p.y, coreR, 0, TAU);
+    }
+    ctx.fill();
+  }
+
   function tickCanvas() {
     if (!ctx || !isFXActive() || document.hidden) {
       rafId = null;
@@ -214,9 +289,11 @@ export function initFX({ onToggle } = {}) {
     const linkRadius = canvasW < 768 ? 85 : 118;
     const linkRadiusSq = linkRadius * linkRadius;
     const cursorRadiusSq = 148 * 148;
+    const tetherActive = pointerActive && canvasW >= 960;
 
     for (const p of particles) {
       p.phase += p.phaseSpeed;
+      p.pulse = 0.72 + 0.28 * Math.sin(p.phase * 1.6);
       p.x += p.vx + Math.sin(p.phase) * 0.14;
       p.y += p.vy;
 
@@ -228,8 +305,7 @@ export function initFX({ onToggle } = {}) {
       else if (p.x > canvasW + 14) p.x = -14;
     }
 
-    // Soft constellation links between adjacent motes
-    ctx.lineWidth = 0.85;
+    // Batch constellation links & cursor tethers by color/opacity bucket (no save/restore, no Math.sqrt)
     for (let i = 0; i < particles.length; i++) {
       const a = particles[i];
       for (let j = i + 1; j < particles.length; j++) {
@@ -238,53 +314,38 @@ export function initFX({ onToggle } = {}) {
         const dy = a.y - b.y;
         const d2 = dx * dx + dy * dy;
         if (d2 < linkRadiusSq) {
-          const factor = 1 - Math.sqrt(d2) / linkRadius;
-          ctx.save();
-          ctx.globalAlpha = factor * 0.65;
-          ctx.strokeStyle = palette.link;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-          ctx.restore();
+          const t = 1 - d2 / linkRadiusSq;
+          const bucket = linkBuckets[Math.min(3, (t * 4) | 0)];
+          bucket.push(a.x, a.y, b.x, b.y);
         }
       }
 
-      // Gentle cursor constellation tether on desktop
-      if (pointerActive && canvasW >= 960) {
+      if (tetherActive) {
         const cdx = a.x - pointerX;
         const cdy = a.y - pointerY;
         const cd2 = cdx * cdx + cdy * cdy;
         if (cd2 < cursorRadiusSq) {
-          const factor = 1 - Math.sqrt(cd2) / 148;
-          ctx.save();
-          ctx.globalAlpha = factor * 0.55;
-          ctx.strokeStyle = a.isGold ? palette.gold : palette.link;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(pointerX, pointerY);
-          ctx.stroke();
-          ctx.restore();
+          const t = 1 - cd2 / cursorRadiusSq;
+          const idx = Math.min(2, (t * 3) | 0);
+          const bucket = a.isGold ? goldTetherBuckets[idx] : linkTetherBuckets[idx];
+          bucket.push(a.x, a.y, pointerX, pointerY);
         }
       }
     }
 
-    // Luminous motes with soft glowing halos
-    for (const p of particles) {
-      const pulse = 0.72 + 0.28 * Math.sin(p.phase * 1.6);
-      const col = p.isGold ? palette.gold : palette.purple;
-      ctx.save();
-      ctx.globalAlpha = p.alpha * pulse * 0.34;
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * 3.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = p.alpha * pulse;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+    ctx.lineWidth = 0.85;
+    flushSegments(linkBuckets, LINK_BUCKET_ALPHAS, palette.link);
+    if (tetherActive) {
+      flushSegments(linkTetherBuckets, TETHER_BUCKET_ALPHAS, palette.link);
+      flushSegments(goldTetherBuckets, TETHER_BUCKET_ALPHAS, palette.gold);
     }
+
+    // Batch luminous motes & soft glowing halos (2 colors x 2 static alpha bands = max 8 fills)
+    drawParticleGroup(false, 0, palette.purple, 0.19, 0.56);
+    drawParticleGroup(false, 1, palette.purple, 0.28, 0.82);
+    drawParticleGroup(true, 0, palette.gold, 0.2, 0.58);
+    drawParticleGroup(true, 1, palette.gold, 0.29, 0.84);
+    ctx.globalAlpha = 1;
 
     rafId = requestAnimationFrame(tickCanvas);
   }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "aiaadc-portal-v17";
+const CACHE_NAME = "aiaadc-portal-v18";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const APP_SHELL = [
   "./styles/layout.css",
   "./styles/components.css",
   "./config.js",
+  "./auth.js",
   "./fx.js",
   "./annotations.js",
   "./reader.js",
@@ -15,7 +16,6 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./assets/brand/aiaadc-medal.png",
   "./assets/brand/aiaadc-seal-gold.png",
-  "./assets/brand/aiaadc-seal-antique.png",
   "./assets/brand/favicon.png",
 ];
 
@@ -35,15 +35,30 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes("/api/")) return;
+  const skipCache =
+    /\.(pdf|zip|rar|7z|pptx?|docx?|xlsx?|mp4|webm)$/i.test(url.pathname) ||
+    event.request.cache === "no-store";
+  if (skipCache) return;
+
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (res.status === 200 && res.type === "basic") {
+          const cc = res.headers.get("cache-control") || "";
+          if (!/no-store|private/i.test(cc)) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          }
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((hit) => hit || caches.match("./index.html")))
+      .catch(() =>
+        caches.match(event.request).then((hit) => {
+          if (hit) return hit;
+          if (event.request.mode === "navigate") return caches.match("./index.html");
+          return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
+        })
+      )
   );
 });

@@ -30,6 +30,12 @@ body {
   overflow-x: clip;
 }
 
+@media (max-width: 959px) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
 /* ---------- Boutique Editorial Typography Hierarchy ---------- */
 h1,
 h2,
@@ -126,6 +132,10 @@ kbd {
 :focus-visible {
   outline: 2px solid var(--purple);
   outline-offset: 2px;
+}
+
+.app-sidebar :focus-visible {
+  outline-color: var(--sb-gold);
 }
 
 ::selection {
@@ -819,7 +829,8 @@ html[data-theme="dark"] .code-box {
   background: rgba(11, 8, 20, 0.80);
 }
 
-.empty-card {
+.empty-card,
+.empty-state {
   margin-top: 16px;
   padding: 42px 24px;
   text-align: center;

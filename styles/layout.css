@@ -605,7 +605,6 @@ html[data-theme="dark"] .search-popover {
 /* ---------- 4. Focused Workspace Stage (z:1) & View Headers ---------- */
 .workspace-stage {
   position: relative;
-  z-index: 1;
   flex: 1;
   width: 100%;
   max-width: calc(var(--stage-max-w) + 56px);
@@ -1340,14 +1339,21 @@ body.is-reader-active .reader-layout.is-rail-collapsed.is-anno-open {
   grid-template-columns: minmax(0, 1fr) 316px;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1520px) {
   body.is-reader-active .reader-layout.is-anno-open,
   body.is-reader-active .reader-layout.is-rail-collapsed.is-anno-open {
-    grid-template-columns: minmax(0, 1fr) 292px;
+    grid-template-columns: minmax(0, 1fr) 316px;
   }
 
   body.is-reader-active .reader-layout.is-anno-open .reader-rail {
     display: none;
+  }
+}
+
+@media (max-width: 1120px) {
+  body.is-reader-active .reader-layout.is-anno-open,
+  body.is-reader-active .reader-layout.is-rail-collapsed.is-anno-open {
+    grid-template-columns: minmax(0, 1fr) 292px;
   }
 }
 
@@ -2106,7 +2112,7 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   }
 
   .app-main {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 
   /* Sleek Compact Mobile Bottom Tab Bar (56px, z:55) */
@@ -2291,7 +2297,7 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
     position: fixed;
     left: 0;
     top: calc(48px + env(safe-area-inset-top, 0px));
-    bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     width: min(292px, 84vw);
     height: auto;
     max-height: none;
@@ -2441,7 +2447,11 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   }
 
   .hero-welcome-card {
-    padding: 20px 16px;
+    padding: 18px 16px;
+  }
+
+  .hero-title br {
+    display: none;
   }
 
   .hero-kicker {
@@ -2498,12 +2508,8 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
 }
 
 @media (max-width: 520px) {
-  .topbar-gh {
-    padding: 6px 10px;
-  }
-
   .hero-title {
-    font-size: 24px;
+    font-size: 22.5px;
   }
 
   .hero-monolith {

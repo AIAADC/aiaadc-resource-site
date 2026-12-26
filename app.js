@@ -2,6 +2,7 @@ import { SITE_CONFIG } from "./config.js";
 import { initFX } from "./fx.js";
 import { createReader } from "./reader.js";
 import { createAnnotationManager } from "./annotations.js";
+import { createAuthManager } from "./auth.js";
 
 /* ---------- Bespoke Duotone SVG Icon Registry (Zero Emojis / Wireframes) ---------- */
 const ICONS = {
@@ -201,7 +202,10 @@ const state = {
   explorerDir: "",
   explorerQuery: "",
   explorerExamOnly: false,
+  explorerCat: "all", // all | ppt | exam | sol | lab | other
+  explorerMerged: false,
   explorerFileLimit: 60,
+  subjectAliases: [],
 
   // Reader Return Context & Current File
   readerReturn: { view: "overview" },
@@ -233,6 +237,9 @@ const state = {
   submissions: [],
   adminSession: null,
   adminStatusTab: "pending",
+  adminSectionTab: "review",
+  rosterQuery: "",
+  authModalTab: "student",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -325,9 +332,105 @@ function formatFileDirLabel(file, relativeToDir = "") {
   return `<span class="file-path">${icon("folder", "icon-xs")}<span>${esc(dir)}/</span></span>`;
 }
 
-/* ---------- Initialize Built-in Online Reader ---------- */
+/* ---------- File Category Classifier (PPT / Exam / Solution / Lab / Other) ---------- */
+const CAT_META = {
+  all: { label: "全部", badge: "" },
+  ppt: { label: "课件 PPT·讲义", badge: "课件" },
+  exam: { label: "真题试卷", badge: "试卷" },
+  sol: { label: "答案与解析", badge: "解析" },
+  lab: { label: "实验·作业·代码", badge: "实验/作业" },
+  other: { label: "教材与其他", badge: "其他" },
+};
+
+function classifyFileCategory(f) {
+  const ext = String(f?.ext || "").toLowerCase();
+  const text = `${f?.name || ""} ${f?.path || ""}`.toLowerCase();
+  if (/(参考答案|详细解析|答案与解析|试题解答|试卷解析|详解|题解|solution|answer|评分标准)/.test(text)) {
+    return "sol";
+  }
+  if (/(试题打印版|空白卷|真题|试卷|期中|期末|模拟卷|模拟考|考试题|考题|midterm|final|exam|test)/.test(text)) {
+    return "exam";
+  }
+  if (["ppt", "pptx", "key"].includes(ext) || /(课件|讲义|幻灯片|chapter|lecture|slide|第.+章|复习提纲|知识总结|笔记)/.test(text)) {
+    return "ppt";
+  }
+  if (["c", "cpp", "py", "m", "v", "sv", "java", "js", "ts", "sql", "project"].includes(ext) || /(实验|作业|lab|homework|hw\d|上机|源码|代码|报告)/.test(text)) {
+    return "lab";
+  }
+  return "other";
+}
+
+const COURSE_ALIASES = {
+  "线代": ["线性代数", "linear-algebra"],
+  "线性代数": ["线代", "linear-algebra"],
+  "高数": ["微积分", "高等数学", "calculus"],
+  "微积分": ["高等数学", "高数", "wjf"],
+  "ustc": ["中科大", "中国科学技术大学"],
+  "中科大": ["ustc", "中国科学技术大学"],
+  "计网": ["计算机网络", "computer-networks"],
+  "计算机网络": ["计网"],
+  "自控": ["自动控制原理", "automatic-control"],
+  "自控一": ["自控原理（一）", "自动控制原理", "principles-of-automatic-control"],
+  "自控二": ["自控原理（二）", "现代控制", "principles-of-automatic-control-"],
+  "模电": ["模拟电子技术", "模拟电路", "analog-electronics"],
+  "数电": ["数字电路", "digital-circuit"],
+  "电路": ["电路理论", "circuit-theory"],
+  "大物上": ["大学物理（上）", "physics-1"],
+  "大物下": ["大学物理（下）", "physics-2"],
+  "思修": ["思想道德与法治"],
+  "马原": ["马克思主义基本原理"],
+  "习概": ["习近平新时代中国特色社会主义思想"],
+  "概率论": ["概率论与数理统计", "数统"],
+  "数统": ["概率论与数理统计", "概率论"],
+  "计方": ["数值计算方法", "计算方法", "numerical-methods"],
+  "模识": ["模式识别与机器学习", "ml"],
+  "ml": ["模式识别与机器学习", "机器学习"],
+  "计组": ["计算机组成原理"],
+  "复变": ["复变函数与积分变换"],
+  "离散": ["离散数学"],
+  "微机": ["微机原理"],
+  "运筹": ["运筹学"],
+  "最优化": ["最优化理论与方法"],
+};
+
+function matchesMultiWord(haystack, query) {
+  const tokens = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const hay = String(haystack || "").toLowerCase();
+  return tokens.every((tok) => {
+    const cands = [tok, ...(COURSE_ALIASES[tok] || [])];
+    return cands.some((c) => {
+      if (c.length <= 2 && /^[a-z]+$/i.test(c)) {
+        return new RegExp(`(^|[^a-z])${c}([^a-z]|$)`, "i").test(hay);
+      }
+      return hay.includes(c.toLowerCase());
+    });
+  });
+}
+
+function findSubjectOverlap(repoName, dir = "") {
+  if (!Array.isArray(state.subjectAliases) || !state.subjectAliases.length) return null;
+  const normDir = String(dir || "").replace(/\/+$/, "");
+  const matches = state.subjectAliases.filter((group) =>
+    (group.sources || []).some((src) => {
+      if (src.repo !== repoName) return false;
+      const pfx = String(src.pathPrefix || "").replace(/\/+$/, "");
+      if (!pfx) return !normDir || repoName !== "Resources-for-freshman-in-AIA" && repoName !== "Resources-for-sophomore-in-AIA" && repoName !== "Resources-for-junior-in-AIA" && repoName !== "Note-Sharing";
+      return normDir === pfx || normDir.startsWith(`${pfx}/`);
+    })
+  );
+  if (!matches.length) return null;
+  // Prefer the most specific matching subject (longest pathPrefix)
+  return matches.sort((a, b) => {
+    const maxLen = (g) => Math.max(0, ...(g.sources || []).filter((s) => s.repo === repoName).map((s) => (s.pathPrefix || "").length));
+    return maxLen(b) - maxLen(a);
+  })[0];
+}
+
+/* ---------- Initialize Built-in Online Reader & Unified Auth ---------- */
 let reader = null;
 let annotations = null;
+let auth = null;
 let bypassLeaveGuard = false;
 
 function getReaderLaunchSamples() {
@@ -745,6 +848,14 @@ function navigateTo(
   });
 
   if (view === "explorer") {
+    const switchingContext =
+      (repo !== undefined && repo !== state.explorerRepo) ||
+      (dir !== undefined && dir !== state.explorerDir) ||
+      (grade !== undefined && grade !== state.explorerGrade);
+    if (switchingContext) {
+      state.explorerMerged = false;
+      state.explorerCat = "all";
+    }
     if (grade !== undefined) state.explorerGrade = grade || "";
     if (repo !== undefined) state.explorerRepo = repo || "";
     if (dir !== undefined) state.explorerDir = dir || "";
@@ -906,13 +1017,18 @@ function openExamInReader(examId, mode = "sol") {
 function renderFileTableAndCards({ tbody, cardList, files, relativeToDir = "", showRepoCol = true }) {
   if (tbody) {
     tbody.innerHTML = files
-      .map(
-        (f, idx) => `
+      .map((f, idx) => {
+        const cat = classifyFileCategory(f);
+        const catLabel = CAT_META[cat]?.badge || "";
+        return `
       <tr>
         <td>
           <div class="file-cell">
             <button type="button" class="file-name-btn" data-read-idx="${idx}">${esc(f.name)}</button>
-            ${formatFileDirLabel(f, relativeToDir)}
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              ${catLabel ? `<span class="file-cat-badge file-cat-badge--${cat}">${catLabel}</span>` : ""}
+              ${formatFileDirLabel(f, relativeToDir)}
+            </div>
           </div>
         </td>
         ${
@@ -943,19 +1059,22 @@ function renderFileTableAndCards({ tbody, cardList, files, relativeToDir = "", s
             }
           </div>
         </td>
-      </tr>`
-      )
+      </tr>`;
+      })
       .join("");
   }
 
   if (cardList) {
     cardList.innerHTML = files
-      .map(
-        (f, idx) => `
+      .map((f, idx) => {
+        const cat = classifyFileCategory(f);
+        const catLabel = CAT_META[cat]?.badge || "";
+        return `
       <article class="file-card">
         <div class="file-card-top">
           <div class="file-card-repo">
             <span class="${gradeChipClass(f.grade)}">${esc(f.grade)}</span>
+            ${catLabel ? `<span class="file-cat-badge file-cat-badge--${cat}">${catLabel}</span>` : ""}
             <span class="file-card-repo-name">${esc(f.repoTitle)}</span>
           </div>
           <div class="file-card-meta">
@@ -979,8 +1098,8 @@ function renderFileTableAndCards({ tbody, cardList, files, relativeToDir = "", s
                 </a>`
           }
         </div>
-      </article>`
-      )
+      </article>`;
+      })
       .join("");
   }
 }
@@ -1230,27 +1349,123 @@ function renderExplorer() {
       .join("");
   }
 
-  // Files inside this Repo / Folder
-  const rawFiles = getRepoFiles(repoObj.name, dir);
-  const filteredFiles = rawFiles.filter((f) => {
+  // Files inside this Repo / Folder (supports merged complementary subject view + PPT/Exam/Solution split!)
+  const overlapGroup = findSubjectOverlap(repoObj.name, dir);
+  const oldBanner = $("#explorerOverlapBanner");
+  if (oldBanner) oldBanner.remove();
+  const oldCatBar = $("#explorerCatBar");
+  if (oldCatBar) oldCatBar.remove();
+  const oldLoadMore = $("#explorerLoadMoreWrap");
+  if (oldLoadMore) oldLoadMore.remove();
+
+  let baseFiles = getRepoFiles(repoObj.name, dir);
+  const validSources = overlapGroup ? (overlapGroup.sources || []).filter((s) => !s.isStub) : [];
+  if (overlapGroup && validSources.length > 1) {
+    const normCur = String(dir || "").replace(/\/+$/, "");
+    const others = validSources.filter((s) => {
+      const pfx = String(s.pathPrefix || "").replace(/\/+$/, "");
+      return !(s.repo === repoObj.name && pfx === normCur);
+    });
+    const totalMergedMap = new Map();
+    for (const s of validSources) {
+      const pfx = String(s.pathPrefix || "").replace(/\/+$/, "");
+      for (const f of getRepoFiles(s.repo, pfx)) {
+        const dedupKey = `${String(f.name || "").toLowerCase()}::${f.size || 0}`;
+        if (!totalMergedMap.has(dedupKey)) totalMergedMap.set(dedupKey, f);
+      }
+    }
+    const mergedList = Array.from(totalMergedMap.values());
+    if (state.explorerMerged) {
+      baseFiles = mergedList;
+    }
+
+    const dupCnt = overlapGroup.dedupSummary?.exactDupCount || 0;
+    const banner = document.createElement("div");
+    banner.id = "explorerOverlapBanner";
+    banner.className = "explorer-overlap-banner";
+    banner.innerHTML = `
+      <div class="explorer-overlap-copy">
+        <strong>「${esc(overlapGroup.name || overlapGroup.subject)}」关联互补目录 · 去重后共 ${mergedList.length} 份${dupCnt > 0 ? `（已自动去重 ${dupCnt} 份同名重复）` : "（内容零重复、100% 互补）"}</strong>
+        <span>${esc(overlapGroup.tip || validSources.map((s) => `${s.label} ${s.indexedCount} 份`).join(" · "))}</span>
+      </div>
+      <div class="explorer-overlap-actions">
+        <button type="button" class="btn-primary btn-xs" id="explorerMergeToggleBtn">
+          ${state.explorerMerged ? "切回只看本目录" : `合并去重查看全部 ${mergedList.length} 份`}
+        </button>
+        ${others
+          .slice(0, 3)
+          .map((s) => {
+            const pfx = String(s.pathPrefix || "").replace(/\/+$/, "");
+            return `<button type="button" class="btn-soft btn-xs" data-open-repo="${esc(s.repo)}" data-open-dir="${esc(pfx)}">${esc(s.label)}</button>`;
+          })
+          .join("")}
+      </div>`;
+    $("#explorerToolbar")?.insertAdjacentElement("beforebegin", banner);
+    banner.querySelector("#explorerMergeToggleBtn")?.addEventListener("click", () => {
+      state.explorerMerged = !state.explorerMerged;
+      state.explorerFileLimit = 60;
+      renderExplorer();
+    });
+  } else {
+    state.explorerMerged = false;
+  }
+
+  // Category Counts & Filter Pills (PPT / 试卷 / 解析 / 实验·作业 / 其他)
+  const catCounts = { all: baseFiles.length, ppt: 0, exam: 0, sol: 0, lab: 0, other: 0 };
+  for (const f of baseFiles) {
+    const c = classifyFileCategory(f);
+    catCounts[c] = (catCounts[c] || 0) + 1;
+  }
+
+  if (baseFiles.length > 0 && filesWrap) {
+    const catBar = document.createElement("div");
+    catBar.id = "explorerCatBar";
+    catBar.className = "explorer-cat-bar";
+    catBar.setAttribute("role", "group");
+    catBar.setAttribute("aria-label", "按资料类型分类查看");
+    catBar.innerHTML = Object.entries(CAT_META)
+      .filter(([k]) => k === "all" || catCounts[k] > 0)
+      .map(
+        ([k, m]) =>
+          `<button type="button" class="pill${state.explorerCat === k ? " is-active" : ""}" data-explorer-cat="${k}">${m.label} ${catCounts[k] || 0}</button>`
+      )
+      .join("");
+    filesWrap.insertAdjacentElement("afterbegin", catBar);
+    catBar.querySelectorAll("[data-explorer-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.explorerCat = btn.dataset.explorerCat || "all";
+        state.explorerFileLimit = 60;
+        renderExplorer();
+      });
+    });
+  }
+
+  const filteredFiles = baseFiles.filter((f) => {
     if (state.explorerExamOnly && !f.exam && !f.answered) return false;
+    if (state.explorerCat !== "all" && classifyFileCategory(f) !== state.explorerCat) return false;
     if (!q) return true;
-    return `${f.name} ${f.path}`.toLowerCase().includes(q);
+    return matchesMultiWord(`${f.name} ${f.path} ${f.repoTitle || ""}`, q);
   });
 
   lastExplorerShownFiles = filteredFiles.slice(0, state.explorerFileLimit);
   if (filesWrap) filesWrap.hidden = false;
   if (fileCountEl) {
-    fileCountEl.textContent = dir
-      ? `「${dir}」共 ${filteredFiles.length} 份可在线阅读文件`
-      : `本仓共 ${filteredFiles.length} 份可检索文件${filteredFiles.length > lastExplorerShownFiles.length ? `（显示前 ${lastExplorerShownFiles.length} 份）` : ""}`;
+    const scopeText = state.explorerMerged && overlapGroup
+      ? `「${overlapGroup.name || overlapGroup.subject}」合并去重视图共 ${filteredFiles.length} 份`
+      : dir
+        ? `「${dir}」共 ${filteredFiles.length} 份可在线阅读文件`
+        : `本仓共 ${filteredFiles.length} 份可检索文件`;
+    fileCountEl.textContent =
+      filteredFiles.length > lastExplorerShownFiles.length
+        ? `${scopeText}（当前显示前 ${lastExplorerShownFiles.length} 份）`
+        : scopeText;
   }
 
   if (emptyEl) {
     emptyEl.hidden = lastExplorerShownFiles.length > 0;
     if (lastExplorerShownFiles.length === 0) {
       emptyEl.innerHTML = `
-        <p>${q || state.explorerExamOnly ? "当前筛选条件下没有匹配文件，试试清空关键词。" : "该目录包含非文档类资源或待索引文件，可直接前往 GitHub 查看全部内容。"}</p>
+        <p>${q || state.explorerExamOnly || state.explorerCat !== "all" ? "当前筛选条件下没有匹配文件，试试切回「全部」或清空关键词。" : "该目录包含非文档类资源或待索引文件，可直接前往 GitHub 查看全部内容。"}</p>
         ${dirObj?.url || repoObj.githubUrl ? `<a class="btn-soft btn-sm" href="${esc(dirObj?.url || repoObj.githubUrl)}" target="_blank" rel="noreferrer">在 GitHub 浏览该目录</a>` : ""}
       `;
     }
@@ -1260,9 +1475,25 @@ function renderExplorer() {
     tbody,
     cardList,
     files: lastExplorerShownFiles,
-    relativeToDir: dir,
-    showRepoCol: false,
+    relativeToDir: state.explorerMerged ? "" : dir,
+    showRepoCol: state.explorerMerged,
   });
+
+  if (filteredFiles.length > lastExplorerShownFiles.length && filesWrap) {
+    const moreWrap = document.createElement("div");
+    moreWrap.id = "explorerLoadMoreWrap";
+    moreWrap.className = "load-more-wrap";
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "btn-soft";
+    moreBtn.textContent = `加载更多文件（剩余 ${filteredFiles.length - lastExplorerShownFiles.length} 份）`;
+    moreBtn.addEventListener("click", () => {
+      state.explorerFileLimit += 60;
+      renderExplorer();
+    });
+    moreWrap.appendChild(moreBtn);
+    filesWrap.appendChild(moreWrap);
+  }
 }
 
 /* ---------- VIEW 4: Exams Showcase (77 v2.1 Dual-PDF Pairs) ---------- */
@@ -1312,7 +1543,7 @@ function renderExams() {
     if (state.examGrade !== "全部" && item.grade !== state.examGrade) return false;
     if (!q) return true;
     const hay = `${item.title} ${item.course} ${item.grade} ${item.repo} ${item.subtitle || ""}`.toLowerCase();
-    return hay.includes(q);
+    return matchesMultiWord(hay, q);
   });
 
   if ($("#examResultCount")) {
@@ -1374,7 +1605,7 @@ function getFilteredGlobalFiles() {
     else if (state.fileExt === "doc" && !["doc", "docx"].includes(f.ext)) return false;
     else if (!["all", "ppt", "doc"].includes(state.fileExt) && f.ext !== state.fileExt) return false;
     if (!q) return true;
-    return `${f.name} ${f.path} ${f.repoTitle} ${f.repo} ${f.grade}`.toLowerCase().includes(q);
+    return matchesMultiWord(`${f.name} ${f.path} ${f.repoTitle} ${f.repo} ${f.grade}`, q);
   });
 }
 
@@ -1413,7 +1644,7 @@ function searchReposQuick(query) {
       const title = String(r.title || "").toLowerCase();
       const name = String(r.name || "").toLowerCase();
       const hay = [r.name, r.title, r.description, r.grade, r.type, ...(r.tags || [])].join(" ").toLowerCase();
-      if (!hay.includes(q)) return null;
+      if (!matchesMultiWord(hay, q)) return null;
       let score = 1;
       if (title === q || name === q) score += 10;
       else if (title.startsWith(q) || name.startsWith(q)) score += 6;
@@ -1433,7 +1664,7 @@ function searchFilesQuick(query) {
   for (const f of state.files) {
     const name = String(f.name || "").toLowerCase();
     const hay = `${f.name} ${f.path} ${f.repoTitle} ${f.repo} ${f.grade}`.toLowerCase();
-    if (!hay.includes(q)) continue;
+    if (!matchesMultiWord(hay, q)) continue;
     let score = 1;
     if (name.includes(q)) score += 5;
     if (f.exam || f.answered) score += 1.5;
@@ -1896,10 +2127,171 @@ function renderMySubmissions() {
     .join("");
 }
 
+function syncAccountButton() {
+  const btn = $("#accountBtn");
+  const lbl = $("#accountBtnLabel");
+  if (!btn || !lbl || !auth) return;
+  const st = auth.getState();
+  btn.classList.toggle("is-student", Boolean(st.isStudent));
+  btn.classList.toggle("is-admin", Boolean(st.isAdmin));
+  if (st.isAdmin) {
+    lbl.textContent = st.session.username || "管理员";
+    btn.title = `已登录管理员：${st.session.identity}`;
+  } else if (st.isStudent) {
+    lbl.textContent = st.session.name || st.session.studentId;
+    btn.title = `已登录同学：${st.session.identity}`;
+  } else {
+    lbl.textContent = "登录";
+    btn.title = "同学学号登录 / 管理员登录";
+  }
+}
+
+function openAuthModal(tab = "student") {
+  const modal = $("#authModal");
+  const backdrop = $("#authModalBackdrop");
+  if (!modal || !auth) return;
+  state.authModalTab = tab === "admin" ? "admin" : "student";
+  modal.hidden = false;
+  if (backdrop) backdrop.hidden = false;
+  renderAuthModal();
+  syncBodyScrollLock();
+}
+
+function closeAuthModal() {
+  const modal = $("#authModal");
+  const backdrop = $("#authModalBackdrop");
+  if (modal) modal.hidden = true;
+  if (backdrop) backdrop.hidden = true;
+  syncBodyScrollLock();
+}
+
+function renderAuthModal() {
+  if (!auth) return;
+  const st = auth.getState();
+  const outBody = $("#authLoggedOutBody");
+  const profBody = $("#authProfileBody");
+  if (!outBody || !profBody) return;
+
+  outBody.hidden = Boolean(st.session);
+  profBody.hidden = !st.session;
+
+  if (st.session) {
+    const isAdmin = st.isAdmin;
+    if ($("#authModalTitle")) $("#authModalTitle").textContent = isAdmin ? "管理员账号信息" : "我的学习账号";
+    if ($("#authProfileBadge")) $("#authProfileBadge").textContent = isAdmin ? "管理员" : "A 院同学";
+    if ($("#authProfileTitle")) $("#authProfileTitle").textContent = st.session.identity || "已登录";
+    if ($("#authProfileMeta")) {
+      $("#authProfileMeta").textContent = isAdmin
+        ? `当前模式：${st.isRemoteMode ? "云端后端验证" : "本机加盐哈希"} · 学生名册 ${st.rosterCount} 人`
+        : `${st.session.className || "人工智能与自动化学院"} · 你的批注与 AI 提问记录已与本学号独立隔离`;
+    }
+    const qInfo = auth.getAiQuotaInfo();
+    const qWrap = $("#authQuotaWrap");
+    if (qWrap) qWrap.hidden = isAdmin;
+    if (!isAdmin) {
+      if ($("#authQuotaText")) $("#authQuotaText").textContent = `${qInfo.used} / ${qInfo.quota} 次`;
+      if ($("#authQuotaFill")) {
+        const pct = qInfo.quota > 0 ? Math.min(100, Math.round((qInfo.used / qInfo.quota) * 100)) : 100;
+        $("#authQuotaFill").style.width = `${pct}%`;
+      }
+    }
+    if ($("#authGoAdminBtn")) $("#authGoAdminBtn").hidden = !isAdmin;
+    return;
+  }
+
+  if ($("#authModalTitle")) $("#authModalTitle").textContent = "AIAADC 账号登录";
+  $$("[data-auth-tab]").forEach((b) => b.classList.toggle("is-active", b.dataset.authTab === state.authModalTab));
+  if ($("#authStudentForm")) $("#authStudentForm").hidden = state.authModalTab !== "student";
+  if ($("#authAdminForm")) $("#authAdminForm").hidden = state.authModalTab !== "admin";
+
+  const stuHint = $("#authStuHint");
+  if (stuHint) {
+    stuHint.textContent = st.isRemoteMode
+      ? "由管理员导入的全院名册核验（学号 + 姓名），登录后可使用学院 AI 助教。"
+      : st.policy.studentLoginMode === "roster"
+        ? `当前为严格名册模式（已导入 ${st.rosterCount} 名同学）。`
+        : "输入 10 位华科学号（如 U202412345）和真实姓名即可开启个人独立批注空间。";
+  }
+
+  const isSetup = !st.isRemoteMode && !st.hasLocalAdmin;
+  if ($("#authAdmPwdLabel")) $("#authAdmPwdLabel").textContent = isSetup ? "设定管理员密码" : "管理员密码";
+  if ($("#authAdmConfirmWrap")) $("#authAdmConfirmWrap").hidden = !isSetup;
+  if ($("#authAdmSubmitBtn")) $("#authAdmSubmitBtn").textContent = isSetup ? "初始化并进入管理员端" : "登录管理员端";
+  if ($("#authAdmHint")) {
+    $("#authAdmHint").textContent = isSetup
+      ? "首次使用：由你自己设定管理员账号与密码（仅以 PBKDF2-SHA256 加盐哈希保存在本机，仓库零明文密码）。"
+      : st.isRemoteMode
+        ? "已连接云端认证后端，校验通过后可管理全院名册与共享 AI Key。"
+        : `输入管理员账号（${st.localAdminUsername || "已设定"}）与密码登录。`;
+  }
+}
+
+async function renderAdminRoster() {
+  const listEl = $("#adminRosterList");
+  const cntEl = $("#rosterCountLabel");
+  if (!listEl || !auth) return;
+  let rows = [];
+  try {
+    rows = await auth.fetchStudents();
+  } catch (err) {
+    listEl.innerHTML = `<div class="empty-card"><p>加载学生名册失败：${esc(err.message)}</p></div>`;
+    return;
+  }
+  if (cntEl) cntEl.textContent = `共 ${rows.length} 人`;
+  const q = state.rosterQuery.trim().toLowerCase();
+  const filtered = q
+    ? rows.filter((s) => `${s.studentId} ${s.name} ${s.className}`.toLowerCase().includes(q))
+    : rows;
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-card"><p>${q ? "未找到匹配同学" : "还没有导入学生名册，请在上方添加或批量粘贴 CSV 导入。"}</p></div>`;
+    return;
+  }
+  listEl.innerHTML = filtered
+    .slice(0, 120)
+    .map(
+      (s) => `
+      <div class="admin-roster-row">
+        <div class="admin-roster-main">
+          <strong>${esc(s.name)} <span class="muted-small mono">(${esc(s.studentId)})</span></strong>
+          <span class="muted-small">${esc(s.className || "未填班级")} · 今日 AI 已用 ${s.usedToday || 0}/${s.dailyQuota} 次</span>
+        </div>
+        <div class="admin-roster-ctrls">
+          <span class="status-badge ${s.enabled ? "status-badge--approved" : "status-badge--rejected"}">${s.enabled ? "已启用" : "已停用"}</span>
+          <button type="button" class="btn-soft btn-xs" data-stu-toggle="${esc(s.studentId)}" data-stu-enabled="${s.enabled ? "1" : "0"}">${s.enabled ? "停用" : "启用"}</button>
+          <button type="button" class="btn-danger-ghost btn-xs" data-stu-del="${esc(s.studentId)}">删除</button>
+        </div>
+      </div>`
+    )
+    .join("");
+}
+
+async function renderAdminAiSettings() {
+  if (!auth) return;
+  const st = auth.getState();
+  const cfg = await auth.fetchAdminAiConfig().catch(() => st.policy);
+  if ($("#adminAiEnabledToggle")) $("#adminAiEnabledToggle").checked = Boolean(cfg.aiEnabled ?? cfg.ai_enabled ?? true);
+  if ($("#adminAiRequireLoginToggle")) $("#adminAiRequireLoginToggle").checked = Boolean(cfg.requireLoginForAi ?? cfg.require_login ?? false);
+  if ($("#adminAiEndpointInput")) $("#adminAiEndpointInput").value = cfg.aiEndpoint || cfg.endpoint || "";
+  if ($("#adminAiModelInput")) $("#adminAiModelInput").value = cfg.aiModel || cfg.model || "";
+  if ($("#adminAiQuotaInput")) $("#adminAiQuotaInput").value = String(cfg.defaultDailyQuota ?? cfg.default_daily_quota ?? 20);
+  if ($("#adminAiSystemPromptInput")) $("#adminAiSystemPromptInput").value = cfg.systemPrompt || cfg.system_prompt || auth.DEFAULT_SYSTEM_PROMPT;
+  if ($("#adminAiStatusText")) {
+    const rt = auth.getAiRuntime();
+    $("#adminAiStatusText").textContent = rt.canUseLive ? `当前就绪：${rt.modelLabel}` : "当前未填 Key（学生端可一键复制截图+提问词）";
+  }
+}
+
+function csvSafeCell(v) {
+  const s = String(v ?? "");
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
 function renderAdminWorkbench() {
   const loginBox = $("#adminLoginBox");
   const bench = $("#adminWorkbench");
-  const isAuthed = Boolean(state.adminSession);
+  const st = auth?.getState?.() || { isAdmin: false, isRemoteMode: false, hasLocalAdmin: false, policy: {} };
+  const isAuthed = Boolean(st.isAdmin);
 
   if (loginBox) loginBox.hidden = isAuthed;
   if (bench) bench.hidden = !isAuthed;
@@ -1913,9 +2305,43 @@ function renderAdminWorkbench() {
     : "—";
 
   if ($("#adminPendingBadge")) $("#adminPendingBadge").textContent = String(pending.length);
-  if (!isAuthed) return;
 
-  if ($("#adminIdentityLabel")) $("#adminIdentityLabel").textContent = state.adminSession.identity;
+  if (!isAuthed) {
+    const isSetup = !st.isRemoteMode && !st.hasLocalAdmin;
+    if ($("#adminGateTitle")) $("#adminGateTitle").textContent = isSetup ? "首次设置管理员账号密码" : "管理员端登录";
+    if ($("#adminGateDesc")) {
+      $("#adminGateDesc").textContent = isSetup
+        ? "由你自己命名管理员账号并设置密码。密码仅以加盐 PBKDF2-SHA256 哈希保存在你的浏览器中，GitHub 公开代码里不含任何明文密码。"
+        : st.isRemoteMode
+          ? "已连接云端认证后端，请输入管理员账号与密码。"
+          : "请输入你之前设定的管理员账号和密码（连续输错 5 次将临时锁定 30 秒）。";
+    }
+    if ($("#adminConfirmWrap")) $("#adminConfirmWrap").hidden = !isSetup;
+    if ($("#adminLoginBtn")) $("#adminLoginBtn").textContent = isSetup ? "完成初始化并登录" : "登录管理员端";
+    if ($("#adminModeHint")) {
+      $("#adminModeHint").textContent = st.isRemoteMode
+        ? `云端后端：${st.apiBase}`
+        : `当前为本机安全哈希模式 · 后续部署后端后填入 config.js 即可全院跨设备同步`;
+    }
+    return;
+  }
+
+  if ($("#adminIdentityLabel")) $("#adminIdentityLabel").textContent = st.session.identity;
+  if ($("#adminBackendBadge")) $("#adminBackendBadge").textContent = st.isRemoteMode ? "云端后端模式" : "本机哈希模式";
+  if ($("#adminLoginModeSelect")) $("#adminLoginModeSelect").value = st.policy.studentLoginMode || "format";
+
+  $$("#adminSectionTabs [data-admin-section]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.adminSection === state.adminSectionTab);
+  });
+  if ($("#adminSecReview")) $("#adminSecReview").hidden = state.adminSectionTab !== "review";
+  if ($("#adminSecStudents")) $("#adminSecStudents").hidden = state.adminSectionTab !== "students";
+  if ($("#adminSecAi")) $("#adminSecAi").hidden = state.adminSectionTab !== "ai";
+  if ($("#adminSecSecurity")) $("#adminSecSecurity").hidden = state.adminSectionTab !== "security";
+
+  if (state.adminSectionTab === "students") renderAdminRoster();
+  if (state.adminSectionTab === "ai") renderAdminAiSettings();
+  if (state.adminSectionTab === "security" && $("#secNewUser")) $("#secNewUser").value = st.session.username || "";
+
   if ($("#adminKpiPending")) $("#adminKpiPending").textContent = String(pending.length);
   if ($("#adminKpiApproved")) $("#adminKpiApproved").textContent = String(approved.length);
   if ($("#adminKpiRejected")) $("#adminKpiRejected").textContent = String(rejected.length);
@@ -2554,44 +2980,239 @@ function bindEvents() {
     showToast("已提交至待审核队列！可在「管理员审核台」体验在线阅览打分");
   });
 
-  // Admin Login & Review Queue Actions
-  $("#adminDemoBtn")?.addEventListener("click", () => {
-    state.adminSession = {
-      mode: "demo",
-      identity: "演示模式 · 学院维护者",
-    };
-    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(state.adminSession));
-    renderAdminWorkbench();
-    showToast("已进入管理员审核台（演示模式）");
+  // Unified Account Modal & Auth Flows
+  $("#accountBtn")?.addEventListener("click", () => openAuthModal("student"));
+  $("#authCloseBtn")?.addEventListener("click", closeAuthModal);
+  $("#authModalBackdrop")?.addEventListener("click", closeAuthModal);
+  $$("[data-auth-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.authModalTab = btn.dataset.authTab;
+      renderAuthModal();
+    });
   });
 
-  $("#adminLoginBtn")?.addEventListener("click", () => {
-    const account = $("#adminAccountInput")?.value.trim();
-    const token = $("#adminTokenInput")?.value.trim();
-    if (!account) {
-      showToast("请输入维护者账号，或点击「一键进入演示模式体验」");
-      $("#adminAccountInput")?.focus();
-      return;
+  $("#authStudentForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const s = await auth.loginStudent($("#authStuId")?.value, $("#authStuName")?.value);
+      closeAuthModal();
+      showToast(`欢迎回来，${s.name}！`);
+    } catch (err) {
+      showToast(err.message);
     }
-    if (!token && !SITE_CONFIG.admin?.demoEnabled) {
-      showToast("请输入 GitHub Token 或管理员口令");
-      $("#adminTokenInput")?.focus();
-      return;
+  });
+
+  $("#authAdminForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const u = $("#authAdmUser")?.value.trim();
+    const p = $("#authAdmPwd")?.value || "";
+    const st = auth.getState();
+    try {
+      if (!st.isRemoteMode && !st.hasLocalAdmin) {
+        const confirm = $("#authAdmConfirm")?.value || "";
+        if (p !== confirm) throw new Error("两次输入的密码不一致");
+        await auth.setupLocalAdmin(u, p);
+        showToast(`管理员账号「${u}」已初始化并登录`);
+      } else {
+        await auth.loginAdmin(u, p);
+        showToast("管理员登录成功");
+      }
+      closeAuthModal();
+      navigateTo("upload", { uploadTab: "admin" });
+    } catch (err) {
+      showToast(err.message);
     }
-    state.adminSession = {
-      mode: token ? "token" : "demo",
-      identity: token ? `${account} · 令牌已验证` : `${account} · 演示审核员`,
-    };
-    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(state.adminSession));
-    renderAdminWorkbench();
-    showToast(`欢迎回来，${account}`);
+  });
+
+  $("#authGoAdminBtn")?.addEventListener("click", () => {
+    closeAuthModal();
+    navigateTo("upload", { uploadTab: "admin" });
+  });
+  $("#authLogoutBtn")?.addEventListener("click", () => {
+    auth.logout();
+    closeAuthModal();
+    showToast("已退出当前账号");
+  });
+
+  // Admin Gate Form (First-time setup OR login)
+  $("#adminGateForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const account = $("#adminAccountInput")?.value.trim() || "";
+    const pwd = $("#adminTokenInput")?.value || "";
+    const st = auth.getState();
+    try {
+      if (!st.isRemoteMode && !st.hasLocalAdmin) {
+        const confirm = $("#adminConfirmInput")?.value || "";
+        if (pwd !== confirm) throw new Error("两次输入的密码不一致");
+        await auth.setupLocalAdmin(account, pwd);
+        showToast(`已成功设定管理员「${account}」`);
+      } else {
+        await auth.loginAdmin(account, pwd);
+        showToast(`欢迎回来，${account}`);
+      }
+      if ($("#adminTokenInput")) $("#adminTokenInput").value = "";
+      if ($("#adminConfirmInput")) $("#adminConfirmInput").value = "";
+      renderAdminWorkbench();
+    } catch (err) {
+      showToast(err.message);
+    }
   });
 
   $("#adminLogoutBtn")?.addEventListener("click", () => {
-    state.adminSession = null;
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    auth.logout();
     renderAdminWorkbench();
-    showToast("已退出管理员审核台");
+    showToast("已退出管理员端");
+  });
+
+  $("#adminSectionTabs")?.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-admin-section]");
+    if (!tab) return;
+    state.adminSectionTab = tab.dataset.adminSection || "review";
+    renderAdminWorkbench();
+  });
+
+  // Admin Student Roster Controls
+  $("#adminLoginModeSelect")?.addEventListener("change", (e) => {
+    auth.savePolicy({ studentLoginMode: e.target.value });
+    showToast(e.target.value === "roster" ? "已切换为严格名册核验模式" : "已切换为开放华科学号格式模式");
+  });
+
+  $("#rosterAddBtn")?.addEventListener("click", async () => {
+    try {
+      await auth.upsertStudent({
+        studentId: $("#rosterAddId")?.value,
+        name: $("#rosterAddName")?.value,
+        className: $("#rosterAddClass")?.value,
+        dailyQuota: $("#rosterAddQuota")?.value,
+      });
+      if ($("#rosterAddId")) $("#rosterAddId").value = "";
+      if ($("#rosterAddName")) $("#rosterAddName").value = "";
+      renderAdminRoster();
+      showToast("已添加/更新学生信息");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("#rosterBulkImportBtn")?.addEventListener("click", async () => {
+    try {
+      const cnt = await auth.importStudentsCsv($("#rosterBulkInput")?.value || "");
+      if ($("#rosterBulkInput")) $("#rosterBulkInput").value = "";
+      renderAdminRoster();
+      showToast(`成功导入 ${cnt} 名学生`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("#rosterCsvFileInput")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const cnt = await auth.importStudentsCsv(text);
+      renderAdminRoster();
+      showToast(`已从 CSV 导入 ${cnt} 名学生`);
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      e.target.value = "";
+    }
+  });
+
+  $("#rosterExportBtn")?.addEventListener("click", async () => {
+    const rows = await auth.fetchStudents();
+    const csv = ["学号,姓名,班级,每日AI额度,状态", ...rows.map((s) => [s.studentId, s.name, s.className || "", s.dailyQuota, s.enabled ? "启用" : "停用"].map(csvSafeCell).join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "AIAADC_学生名册.csv";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+    showToast("已导出学生名册 CSV");
+  });
+
+  $("#rosterSearchInput")?.addEventListener("input", (e) => {
+    state.rosterQuery = e.target.value;
+    renderAdminRoster();
+  });
+
+  $("#adminRosterList")?.addEventListener("click", async (e) => {
+    const tog = e.target.closest("[data-stu-toggle]");
+    if (tog) {
+      await auth.updateStudent(tog.dataset.stuToggle, { enabled: tog.dataset.stuEnabled !== "1" });
+      renderAdminRoster();
+      return;
+    }
+    const del = e.target.closest("[data-stu-del]");
+    if (del) {
+      await auth.deleteStudent(del.dataset.stuDel);
+      renderAdminRoster();
+      showToast("已移除该学生");
+    }
+  });
+
+  // Admin AI Settings & Connectivity Test
+  $("#adminAiSaveBtn")?.addEventListener("click", async () => {
+    const patch = {
+      aiEnabled: Boolean($("#adminAiEnabledToggle")?.checked),
+      requireLoginForAi: Boolean($("#adminAiRequireLoginToggle")?.checked),
+      aiEndpoint: $("#adminAiEndpointInput")?.value.trim() || "",
+      aiModel: $("#adminAiModelInput")?.value.trim() || "",
+      defaultDailyQuota: Math.max(0, Number($("#adminAiQuotaInput")?.value || 20)),
+      systemPrompt: $("#adminAiSystemPromptInput")?.value.trim() || auth.DEFAULT_SYSTEM_PROMPT,
+    };
+    const keyVal = $("#adminAiKeyInput")?.value.trim();
+    if (keyVal) patch.aiApiKey = keyVal;
+    try {
+      await auth.saveAdminAiConfig(patch);
+      if ($("#adminAiKeyInput")) $("#adminAiKeyInput").value = "";
+      renderAdminAiSettings();
+      annotations?.rerenderAi?.();
+      showToast("已保存 AI 助教配置");
+    } catch (err) {
+      showToast(`保存失败：${err.message}`);
+    }
+  });
+
+  $("#adminAiTestBtn")?.addEventListener("click", async () => {
+    const btn = $("#adminAiTestBtn");
+    if (btn) btn.disabled = true;
+    try {
+      const reply = await auth.chatWithAi({ prompt: "请用一句话回复：AIAADC AI 助教已连通！", docName: "连通性测试" });
+      showToast(`连通成功：${reply.slice(0, 40)}`);
+    } catch (err) {
+      showToast(err.code === "NO_LIVE_AI" ? "请先填写接口地址、模型名和 API Key 并保存" : `测试失败：${err.message}`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  // Admin Security & Password Change
+  $("#secSaveCredBtn")?.addEventListener("click", async () => {
+    try {
+      await auth.changeAdminCredentials(
+        $("#secOldPwd")?.value || "",
+        $("#secNewUser")?.value.trim() || "",
+        $("#secNewPwd")?.value || ""
+      );
+      if ($("#secOldPwd")) $("#secOldPwd").value = "";
+      if ($("#secNewPwd")) $("#secNewPwd").value = "";
+      renderAdminWorkbench();
+      showToast("管理员账号/密码已更新");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("#secExportHashBtn")?.addEventListener("click", () => {
+    const obj = auth.exportAdminCredentialHash();
+    if (!obj) {
+      showToast("当前为云端模式或未初始化本机管理员");
+      return;
+    }
+    copyText(JSON.stringify(obj, null, 2), "已复制管理员加盐哈希 JSON，可用于初始化后端数据库");
   });
 
   $("#adminStatusTabs")?.addEventListener("click", (e) => {
@@ -2700,6 +3321,10 @@ function bindEvents() {
     $("#readerLayout")?.classList.add("is-rail-collapsed");
     $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
     $("#readerAiToggleBtn")?.click();
+  });
+  $("#mSheetSnipBtn")?.addEventListener("click", () => {
+    closeMobileReaderSheet();
+    annotations?.startSnipTool?.();
   });
   $("#mSheetRailBtn")?.addEventListener("click", () => {
     closeMobileReaderSheet();
@@ -2821,8 +3446,20 @@ async function boot() {
     },
   });
 
+  auth = createAuthManager({
+    siteConfig: SITE_CONFIG,
+    onChange: () => {
+      syncAccountButton();
+      annotations?.refreshScope?.();
+      if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
+    },
+  });
+  syncAccountButton();
+
   annotations = createAnnotationManager({
     siteConfig: SITE_CONFIG,
+    auth,
+    onRequestLogin: (tab) => openAuthModal(tab || "student"),
     onToast: showToast,
     onCopy: copyText,
     onJumpToPage: (pg) => reader?.jumpToPage(pg),
@@ -2873,29 +3510,35 @@ async function boot() {
   }
 
   try {
-    const [resJson, filesJson, contribJson, examsJson] = await Promise.all([
-      fetch("./data/resources.json", { cache: "no-store" }).then((r) => {
+    const [resJson, filesJson, contribJson, examsJson, aliasesJson] = await Promise.all([
+      fetch("./data/resources.json", { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error(`resources.json HTTP ${r.status}`);
         return r.json();
       }),
-      fetch("./data/files-index.json", { cache: "no-store" }).then((r) => {
+      fetch("./data/files-index.json", { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error(`files-index.json HTTP ${r.status}`);
         return r.json();
       }),
-      fetch("./data/contributors.json", { cache: "no-store" }).then((r) => {
+      fetch("./data/contributors.json", { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error(`contributors.json HTTP ${r.status}`);
         return r.json();
       }),
-      fetch("./data/exams-mount.json", { cache: "no-store" }).then((r) => {
+      fetch("./data/exams-mount.json", { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error(`exams-mount.json HTTP ${r.status}`);
         return r.json();
       }),
+      fetch("./data/subject-aliases.json", { cache: "no-cache" })
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []),
     ]);
 
     state.resources = resJson.resources || [];
     state.files = filesJson.files || [];
     state.contributors = contribJson || state.contributors;
     state.exams = examsJson || state.exams;
+    state.subjectAliases = Array.isArray(aliasesJson)
+      ? aliasesJson
+      : aliasesJson?.subjects || aliasesJson?.groups || [];
 
     if (resJson.stats) {
       const repoCountStr = String(state.resources.length || resJson.stats.courseEntries || resJson.stats.repos);

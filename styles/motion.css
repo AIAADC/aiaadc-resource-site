@@ -17,7 +17,6 @@
 .aurora-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(66px);
   will-change: transform, opacity;
   transform: translate3d(0, 0, 0);
 }
@@ -28,7 +27,15 @@
   aspect-ratio: 1.25 / 1;
   top: -18%;
   left: -4%;
-  background: radial-gradient(ellipse at 42% 45%, var(--aurora-1) 0%, transparent 68%);
+  background: radial-gradient(ellipse at 42% 45%, var(--aurora-1) 0%, transparent 72%);
+  background: radial-gradient(
+    ellipse at 42% 45%,
+    var(--aurora-1) 0%,
+    color-mix(in srgb, var(--aurora-1) 62%, transparent) 28%,
+    color-mix(in srgb, var(--aurora-1) 24%, transparent) 50%,
+    color-mix(in srgb, var(--aurora-1) 6%, transparent) 66%,
+    transparent 76%
+  );
   animation: auroraRibbonA 15s ease-in-out infinite alternate;
 }
 
@@ -38,7 +45,15 @@
   aspect-ratio: 1.15 / 1;
   top: 10%;
   right: -14%;
-  background: radial-gradient(ellipse at 52% 48%, var(--aurora-2) 0%, transparent 68%);
+  background: radial-gradient(ellipse at 52% 48%, var(--aurora-2) 0%, transparent 72%);
+  background: radial-gradient(
+    ellipse at 52% 48%,
+    var(--aurora-2) 0%,
+    color-mix(in srgb, var(--aurora-2) 62%, transparent) 28%,
+    color-mix(in srgb, var(--aurora-2) 24%, transparent) 50%,
+    color-mix(in srgb, var(--aurora-2) 6%, transparent) 66%,
+    transparent 76%
+  );
   animation: auroraRibbonB 19s ease-in-out infinite alternate;
 }
 
@@ -48,7 +63,15 @@
   aspect-ratio: 1.3 / 1;
   bottom: -20%;
   left: 26%;
-  background: radial-gradient(ellipse at 50% 50%, var(--aurora-3) 0%, transparent 70%);
+  background: radial-gradient(ellipse at 50% 50%, var(--aurora-3) 0%, transparent 74%);
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    var(--aurora-3) 0%,
+    color-mix(in srgb, var(--aurora-3) 62%, transparent) 28%,
+    color-mix(in srgb, var(--aurora-3) 24%, transparent) 50%,
+    color-mix(in srgb, var(--aurora-3) 6%, transparent) 66%,
+    transparent 76%
+  );
   animation: auroraRibbonC 22s ease-in-out infinite alternate;
 }
 
@@ -58,7 +81,15 @@
   aspect-ratio: 1.55 / 1;
   top: 42%;
   left: 16%;
-  background: radial-gradient(ellipse at 48% 50%, var(--aurora-4) 0%, transparent 68%);
+  background: radial-gradient(ellipse at 48% 50%, var(--aurora-4) 0%, transparent 72%);
+  background: radial-gradient(
+    ellipse at 48% 50%,
+    var(--aurora-4) 0%,
+    color-mix(in srgb, var(--aurora-4) 60%, transparent) 28%,
+    color-mix(in srgb, var(--aurora-4) 22%, transparent) 50%,
+    color-mix(in srgb, var(--aurora-4) 6%, transparent) 66%,
+    transparent 76%
+  );
   animation: auroraRibbonD 17s ease-in-out infinite alternate;
 }
 
@@ -241,7 +272,6 @@
   pointer-events: none;
   background: var(--fx-spark-lilac);
   box-shadow: 0 0 8px currentColor;
-  filter: blur(0.3px);
   will-change: transform, opacity;
   animation: fxDropDrift 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -306,8 +336,21 @@
   );
 }
 
-[data-spotlight]:hover::before {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  [data-spotlight]:hover::before {
+    opacity: 1;
+  }
+
+  .glass-interactive:hover {
+    transform: translateY(-3px);
+    background: var(--glass-card-hover);
+    border-color: var(--purple-border);
+    box-shadow: var(--shadow-glass-hover);
+  }
+
+  .btn-primary:hover::after {
+    opacity: 1;
+  }
 }
 
 [data-spotlight] > * {
@@ -324,13 +367,6 @@
     box-shadow var(--dur-base) var(--ease-out);
 }
 
-.glass-interactive:hover {
-  transform: translateY(-3px);
-  background: var(--glass-card-hover);
-  border-color: var(--purple-border);
-  box-shadow: var(--shadow-glass-hover);
-}
-
 /* Primary Button Radial Sheen */
 .btn-primary {
   overflow: hidden;
@@ -344,10 +380,6 @@
   opacity: 0;
   background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.25), transparent 70%);
   transition: opacity var(--dur-fast) ease;
-}
-
-.btn-primary:hover::after {
-  opacity: 1;
 }
 
 /* ---------- 4. Silky Spring View Transitions & Staggered Card Reveals ---------- */
@@ -455,9 +487,11 @@
     border-color 200ms ease;
 }
 
-.sticky-note:hover {
-  transform: rotate(0deg) translateY(-5px) scale(1.012);
-  z-index: 3;
+@media (hover: hover) and (pointer: fine) {
+  .sticky-note:hover {
+    transform: rotate(0deg) translateY(-5px) scale(1.012);
+    z-index: 3;
+  }
 }
 
 @keyframes heartPop {
@@ -539,14 +573,45 @@
 }
 
 /* ---------- 7. FX-Off & Reduced-Motion Clean Disable ---------- */
+html[data-fx="off"] {
+  --glass-card: rgba(255, 255, 255, 0.94);
+  --glass-card-strong: rgba(255, 255, 255, 0.97);
+  --glass-topbar: rgba(242, 237, 250, 0.96);
+  --glass-dock: rgba(246, 242, 253, 0.98);
+  --glass-popover: rgba(255, 255, 255, 0.99);
+}
+
+html[data-fx="off"][data-theme="dark"] {
+  --glass-card: rgba(23, 17, 39, 0.94);
+  --glass-card-strong: rgba(29, 21, 49, 0.97);
+  --glass-topbar: rgba(13, 9, 24, 0.96);
+  --glass-dock: rgba(21, 15, 36, 0.98);
+  --glass-popover: rgba(25, 18, 43, 0.99);
+}
+
 html[data-fx="off"] .aurora-orb,
 html[data-fx="off"] .seal-orbit-ring,
 html[data-fx="off"] .seal-aura,
 html[data-fx="off"] .workspace-view.is-active,
 html[data-fx="off"] .workspace-view.is-active .reveal-stagger > *,
 html[data-fx="off"] .search-popover:not([hidden]),
-html[data-fx="off"] .tree-children:not([hidden]) {
+html[data-fx="off"] .tree-children:not([hidden]),
+html[data-fx="off"] .fx-ripple,
+html[data-fx="off"] .fx-drop,
+html[data-fx="off"] .fx-bloom {
   animation: none !important;
+}
+
+html[data-fx="off"] .aurora-orb {
+  filter: none !important;
+  will-change: auto;
+}
+
+html[data-fx="off"] *,
+html[data-fx="off"] *::before,
+html[data-fx="off"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html[data-fx="off"] .ambient-canvas,
@@ -567,7 +632,8 @@ html[data-fx="off"] [data-spotlight]::before {
   .search-popover:not([hidden]),
   .tree-children:not([hidden]),
   .fx-ripple,
-  .fx-spark {
+  .fx-drop,
+  .fx-bloom {
     animation: none !important;
   }
   .ambient-canvas,

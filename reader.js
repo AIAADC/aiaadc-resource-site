@@ -9,9 +9,15 @@
    - Remote rawUrl AND local Blob URLs (for Student Upload & Admin Review!)
    ========================================================================== */
 
-const PDFJS_SCRIPT = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+const PDFJS_SCRIPTS = [
+  "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+  "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js",
+];
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-const MARKED_SCRIPT = "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js";
+const MARKED_SCRIPTS = [
+  "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
+  "https://unpkg.com/marked@12.0.2/marked.min.js",
+];
 
 const CODE_EXTS = new Set([
   "tex", "txt", "c", "cpp", "cc", "h", "hpp", "py", "js", "mjs", "ts", "jsx", "tsx",
@@ -49,16 +55,33 @@ function loadScriptOnce(src) {
       },
       { once: true }
     );
-    s.addEventListener("error", () => reject(new Error(`Failed to load ${src}`)), { once: true });
+    s.addEventListener("error", () => {
+      scriptPromises.delete(src);
+      s.remove();
+      reject(new Error(`Failed to load ${src}`));
+    }, { once: true });
     document.head.appendChild(s);
   });
   scriptPromises.set(src, p);
   return p;
 }
 
+async function loadScriptWithFallback(urls) {
+  let lastErr = new Error("No script URLs");
+  for (const url of urls) {
+    try {
+      await loadScriptOnce(url);
+      return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
 async function ensurePdfJs() {
   if (!window.pdfjsLib) {
-    await loadScriptOnce(PDFJS_SCRIPT);
+    await loadScriptWithFallback(PDFJS_SCRIPTS);
   }
   if (!window.pdfjsLib) throw new Error("PDF.js failed to initialize");
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
@@ -67,7 +90,7 @@ async function ensurePdfJs() {
 
 async function ensureMarked() {
   if (!window.marked) {
-    await loadScriptOnce(MARKED_SCRIPT);
+    await loadScriptWithFallback(MARKED_SCRIPTS);
   }
   if (!window.marked) throw new Error("marked failed to initialize");
   return window.marked;
@@ -431,6 +454,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
           const loadingTask = pdfjsLib.getDocument({
             url: candidateUrl,
             withCredentials: false,
+            isEvalSupported: false,
             cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
             cMapPacked: true,
             standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
