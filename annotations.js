@@ -658,6 +658,9 @@ export function createAnnotationManager({
       } catch {
         // ignore storage errors
       }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("aiaadc:reader-stage-resized"));
+      }
     }
     updateExpandButtonState();
     return sidePanelWidth;

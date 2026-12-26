@@ -7445,8 +7445,8 @@ html[data-theme="dark"] .typo-preview-card {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 11px 13px;
-  border-radius: var(--radius-lg);
+  padding: 7px 10px;
+  border-radius: var(--radius);
   background: var(--bg-tint);
   border: 1px solid var(--line);
   min-width: 0;
@@ -7898,9 +7898,10 @@ html[data-theme="dark"] .ai-protocol-card.is-active {
   background: var(--purple-soft);
   color: var(--purple);
   font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--purple-border);
+  padding: 0 3px 0 1px;
+  margin-left: 0;
+  border-radius: 3px;
+  border: none;
 }
 
 /* Auto-Discover Model Picker */

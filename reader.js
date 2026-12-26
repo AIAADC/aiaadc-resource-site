@@ -4661,6 +4661,15 @@ export function createReader({
         updateTwinButtons();
       }
     });
+    let stageRefitTimer = null;
+    window.addEventListener("aiaadc:reader-stage-resized", () => {
+      if (!pdfDoc) return;
+      if (stageRefitTimer) clearTimeout(stageRefitTimer);
+      stageRefitTimer = setTimeout(() => {
+        stageRefitTimer = null;
+        if (pdfDoc) fitWidthPdf();
+      }, 220);
+    });
   }
 
   async function scrollToPage(pageNum) {
