@@ -648,10 +648,10 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     host.innerHTML = `
       <div class="reader-doc-bar">
         <div class="reader-viewer-switch">
-          <span class="chip chip-neutral">${escHtml(ext.toUpperCase())} 在线预览</span>
+          <span class="reader-engine-label">${escHtml(ext.toUpperCase())} 预览引擎</span>
           <button type="button" class="btn-soft btn-xs is-active" id="officeEngineMs">微软 Office 预览</button>
           <button type="button" class="btn-soft btn-xs" id="officeEngineGoogle">Google 文档预览</button>
-          <a class="btn-soft btn-xs" href="${escHtml(msUrl)}" target="_blank" rel="noreferrer">新标签打开</a>
+          <a class="btn-soft btn-xs" id="officeOpenNewTab" href="${escHtml(msUrl)}" target="_blank" rel="noreferrer">新标签打开</a>
         </div>
         <span class="muted-small" id="officeHintText">正在连接微软在线预览服务，若 10 秒内空白可点「下载」本地查看</span>
       </div>
@@ -673,13 +673,16 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     const frame = $("#readerOfficeFrame");
     const msBtn = $("#officeEngineMs");
     const ggBtn = $("#officeEngineGoogle");
+    const newTabLink = $("#officeOpenNewTab");
     msBtn?.addEventListener("click", () => {
       if (frame) frame.src = msUrl;
+      if (newTabLink) newTabLink.href = msUrl;
       msBtn.classList.add("is-active");
       ggBtn?.classList.remove("is-active");
     });
     ggBtn?.addEventListener("click", () => {
       if (frame) frame.src = ggUrl;
+      if (newTabLink) newTabLink.href = ggUrl;
       ggBtn.classList.add("is-active");
       msBtn?.classList.remove("is-active");
     });

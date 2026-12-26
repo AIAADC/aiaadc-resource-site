@@ -1865,6 +1865,17 @@ html[data-fx="off"] .toast:not([hidden]) {
   gap: 6px;
 }
 
+.reader-engine-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-right: 10px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line-strong);
+  user-select: none;
+  letter-spacing: 0.02em;
+}
+
 .reader-viewer-switch .btn-soft.is-active {
   background: var(--purple);
   border-color: var(--purple);
