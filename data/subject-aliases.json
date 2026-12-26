@@ -2,8 +2,8 @@
   "version": "1.0",
   "generatedAt": "2026-12-26",
   "source": {
-    "resourcesGeneratedAt": "2026-12-26T01:18:33+08:00",
-    "filesIndexGeneratedAt": "2026-12-26T01:18:33+08:00",
+    "resourcesGeneratedAt": "2026-12-26T18:25:25+08:00",
+    "filesIndexGeneratedAt": "2026-12-26T18:25:25+08:00",
     "totalHubSubdirs": 33,
     "totalStandaloneCourseRepos": 23,
     "totalSubjects": 36
@@ -36,15 +36,15 @@
           "repo": "Resources-for-freshman-in-AIA",
           "pathPrefix": "微积分上/",
           "label": "大一课程资源总仓 · 微积分上",
-          "indexedCount": 150,
+          "indexedCount": 129,
           "totalRepoFiles": 173,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 53,
-            "真题试卷": 45,
+            "PPT/讲义": 55,
+            "真题试卷": 44,
             "参考答案与解析": 29,
-            "实验/作业/代码": 21,
-            "其他": 2
+            "实验/作业/代码": 0,
+            "其他": 1
           }
         },
         {
@@ -57,11 +57,11 @@
           "totalRepoFiles": 33,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 25,
+            "PPT/讲义": 5,
             "真题试卷": 2,
             "参考答案与解析": 1,
             "实验/作业/代码": 0,
-            "其他": 2
+            "其他": 22
           }
         },
         {
@@ -81,23 +81,23 @@
         }
       ],
       "dedupSummary": {
-        "hubIndexed": 150,
+        "hubIndexed": 129,
         "standaloneIndexed": 30,
         "exactDupCount": 5,
         "exactDupSameSizeCount": 5,
-        "hubUniqueCount": 145,
+        "hubUniqueCount": 124,
         "standaloneUniqueCount": 25,
-        "mergedHubStandaloneDistinct": 175,
+        "mergedHubStandaloneDistinct": 154,
         "noteSharingIndexed": 15,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 190
+        "mergedAllDistinct": 169
       },
       "mergedCategories": {
-        "PPT/讲义": 90,
-        "真题试卷": 46,
+        "PPT/讲义": 72,
+        "真题试卷": 45,
         "参考答案与解析": 29,
-        "实验/作业/代码": 21,
-        "其他": 4
+        "实验/作业/代码": 0,
+        "其他": 23
       },
       "relatedSubjectIds": [
         "calculus-2"
@@ -124,15 +124,15 @@
           "repo": "Resources-for-freshman-in-AIA",
           "pathPrefix": "微积分下/",
           "label": "大一课程资源总仓 · 微积分下",
-          "indexedCount": 56,
+          "indexedCount": 54,
           "totalRepoFiles": 57,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 3,
-            "真题试卷": 25,
+            "PPT/讲义": 0,
+            "真题试卷": 24,
             "参考答案与解析": 25,
-            "实验/作业/代码": 2,
-            "其他": 1
+            "实验/作业/代码": 0,
+            "其他": 5
           }
         },
         {
@@ -188,8 +188,8 @@
           "indexedCount": 2,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 2,
-            "真题试卷": 0,
+            "PPT/讲义": 0,
+            "真题试卷": 2,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
             "其他": 0
@@ -212,23 +212,23 @@
         }
       ],
       "dedupSummary": {
-        "hubIndexed": 56,
+        "hubIndexed": 54,
         "standaloneIndexed": 0,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
-        "hubUniqueCount": 56,
+        "hubUniqueCount": 54,
         "standaloneUniqueCount": 0,
-        "mergedHubStandaloneDistinct": 56,
+        "mergedHubStandaloneDistinct": 54,
         "noteSharingIndexed": 9,
         "presentationsIndexed": 3,
-        "mergedAllDistinct": 68
+        "mergedAllDistinct": 66
       },
       "mergedCategories": {
-        "PPT/讲义": 15,
-        "真题试卷": 25,
+        "PPT/讲义": 10,
+        "真题试卷": 26,
         "参考答案与解析": 25,
-        "实验/作业/代码": 2,
-        "其他": 1
+        "实验/作业/代码": 0,
+        "其他": 5
       },
       "relatedSubjectIds": [
         "calculus-1"
@@ -251,14 +251,14 @@
           "repo": "Resources-for-freshman-in-AIA",
           "pathPrefix": "线性代数/",
           "label": "大一课程资源总仓 · 线性代数",
-          "indexedCount": 58,
+          "indexedCount": 42,
           "totalRepoFiles": 59,
           "isStub": false,
           "categories": {
             "PPT/讲义": 9,
             "真题试卷": 16,
             "参考答案与解析": 16,
-            "实验/作业/代码": 16,
+            "实验/作业/代码": 0,
             "其他": 1
           }
         },
@@ -268,36 +268,36 @@
           "githubRepo": "linear-algebra",
           "pathPrefix": "",
           "label": "独立课程仓 · 线性代数",
-          "indexedCount": 38,
+          "indexedCount": 36,
           "totalRepoFiles": 45,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 9,
-            "真题试卷": 15,
+            "PPT/讲义": 8,
+            "真题试卷": 13,
             "参考答案与解析": 12,
-            "实验/作业/代码": 2,
-            "其他": 0
+            "实验/作业/代码": 0,
+            "其他": 3
           }
         }
       ],
       "dedupSummary": {
-        "hubIndexed": 58,
-        "standaloneIndexed": 38,
+        "hubIndexed": 42,
+        "standaloneIndexed": 36,
         "exactDupCount": 8,
         "exactDupSameSizeCount": 8,
-        "hubUniqueCount": 50,
-        "standaloneUniqueCount": 30,
-        "mergedHubStandaloneDistinct": 88,
+        "hubUniqueCount": 34,
+        "standaloneUniqueCount": 28,
+        "mergedHubStandaloneDistinct": 70,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 88
+        "mergedAllDistinct": 70
       },
       "mergedCategories": {
-        "PPT/讲义": 10,
-        "真题试卷": 31,
+        "PPT/讲义": 9,
+        "真题试卷": 29,
         "参考答案与解析": 28,
-        "实验/作业/代码": 18,
-        "其他": 1
+        "实验/作业/代码": 0,
+        "其他": 4
       },
       "relatedSubjectIds": [],
       "tip": "8 份讲义同名重复；总仓含 14–25 历年真题及文字版/TeX，独立仓独有 9 套 v2.1 双卷（18 份 PDF，含旗舰 2024–2025 与 USTC 系列）+ source_tex。"
@@ -402,15 +402,15 @@
           "repo": "Resources-for-freshman-in-AIA",
           "pathPrefix": "C语言/",
           "label": "大一课程资源总仓 · C语言",
-          "indexedCount": 88,
+          "indexedCount": 80,
           "totalRepoFiles": 88,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 21,
-            "真题试卷": 35,
+            "PPT/讲义": 19,
+            "真题试卷": 30,
             "参考答案与解析": 22,
-            "实验/作业/代码": 8,
-            "其他": 2
+            "实验/作业/代码": 0,
+            "其他": 9
           }
         },
         {
@@ -423,8 +423,8 @@
           "totalRepoFiles": 20,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 10,
-            "真题试卷": 7,
+            "PPT/讲义": 15,
+            "真题试卷": 2,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
             "其他": 0
@@ -432,26 +432,26 @@
         }
       ],
       "dedupSummary": {
-        "hubIndexed": 88,
+        "hubIndexed": 80,
         "standaloneIndexed": 17,
         "exactDupCount": 9,
         "exactDupSameSizeCount": 9,
-        "hubUniqueCount": 64,
+        "hubUniqueCount": 57,
         "standaloneUniqueCount": 8,
-        "mergedHubStandaloneDistinct": 81,
+        "mergedHubStandaloneDistinct": 74,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 81
+        "mergedAllDistinct": 74
       },
       "mergedCategories": {
-        "PPT/讲义": 28,
-        "真题试卷": 27,
+        "PPT/讲义": 27,
+        "真题试卷": 22,
         "参考答案与解析": 17,
-        "实验/作业/代码": 8,
-        "其他": 1
+        "实验/作业/代码": 0,
+        "其他": 8
       },
       "relatedSubjectIds": [],
-      "tip": "独立仓 C语言复习/ 9 份 PDF 全部与总仓重复；独立仓独有第 2–9 章 8 份讲义 PDF；总仓独有「资料分享--兰雁翔」PPTX/真题与 4 套 v2.1 双卷（总仓内另有 15 个重名重复项）。"
+      "tip": "独立仓 C语言复习/ 9 份 PDF 全部与总仓重复；独立仓独有第 2–9 章 8 份讲义 PDF；总仓独有「资料分享--兰雁翔」PPTX/真题与 4 套 v2.1 双卷（总仓内另有 14 个重名重复项）。"
     },
     {
       "id": "circuit-theory",
@@ -469,14 +469,14 @@
           "repo": "Resources-for-freshman-in-AIA",
           "pathPrefix": "电路理论/",
           "label": "大一课程资源总仓 · 电路理论",
-          "indexedCount": 16,
+          "indexedCount": 15,
           "totalRepoFiles": 45,
           "isStub": false,
           "categories": {
             "PPT/讲义": 0,
             "真题试卷": 9,
             "参考答案与解析": 6,
-            "实验/作业/代码": 1,
+            "实验/作业/代码": 0,
             "其他": 0
           }
         },
@@ -505,11 +505,11 @@
           "indexedCount": 9,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 9,
+            "PPT/讲义": 0,
             "真题试卷": 0,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
-            "其他": 0
+            "其他": 9
           }
         },
         {
@@ -529,23 +529,23 @@
         }
       ],
       "dedupSummary": {
-        "hubIndexed": 16,
+        "hubIndexed": 15,
         "standaloneIndexed": 15,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
-        "hubUniqueCount": 16,
+        "hubUniqueCount": 15,
         "standaloneUniqueCount": 15,
-        "mergedHubStandaloneDistinct": 31,
+        "mergedHubStandaloneDistinct": 30,
         "noteSharingIndexed": 9,
         "presentationsIndexed": 1,
-        "mergedAllDistinct": 41
+        "mergedAllDistinct": 40
       },
       "mergedCategories": {
-        "PPT/讲义": 25,
+        "PPT/讲义": 16,
         "真题试卷": 9,
         "参考答案与解析": 6,
-        "实验/作业/代码": 1,
-        "其他": 0
+        "实验/作业/代码": 0,
+        "其他": 9
       },
       "relatedSubjectIds": [
         "electronic-circuit-lab-1"
@@ -573,11 +573,11 @@
           "totalRepoFiles": 8,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 3,
+            "PPT/讲义": 2,
             "真题试卷": 2,
             "参考答案与解析": 2,
             "实验/作业/代码": 0,
-            "其他": 1
+            "其他": 2
           }
         }
       ],
@@ -594,11 +594,11 @@
         "mergedAllDistinct": 8
       },
       "mergedCategories": {
-        "PPT/讲义": 3,
+        "PPT/讲义": 2,
         "真题试卷": 2,
         "参考答案与解析": 2,
         "实验/作业/代码": 0,
-        "其他": 1
+        "其他": 2
       },
       "relatedSubjectIds": [],
       "tip": "仅大一总仓收录（含复习重点与 1 套 v2.1 双卷）。"
@@ -623,11 +623,11 @@
           "totalRepoFiles": 8,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 7,
+            "PPT/讲义": 0,
             "真题试卷": 0,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
-            "其他": 1
+            "其他": 8
           }
         }
       ],
@@ -644,11 +644,11 @@
         "mergedAllDistinct": 8
       },
       "mergedCategories": {
-        "PPT/讲义": 7,
+        "PPT/讲义": 0,
         "真题试卷": 0,
         "参考答案与解析": 0,
         "实验/作业/代码": 0,
-        "其他": 1
+        "其他": 8
       },
       "relatedSubjectIds": [],
       "tip": "仅大一总仓收录（视听说 3/4 听力原文与 Unit 资料）。"
@@ -674,8 +674,8 @@
           "totalRepoFiles": 57,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 19,
-            "真题试卷": 7,
+            "PPT/讲义": 20,
+            "真题试卷": 6,
             "参考答案与解析": 5,
             "实验/作业/代码": 0,
             "其他": 1
@@ -687,39 +687,39 @@
           "githubRepo": "Digital-circuit",
           "pathPrefix": "",
           "label": "独立课程仓 · 数字电路",
-          "indexedCount": 40,
-          "totalRepoFiles": 45,
+          "indexedCount": 60,
+          "totalRepoFiles": 65,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 36,
+            "PPT/讲义": 38,
             "真题试卷": 0,
-            "参考答案与解析": 2,
+            "参考答案与解析": 4,
             "实验/作业/代码": 2,
-            "其他": 0
+            "其他": 16
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 32,
-        "standaloneIndexed": 40,
+        "standaloneIndexed": 60,
         "exactDupCount": 7,
         "exactDupSameSizeCount": 7,
         "hubUniqueCount": 24,
-        "standaloneUniqueCount": 33,
-        "mergedHubStandaloneDistinct": 64,
+        "standaloneUniqueCount": 53,
+        "mergedHubStandaloneDistinct": 84,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 64
+        "mergedAllDistinct": 84
       },
       "mergedCategories": {
-        "PPT/讲义": 47,
-        "真题试卷": 7,
-        "参考答案与解析": 7,
+        "PPT/讲义": 50,
+        "真题试卷": 6,
+        "参考答案与解析": 9,
         "实验/作业/代码": 2,
-        "其他": 1
+        "其他": 17
       },
       "relatedSubjectIds": [],
-      "tip": "「数电笔记-lxm」7 份 PDF 在两处完全重复；独立仓独有「数电讲义」13 份及根目录 20 份课件/作业/Verilog；总仓独有复习资料、历年真题与 3 套 v2.1 双卷。"
+      "tip": "「数电笔记-lxm」7 份 PDF 在两处完全重复；独立仓含 60 份可见资料（独有 PPT 15 份、解析 5 份、「数电讲义」13 份及根目录 20 份课件/作业/Verilog）；总仓独有复习资料、历年真题与 3 套 v2.1 双卷。"
     },
     {
       "id": "numerical-methods",
@@ -754,15 +754,15 @@
           "githubRepo": "Numerical-Methods",
           "pathPrefix": "",
           "label": "独立课程仓 · 数值计算方法",
-          "indexedCount": 23,
-          "totalRepoFiles": 28,
+          "indexedCount": 34,
+          "totalRepoFiles": 40,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 23,
+            "PPT/讲义": 31,
             "真题试卷": 0,
             "参考答案与解析": 0,
-            "实验/作业/代码": 0,
-            "其他": 0
+            "实验/作业/代码": 1,
+            "其他": 2
           }
         },
         {
@@ -783,25 +783,25 @@
       ],
       "dedupSummary": {
         "hubIndexed": 15,
-        "standaloneIndexed": 23,
+        "standaloneIndexed": 34,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 15,
-        "standaloneUniqueCount": 23,
-        "mergedHubStandaloneDistinct": 38,
+        "standaloneUniqueCount": 34,
+        "mergedHubStandaloneDistinct": 49,
         "noteSharingIndexed": 1,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 39
+        "mergedAllDistinct": 50
       },
       "mergedCategories": {
-        "PPT/讲义": 24,
+        "PPT/讲义": 32,
         "真题试卷": 10,
         "参考答案与解析": 5,
-        "实验/作业/代码": 0,
-        "其他": 0
+        "实验/作业/代码": 1,
+        "其他": 2
       },
       "relatedSubjectIds": [],
-      "tip": "零重复 100% 互补：独立仓含全部 21 份 PPTX 课件 + 2 本参考书；大二总仓含 5 份往年题 + 5 套 v2.1 双卷；Note-Sharing 另有 1 份复习笔记。"
+      "tip": "零重复 100% 互补：独立仓含 34 份可见资料（21 份 PPTX 课件 + 10 份补充 PPT + 1 份作业 + 2 本参考书）；大二总仓含 5 份往年题 + 5 套 v2.1 双卷；Note-Sharing 另有 1 份复习笔记。"
     },
     {
       "id": "intro-to-ai",
@@ -824,11 +824,11 @@
           "totalRepoFiles": 6,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 1,
+            "PPT/讲义": 0,
             "真题试卷": 3,
             "参考答案与解析": 1,
             "实验/作业/代码": 0,
-            "其他": 1
+            "其他": 2
           }
         },
         {
@@ -837,11 +837,11 @@
           "githubRepo": "Introduction-to-Artificial-Intelligence",
           "pathPrefix": "",
           "label": "独立课程仓 · 人工智能导论",
-          "indexedCount": 20,
-          "totalRepoFiles": 21,
+          "indexedCount": 36,
+          "totalRepoFiles": 69,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 18,
+            "PPT/讲义": 34,
             "真题试卷": 0,
             "参考答案与解析": 0,
             "实验/作业/代码": 2,
@@ -856,35 +856,35 @@
           "indexedCount": 5,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 3,
+            "PPT/讲义": 2,
             "真题试卷": 1,
             "参考答案与解析": 1,
             "实验/作业/代码": 0,
-            "其他": 0
+            "其他": 1
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 6,
-        "standaloneIndexed": 20,
+        "standaloneIndexed": 36,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 6,
-        "standaloneUniqueCount": 20,
-        "mergedHubStandaloneDistinct": 26,
+        "standaloneUniqueCount": 36,
+        "mergedHubStandaloneDistinct": 42,
         "noteSharingIndexed": 5,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 29
+        "mergedAllDistinct": 45
       },
       "mergedCategories": {
-        "PPT/讲义": 21,
+        "PPT/讲义": 36,
         "真题试卷": 3,
         "参考答案与解析": 2,
         "实验/作业/代码": 2,
-        "其他": 1
+        "其他": 2
       },
       "relatedSubjectIds": [],
-      "tip": "零重复 100% 互补：独立仓含 2026 课件（18 份）与 2 份作业；大二总仓含真题与 1 套 v2.1 双卷；Note-Sharing/李明皓 另有 3 份独有解析/知识点（2 份与总仓重复）。"
+      "tip": "零重复 100% 互补：独立仓含 36 份可见资料（2026 课件与作业 20 份 + 补充 PPT 16 份）；大二总仓含真题与 1 套 v2.1 双卷；Note-Sharing/李明皓 另有 3 份独有解析/知识点（2 份与总仓重复）。"
     },
     {
       "id": "data-structure",
@@ -919,13 +919,13 @@
           "githubRepo": "Data-Structure",
           "pathPrefix": "",
           "label": "独立课程仓 · 数据结构",
-          "indexedCount": 45,
-          "totalRepoFiles": 50,
+          "indexedCount": 85,
+          "totalRepoFiles": 113,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 44,
+            "PPT/讲义": 82,
             "真题试卷": 0,
-            "参考答案与解析": 0,
+            "参考答案与解析": 2,
             "实验/作业/代码": 1,
             "其他": 0
           }
@@ -938,11 +938,11 @@
           "indexedCount": 19,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 18,
-            "真题试卷": 0,
+            "PPT/讲义": 2,
+            "真题试卷": 2,
             "参考答案与解析": 0,
-            "实验/作业/代码": 0,
-            "其他": 1
+            "实验/作业/代码": 1,
+            "其他": 14
           }
         },
         {
@@ -963,25 +963,25 @@
       ],
       "dedupSummary": {
         "hubIndexed": 19,
-        "standaloneIndexed": 45,
+        "standaloneIndexed": 85,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 19,
-        "standaloneUniqueCount": 45,
-        "mergedHubStandaloneDistinct": 64,
+        "standaloneUniqueCount": 85,
+        "mergedHubStandaloneDistinct": 104,
         "noteSharingIndexed": 23,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 86
+        "mergedAllDistinct": 127
       },
       "mergedCategories": {
-        "PPT/讲义": 66,
-        "真题试卷": 12,
-        "参考答案与解析": 6,
-        "实验/作业/代码": 1,
-        "其他": 1
+        "PPT/讲义": 88,
+        "真题试卷": 14,
+        "参考答案与解析": 8,
+        "实验/作业/代码": 2,
+        "其他": 15
       },
       "relatedSubjectIds": [],
-      "tip": "零重复 100% 互补：独立仓含人工智能/自动化/电信 3 版课件（45 份）；大二总仓含 6 份历年真题 + 6 套 v2.1 双卷；Note-Sharing 另有 23 份笔记/汇编。"
+      "tip": "零重复 100% 互补：独立仓含 85 份可见资料（人工智能/自动化/电信 3 版课件 46 份 + 补充 PPT 33 份 + 5 份解析与 1 份作业）；大二总仓含 6 份历年真题 + 6 套 v2.1 双卷；Note-Sharing 另有 23 份笔记/汇编。"
     },
     {
       "id": "signals-and-systems",
@@ -1018,11 +1018,11 @@
           "githubRepo": "Introduction-to-Signals-and-Systems",
           "pathPrefix": "",
           "label": "独立课程仓 · 信号与系统引论",
-          "indexedCount": 12,
-          "totalRepoFiles": 15,
+          "indexedCount": 23,
+          "totalRepoFiles": 48,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 0,
+            "PPT/讲义": 11,
             "真题试卷": 0,
             "参考答案与解析": 12,
             "实验/作业/代码": 0,
@@ -1037,11 +1037,11 @@
           "indexedCount": 1,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 1,
+            "PPT/讲义": 0,
             "真题试卷": 0,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
-            "其他": 0
+            "其他": 1
           }
         },
         {
@@ -1062,25 +1062,25 @@
       ],
       "dedupSummary": {
         "hubIndexed": 7,
-        "standaloneIndexed": 12,
+        "standaloneIndexed": 23,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 7,
-        "standaloneUniqueCount": 12,
-        "mergedHubStandaloneDistinct": 19,
+        "standaloneUniqueCount": 23,
+        "mergedHubStandaloneDistinct": 30,
         "noteSharingIndexed": 9,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 28
+        "mergedAllDistinct": 39
       },
       "mergedCategories": {
-        "PPT/讲义": 9,
+        "PPT/讲义": 19,
         "真题试卷": 4,
         "参考答案与解析": 14,
         "实验/作业/代码": 0,
-        "其他": 1
+        "其他": 2
       },
       "relatedSubjectIds": [],
-      "tip": "零重复 100% 互补：独立仓含第 1–12 章习题解析；大二总仓含 2 份真题 + 2 套 v2.1 双卷；Note-Sharing 另有 9 份公式整理与手写笔记。"
+      "tip": "零重复 100% 互补：独立仓含 23 份可见资料（第 1–12 章习题解析 + 7 份 PPT + 4 份补充解析）；大二总仓含 2 份真题 + 2 套 v2.1 双卷；Note-Sharing 另有 9 份公式整理与手写笔记。"
     },
     {
       "id": "automatic-control-1",
@@ -1118,14 +1118,14 @@
           "githubRepo": "Principles-of-Automatic-Control",
           "pathPrefix": "",
           "label": "独立课程仓 · 自动控制原理（一）",
-          "indexedCount": 23,
-          "totalRepoFiles": 27,
+          "indexedCount": 44,
+          "totalRepoFiles": 49,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 15,
+            "PPT/讲义": 35,
             "真题试卷": 0,
             "参考答案与解析": 8,
-            "实验/作业/代码": 0,
+            "实验/作业/代码": 1,
             "其他": 0
           }
         },
@@ -1137,37 +1137,37 @@
           "indexedCount": 13,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 12,
+            "PPT/讲义": 6,
             "真题试卷": 0,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
-            "其他": 1
+            "其他": 7
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 7,
-        "standaloneIndexed": 23,
+        "standaloneIndexed": 44,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 7,
-        "standaloneUniqueCount": 23,
-        "mergedHubStandaloneDistinct": 30,
+        "standaloneUniqueCount": 44,
+        "mergedHubStandaloneDistinct": 51,
         "noteSharingIndexed": 13,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 43
+        "mergedAllDistinct": 64
       },
       "mergedCategories": {
-        "PPT/讲义": 27,
+        "PPT/讲义": 41,
         "真题试卷": 4,
         "参考答案与解析": 11,
-        "实验/作业/代码": 0,
-        "其他": 1
+        "实验/作业/代码": 1,
+        "其他": 7
       },
       "relatedSubjectIds": [
         "automatic-control-2"
       ],
-      "tip": "零重复 100% 互补：独立仓含 15 份课件 + 8 份习题解答；大二总仓含真题集 + 3 套 v2.1 双卷；Note-Sharing 另有 13 份汇编笔记。"
+      "tip": "零重复 100% 互补：独立仓含 44 份可见资料（35 份课件/PPT + 8 份习题解答 + 1 份解析）；大二总仓含真题集 + 3 套 v2.1 双卷；Note-Sharing 另有 13 份汇编笔记。"
     },
     {
       "id": "college-physics-2",
@@ -1205,15 +1205,15 @@
           "githubRepo": "Physics",
           "pathPrefix": "",
           "label": "独立课程仓 · 大学物理（下）",
-          "indexedCount": 20,
-          "totalRepoFiles": 23,
+          "indexedCount": 26,
+          "totalRepoFiles": 29,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 20,
-            "真题试卷": 0,
+            "PPT/讲义": 16,
+            "真题试卷": 1,
             "参考答案与解析": 0,
-            "实验/作业/代码": 0,
-            "其他": 0
+            "实验/作业/代码": 1,
+            "其他": 8
           }
         },
         {
@@ -1239,10 +1239,10 @@
           "indexedCount": 1,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 1,
+            "PPT/讲义": 0,
             "真题试卷": 0,
             "参考答案与解析": 0,
-            "实验/作业/代码": 0,
+            "实验/作业/代码": 1,
             "其他": 0
           }
         },
@@ -1264,27 +1264,27 @@
       ],
       "dedupSummary": {
         "hubIndexed": 23,
-        "standaloneIndexed": 20,
+        "standaloneIndexed": 26,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 23,
-        "standaloneUniqueCount": 20,
-        "mergedHubStandaloneDistinct": 43,
+        "standaloneUniqueCount": 26,
+        "mergedHubStandaloneDistinct": 49,
         "noteSharingIndexed": 19,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 62
+        "mergedAllDistinct": 68
       },
       "mergedCategories": {
-        "PPT/讲义": 40,
-        "真题试卷": 11,
+        "PPT/讲义": 35,
+        "真题试卷": 12,
         "参考答案与解析": 10,
-        "实验/作业/代码": 0,
-        "其他": 1
+        "实验/作业/代码": 2,
+        "其他": 9
       },
       "relatedSubjectIds": [
         "college-physics-1"
       ],
-      "tip": "零重复 100% 互补：独立仓 Physics-2（GitHub 仓 Physics）含课件/复习/实验笔记；大二总仓「大学物理」实际为大物二真题与 1 套 v2.1 双卷；Note-Sharing 另有 19 份笔记与实验报告。"
+      "tip": "零重复 100% 互补：独立仓 Physics-2（GitHub 仓 Physics）含 26 份课件/复习/实验笔记；大二总仓「大学物理」实际为大物二真题与 1 套 v2.1 双卷；Note-Sharing 另有 19 份笔记与实验报告。"
     },
     {
       "id": "complex-functions",
@@ -1320,11 +1320,11 @@
           "githubRepo": "AIAADC-Complex-Functions-and-Integral-Transforms",
           "pathPrefix": "",
           "label": "独立课程仓 · 复变函数与积分变换",
-          "indexedCount": 35,
-          "totalRepoFiles": 38,
+          "indexedCount": 37,
+          "totalRepoFiles": 40,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 29,
+            "PPT/讲义": 31,
             "真题试卷": 4,
             "参考答案与解析": 2,
             "实验/作业/代码": 0,
@@ -1334,25 +1334,25 @@
       ],
       "dedupSummary": {
         "hubIndexed": 1,
-        "standaloneIndexed": 35,
+        "standaloneIndexed": 37,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 1,
-        "standaloneUniqueCount": 35,
-        "mergedHubStandaloneDistinct": 36,
+        "standaloneUniqueCount": 37,
+        "mergedHubStandaloneDistinct": 38,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 36
+        "mergedAllDistinct": 38
       },
       "mergedCategories": {
-        "PPT/讲义": 29,
+        "PPT/讲义": 31,
         "真题试卷": 4,
         "参考答案与解析": 2,
         "实验/作业/代码": 0,
         "其他": 1
       },
       "relatedSubjectIds": [],
-      "tip": "总仓为 1 份 README 跳转桩，全部 35 份索引资料（含 2 套 v2.1 双卷）均在独立仓。"
+      "tip": "总仓为 1 份 README 跳转桩，全部 37 份可见索引资料（含 2 套 v2.1 双卷与补充 PPT）均在独立仓。"
     },
     {
       "id": "analog-electronics",
@@ -1387,13 +1387,13 @@
           "githubRepo": "Analog-Electronics-Technology",
           "pathPrefix": "",
           "label": "独立课程仓 · 模拟电子技术",
-          "indexedCount": 30,
-          "totalRepoFiles": 33,
+          "indexedCount": 49,
+          "totalRepoFiles": 52,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 12,
-            "真题试卷": 11,
-            "参考答案与解析": 7,
+            "PPT/讲义": 31,
+            "真题试卷": 10,
+            "参考答案与解析": 8,
             "实验/作业/代码": 0,
             "其他": 0
           }
@@ -1401,20 +1401,20 @@
       ],
       "dedupSummary": {
         "hubIndexed": 1,
-        "standaloneIndexed": 30,
+        "standaloneIndexed": 49,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 1,
-        "standaloneUniqueCount": 30,
-        "mergedHubStandaloneDistinct": 31,
+        "standaloneUniqueCount": 49,
+        "mergedHubStandaloneDistinct": 50,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 31
+        "mergedAllDistinct": 50
       },
       "mergedCategories": {
-        "PPT/讲义": 12,
-        "真题试卷": 11,
-        "参考答案与解析": 7,
+        "PPT/讲义": 31,
+        "真题试卷": 10,
+        "参考答案与解析": 8,
         "实验/作业/代码": 0,
         "其他": 1
       },
@@ -1422,7 +1422,7 @@
         "analog-electronics-lab",
         "electronic-circuit-lab-1"
       ],
-      "tip": "总仓「模拟电路」为 1 份 README 跳转桩，全部理论/真题/4 套 v2.1 双卷均在独立仓；可关联大二总仓「模电实验」5 份实验报告。"
+      "tip": "总仓「模拟电路」为 1 份 README 跳转桩，全部 49 份可见理论/讲义/真题/4 套 v2.1 双卷均在独立仓；可关联大二总仓「模电实验」5 份实验报告。"
     },
     {
       "id": "discrete-math",
@@ -1458,39 +1458,39 @@
           "githubRepo": "Discrete-Mathematics",
           "pathPrefix": "",
           "label": "独立课程仓 · 离散数学",
-          "indexedCount": 24,
-          "totalRepoFiles": 27,
+          "indexedCount": 25,
+          "totalRepoFiles": 28,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 15,
-            "真题试卷": 5,
+            "PPT/讲义": 9,
+            "真题试卷": 4,
             "参考答案与解析": 4,
             "实验/作业/代码": 0,
-            "其他": 0
+            "其他": 8
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 1,
-        "standaloneIndexed": 24,
+        "standaloneIndexed": 25,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 1,
-        "standaloneUniqueCount": 24,
-        "mergedHubStandaloneDistinct": 25,
+        "standaloneUniqueCount": 25,
+        "mergedHubStandaloneDistinct": 26,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 25
+        "mergedAllDistinct": 26
       },
       "mergedCategories": {
-        "PPT/讲义": 15,
-        "真题试卷": 5,
+        "PPT/讲义": 9,
+        "真题试卷": 4,
         "参考答案与解析": 4,
         "实验/作业/代码": 0,
-        "其他": 1
+        "其他": 9
       },
       "relatedSubjectIds": [],
-      "tip": "总仓为 1 份 README 跳转桩，全部 24 份索引资料（含 2 套 v2.1 双卷）均在独立仓。"
+      "tip": "总仓为 1 份 README 跳转桩，全部 25 份可见索引资料（含 2 套 v2.1 双卷与补充解析）均在独立仓。"
     },
     {
       "id": "analog-electronics-lab",
@@ -1616,11 +1616,11 @@
           "totalRepoFiles": 106,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 6,
-            "真题试卷": 11,
+            "PPT/讲义": 5,
+            "真题试卷": 10,
             "参考答案与解析": 8,
             "实验/作业/代码": 0,
-            "其他": 2
+            "其他": 4
           }
         }
       ],
@@ -1637,11 +1637,11 @@
         "mergedAllDistinct": 27
       },
       "mergedCategories": {
-        "PPT/讲义": 6,
-        "真题试卷": 11,
+        "PPT/讲义": 5,
+        "真题试卷": 10,
         "参考答案与解析": 8,
         "实验/作业/代码": 0,
-        "其他": 2
+        "其他": 4
       },
       "relatedSubjectIds": [],
       "tip": "仅大二总仓收录（totalFiles=106：26 PDF + 75 PNG + 4 JPG + 1 MD；含 5 套 v2.1 双卷）。"
@@ -1669,8 +1669,8 @@
             "PPT/讲义": 3,
             "真题试卷": 1,
             "参考答案与解析": 0,
-            "实验/作业/代码": 0,
-            "其他": 1
+            "实验/作业/代码": 1,
+            "其他": 0
           }
         }
       ],
@@ -1690,8 +1690,8 @@
         "PPT/讲义": 3,
         "真题试卷": 1,
         "参考答案与解析": 0,
-        "实验/作业/代码": 0,
-        "其他": 1
+        "实验/作业/代码": 1,
+        "其他": 0
       },
       "relatedSubjectIds": [],
       "tip": "仅大二总仓收录 5 份复习与题库资料。"
@@ -1711,41 +1711,41 @@
           "repo": "Resources-for-sophomore-in-AIA",
           "pathPrefix": "运筹学/",
           "label": "大二课程资源总仓 · 运筹学",
-          "indexedCount": 16,
-          "totalRepoFiles": 17,
+          "indexedCount": 59,
+          "totalRepoFiles": 72,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 0,
-            "真题试卷": 10,
-            "参考答案与解析": 5,
-            "实验/作业/代码": 0,
+            "PPT/讲义": 37,
+            "真题试卷": 13,
+            "参考答案与解析": 7,
+            "实验/作业/代码": 1,
             "其他": 1
           }
         }
       ],
       "dedupSummary": {
-        "hubIndexed": 16,
+        "hubIndexed": 59,
         "standaloneIndexed": 0,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
-        "hubUniqueCount": 16,
+        "hubUniqueCount": 59,
         "standaloneUniqueCount": 0,
-        "mergedHubStandaloneDistinct": 16,
+        "mergedHubStandaloneDistinct": 59,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 16
+        "mergedAllDistinct": 59
       },
       "mergedCategories": {
-        "PPT/讲义": 0,
-        "真题试卷": 10,
-        "参考答案与解析": 5,
-        "实验/作业/代码": 0,
+        "PPT/讲义": 37,
+        "真题试卷": 13,
+        "参考答案与解析": 7,
+        "实验/作业/代码": 1,
         "其他": 1
       },
       "relatedSubjectIds": [
         "optimization-theory"
       ],
-      "tip": "仅大二总仓收录 5 份往年卷 + 5 套 v2.1 双卷；可与大三「最优化理论与方法」弱关联。"
+      "tip": "仅大二总仓收录 59 份可见资料（34 份 PPT 课件 + 7 份真题 + 7 份解析 + 5 套 v2.1 双卷 + 指南）；可与大三「最优化理论与方法」弱关联。"
     },
     {
       "id": "database-tech",
@@ -1767,11 +1767,11 @@
           "totalRepoFiles": 20,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 13,
+            "PPT/讲义": 14,
             "真题试卷": 2,
             "参考答案与解析": 2,
             "实验/作业/代码": 0,
-            "其他": 1
+            "其他": 0
           }
         },
         {
@@ -1782,11 +1782,11 @@
           "indexedCount": 26,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 18,
-            "真题试卷": 0,
+            "PPT/讲义": 0,
+            "真题试卷": 10,
             "参考答案与解析": 7,
             "实验/作业/代码": 0,
-            "其他": 1
+            "其他": 9
           }
         }
       ],
@@ -1803,11 +1803,11 @@
         "mergedAllDistinct": 44
       },
       "mergedCategories": {
-        "PPT/讲义": 31,
-        "真题试卷": 2,
+        "PPT/讲义": 14,
+        "真题试卷": 12,
         "参考答案与解析": 9,
         "实验/作业/代码": 0,
-        "其他": 2
+        "其他": 9
       },
       "relatedSubjectIds": [],
       "tip": "无独立仓，但 Note-Sharing/李明皓 有 26 份互补练习/模板/汇编！总仓含课件 + 1 套 v2.1 双卷。"
@@ -1931,11 +1931,11 @@
           "totalRepoFiles": 3,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 2,
+            "PPT/讲义": 1,
             "真题试卷": 0,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
-            "其他": 1
+            "其他": 2
           }
         },
         {
@@ -1944,14 +1944,14 @@
           "githubRepo": "Pattern-Recognition-and-Machine-Learning",
           "pathPrefix": "",
           "label": "独立课程仓 · 模式识别与机器学习",
-          "indexedCount": 19,
-          "totalRepoFiles": 20,
+          "indexedCount": 59,
+          "totalRepoFiles": 63,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 19,
+            "PPT/讲义": 43,
             "真题试卷": 0,
-            "参考答案与解析": 0,
-            "实验/作业/代码": 0,
+            "参考答案与解析": 7,
+            "实验/作业/代码": 9,
             "其他": 0
           }
         },
@@ -1973,25 +1973,25 @@
       ],
       "dedupSummary": {
         "hubIndexed": 3,
-        "standaloneIndexed": 19,
+        "standaloneIndexed": 59,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 3,
-        "standaloneUniqueCount": 19,
-        "mergedHubStandaloneDistinct": 22,
+        "standaloneUniqueCount": 59,
+        "mergedHubStandaloneDistinct": 62,
         "noteSharingIndexed": 1,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 22
+        "mergedAllDistinct": 62
       },
       "mergedCategories": {
-        "PPT/讲义": 21,
+        "PPT/讲义": 44,
         "真题试卷": 0,
-        "参考答案与解析": 0,
-        "实验/作业/代码": 0,
-        "其他": 1
+        "参考答案与解析": 7,
+        "实验/作业/代码": 9,
+        "其他": 2
       },
       "relatedSubjectIds": [],
-      "tip": "零重复互补：独立仓含 19 份课件/PPT；大三总仓含 2 份复习笔记 PDF（其中伍逸飞笔记与 Note-Sharing 同名重复）。"
+      "tip": "零重复互补：独立仓含 59 份可见资料（41 份 PPT 课件 + 8 份作业 + 10 份解析）；大三总仓含 2 份复习笔记 PDF + README（其中伍逸飞笔记与 Note-Sharing 同名重复）。"
     },
     {
       "id": "automatic-control-2",
@@ -2029,41 +2029,41 @@
           "githubRepo": "Principles-of-Automatic-Control-",
           "pathPrefix": "",
           "label": "独立课程仓 · 自动控制原理（二）",
-          "indexedCount": 50,
-          "totalRepoFiles": 55,
+          "indexedCount": 94,
+          "totalRepoFiles": 99,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 45,
+            "PPT/讲义": 74,
             "真题试卷": 1,
             "参考答案与解析": 4,
             "实验/作业/代码": 0,
-            "其他": 0
+            "其他": 15
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 3,
-        "standaloneIndexed": 50,
+        "standaloneIndexed": 94,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 3,
-        "standaloneUniqueCount": 50,
-        "mergedHubStandaloneDistinct": 53,
+        "standaloneUniqueCount": 94,
+        "mergedHubStandaloneDistinct": 97,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 53
+        "mergedAllDistinct": 97
       },
       "mergedCategories": {
-        "PPT/讲义": 45,
+        "PPT/讲义": 74,
         "真题试卷": 2,
         "参考答案与解析": 5,
         "实验/作业/代码": 0,
-        "其他": 1
+        "其他": 16
       },
       "relatedSubjectIds": [
         "automatic-control-1"
       ],
-      "tip": "零重复互补：独立仓（仓名末尾带 `-`）含 50 份中英文课件/作业答案/旧卷；大三总仓含 1 套 2019–2020 A 卷 v2.1 双卷。"
+      "tip": "零重复互补：独立仓（仓名末尾带 `-`）含 94 份可见中英文课件/PPT/作业答案/解析/旧卷；大三总仓含 1 套 2019–2020 A 卷 v2.1 双卷。"
     },
     {
       "id": "computer-networks",
@@ -2098,15 +2098,15 @@
           "githubRepo": "Computer-Networks",
           "pathPrefix": "",
           "label": "独立课程仓 · 计算机网络",
-          "indexedCount": 73,
-          "totalRepoFiles": 78,
+          "indexedCount": 77,
+          "totalRepoFiles": 83,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 35,
-            "真题试卷": 29,
+            "PPT/讲义": 33,
+            "真题试卷": 30,
             "参考答案与解析": 9,
             "实验/作业/代码": 0,
-            "其他": 0
+            "其他": 5
           }
         },
         {
@@ -2127,25 +2127,25 @@
       ],
       "dedupSummary": {
         "hubIndexed": 3,
-        "standaloneIndexed": 73,
+        "standaloneIndexed": 77,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 3,
-        "standaloneUniqueCount": 72,
-        "mergedHubStandaloneDistinct": 75,
+        "standaloneUniqueCount": 77,
+        "mergedHubStandaloneDistinct": 80,
         "noteSharingIndexed": 1,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 76
+        "mergedAllDistinct": 81
       },
       "mergedCategories": {
-        "PPT/讲义": 35,
-        "真题试卷": 30,
+        "PPT/讲义": 34,
+        "真题试卷": 31,
         "参考答案与解析": 10,
         "实验/作业/代码": 0,
-        "其他": 1
+        "其他": 6
       },
       "relatedSubjectIds": [],
-      "tip": "零重复互补：独立仓含 73 份中英文课件/吴斌笔记/习题/题库；大三总仓含 1 套试题一（学生版）v2.1 双卷；Note-Sharing/伍逸飞 独有 1 份计网笔记。"
+      "tip": "零重复互补：独立仓含 77 份可见中英文课件/吴斌笔记/习题/题库/解析；大三总仓含 1 套试题一（学生版）v2.1 双卷；Note-Sharing/伍逸飞 独有 1 份计网笔记。"
     },
     {
       "id": "sensor-principles",
@@ -2180,39 +2180,39 @@
           "githubRepo": "Sensor-Principles-and-Applications",
           "pathPrefix": "",
           "label": "独立课程仓 · 传感技术",
-          "indexedCount": 7,
-          "totalRepoFiles": 10,
+          "indexedCount": 20,
+          "totalRepoFiles": 23,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 2,
-            "真题试卷": 2,
+            "PPT/讲义": 15,
+            "真题试卷": 1,
             "参考答案与解析": 1,
             "实验/作业/代码": 2,
-            "其他": 0
+            "其他": 1
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 1,
-        "standaloneIndexed": 7,
+        "standaloneIndexed": 20,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 1,
-        "standaloneUniqueCount": 7,
-        "mergedHubStandaloneDistinct": 8,
+        "standaloneUniqueCount": 20,
+        "mergedHubStandaloneDistinct": 21,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 8
+        "mergedAllDistinct": 21
       },
       "mergedCategories": {
-        "PPT/讲义": 2,
-        "真题试卷": 2,
+        "PPT/讲义": 15,
+        "真题试卷": 1,
         "参考答案与解析": 1,
         "实验/作业/代码": 2,
-        "其他": 1
+        "其他": 2
       },
       "relatedSubjectIds": [],
-      "tip": "总仓为 1 份 README 跳转桩，全部 7 份索引资料（含 1 套 v2.1 双卷）均在独立仓。"
+      "tip": "总仓为 1 份 README 跳转桩，全部 20 份可见索引资料（含 PPT/作业/解析与 1 套 v2.1 双卷）均在独立仓。"
     },
     {
       "id": "microcomputers",
@@ -2247,41 +2247,41 @@
           "githubRepo": "Principles-of-Microcomputers",
           "pathPrefix": "",
           "label": "独立课程仓 · 微机原理",
-          "indexedCount": 21,
-          "totalRepoFiles": 24,
+          "indexedCount": 43,
+          "totalRepoFiles": 46,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 7,
-            "真题试卷": 0,
-            "参考答案与解析": 0,
-            "实验/作业/代码": 2,
-            "其他": 12
+            "PPT/讲义": 21,
+            "真题试卷": 5,
+            "参考答案与解析": 1,
+            "实验/作业/代码": 7,
+            "其他": 9
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 1,
-        "standaloneIndexed": 21,
+        "standaloneIndexed": 43,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 1,
-        "standaloneUniqueCount": 21,
-        "mergedHubStandaloneDistinct": 22,
+        "standaloneUniqueCount": 43,
+        "mergedHubStandaloneDistinct": 44,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 22
+        "mergedAllDistinct": 44
       },
       "mergedCategories": {
-        "PPT/讲义": 7,
-        "真题试卷": 0,
-        "参考答案与解析": 0,
-        "实验/作业/代码": 2,
-        "其他": 13
+        "PPT/讲义": 21,
+        "真题试卷": 5,
+        "参考答案与解析": 1,
+        "实验/作业/代码": 7,
+        "其他": 10
       },
       "relatedSubjectIds": [
         "computer-organization"
       ],
-      "tip": "总仓为 1 份 README 跳转桩，全部 21 份索引资料（课件/实验指导书/星研手册/补丁）均在独立仓。"
+      "tip": "总仓为 1 份 README 跳转桩，全部 43 份可见索引资料（课件/实验指导书/真题/解析/星研手册/补丁）均在独立仓。"
     },
     {
       "id": "electric-machines",
@@ -2317,39 +2317,39 @@
           "githubRepo": "Fundamentals-of-Electric-Machines-and-Drives",
           "pathPrefix": "",
           "label": "独立课程仓 · 电机拖动基础",
-          "indexedCount": 9,
-          "totalRepoFiles": 27,
+          "indexedCount": 31,
+          "totalRepoFiles": 54,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 9,
+            "PPT/讲义": 19,
             "真题试卷": 0,
             "参考答案与解析": 0,
-            "实验/作业/代码": 0,
-            "其他": 0
+            "实验/作业/代码": 6,
+            "其他": 6
           }
         }
       ],
       "dedupSummary": {
         "hubIndexed": 1,
-        "standaloneIndexed": 9,
+        "standaloneIndexed": 31,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 1,
-        "standaloneUniqueCount": 9,
-        "mergedHubStandaloneDistinct": 10,
+        "standaloneUniqueCount": 31,
+        "mergedHubStandaloneDistinct": 32,
         "noteSharingIndexed": 0,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 10
+        "mergedAllDistinct": 32
       },
       "mergedCategories": {
-        "PPT/讲义": 9,
+        "PPT/讲义": 19,
         "真题试卷": 0,
         "参考答案与解析": 0,
-        "实验/作业/代码": 0,
-        "其他": 1
+        "实验/作业/代码": 6,
+        "其他": 7
       },
       "relatedSubjectIds": [],
-      "tip": "总仓为 1 份 README 跳转桩，全部资料（9 份索引文档 + 17 份未索引相量图文件）均在独立仓。"
+      "tip": "总仓为 1 份 README 跳转桩，全部资料（31 份可见索引文档含 PPT/作业/解析 + 17 份相量图等 23 份非索引配图与辅助文件）均在独立仓。"
     },
     {
       "id": "optimization-theory",
@@ -2422,15 +2422,15 @@
           "githubRepo": "Physics",
           "pathPrefix": "",
           "label": "独立课程仓 · 大学物理（上）",
-          "indexedCount": 16,
-          "totalRepoFiles": 16,
+          "indexedCount": 25,
+          "totalRepoFiles": 25,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 16,
-            "真题试卷": 0,
+            "PPT/讲义": 17,
+            "真题试卷": 2,
             "参考答案与解析": 0,
             "实验/作业/代码": 0,
-            "其他": 0
+            "其他": 6
           }
         },
         {
@@ -2451,27 +2451,27 @@
       ],
       "dedupSummary": {
         "hubIndexed": 0,
-        "standaloneIndexed": 16,
+        "standaloneIndexed": 25,
         "exactDupCount": 0,
         "exactDupSameSizeCount": 0,
         "hubUniqueCount": 0,
-        "standaloneUniqueCount": 16,
-        "mergedHubStandaloneDistinct": 16,
+        "standaloneUniqueCount": 25,
+        "mergedHubStandaloneDistinct": 25,
         "noteSharingIndexed": 2,
         "presentationsIndexed": 0,
-        "mergedAllDistinct": 18
+        "mergedAllDistinct": 27
       },
       "mergedCategories": {
-        "PPT/讲义": 18,
-        "真题试卷": 0,
+        "PPT/讲义": 19,
+        "真题试卷": 2,
         "参考答案与解析": 0,
         "实验/作业/代码": 0,
-        "其他": 0
+        "其他": 6
       },
       "relatedSubjectIds": [
         "college-physics-2"
       ],
-      "tip": "无大一总仓子目录，仅独立仓 Physics-1（GitHub 仓 Physics）；Note-Sharing/付琸然 另有 2 份手写笔记。"
+      "tip": "无大一总仓子目录，仅独立仓 Physics-1（GitHub 仓 Physics，含 25 份课件与复习讲义）；Note-Sharing/付琸然 另有 2 份手写笔记。"
     },
     {
       "id": "foundation-of-data-science",
@@ -2541,11 +2541,11 @@
           "indexedCount": 26,
           "isStub": false,
           "categories": {
-            "PPT/讲义": 20,
+            "PPT/讲义": 2,
             "真题试卷": 0,
             "参考答案与解析": 0,
             "实验/作业/代码": 5,
-            "其他": 1
+            "其他": 19
           }
         }
       ],
@@ -2562,11 +2562,11 @@
         "mergedAllDistinct": 26
       },
       "mergedCategories": {
-        "PPT/讲义": 20,
+        "PPT/讲义": 2,
         "真题试卷": 0,
         "参考答案与解析": 0,
         "实验/作业/代码": 5,
-        "其他": 1
+        "其他": 19
       },
       "relatedSubjectIds": [
         "microcomputers"

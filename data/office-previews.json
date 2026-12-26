@@ -1,1 +1,1540 @@
-{"repo": "AIAADC/office-previews", "branch": "main", "count": 383, "totalPages": 13010, "map": {"Data-Structure::PPT/第1讲 介绍&线性表.pptx": {"hash": "fb41d23aae13565c", "pages": 56}, "Fundamentals-of-Electric-Machines-and-Drives::电机拖动基础01.pptx": {"hash": "fb8a089360e0e718", "pages": 82}, "Principles-of-Automatic-Control::PPT/第4章 根轨迹.ppt": {"hash": "38fbac4f069de69a", "pages": 82}, "Data-Structure::PPT/第6讲 二叉搜索树与红黑树.pptx": {"hash": "2347d5aa6c4ab56c", "pages": 62}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/1.1 变量与函数.PPT": {"hash": "c74189f5755064a3", "pages": 40}, "Numerical-Methods::课件/NA03a数值积分.pptx": {"hash": "e99c6c90097add04", "pages": 33}, "Data-Structure::PPT/第3讲 插入排序与归并排序.pptx": {"hash": "6f3a3670a42167e9", "pages": 40}, "Resources-for-sophomore-in-AIA::运筹学/PPT/22 - 解线性规划的单纯形法2023改.pptx": {"hash": "1492b17e5ea32870", "pages": 47}, "Data-Structure::作业/2025习题课.pptx": {"hash": "d13dc7392f714c0c", "pages": 62}, "Principles-of-Automatic-Control::PPT/6、控制系统校正.ppt": {"hash": "103b495844ec36ae", "pages": 75}, "AIAADC-Complex-Functions-and-Integral-Transforms::5.2 留数.ppt": {"hash": "a0e78e0444fd55c8", "pages": 42}, "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter4 Local Area Network.pptx": {"hash": "8071752b44257e23", "pages": 74}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.1(2) 数列极限的性质和收敛判别法 (2).PPT": {"hash": "0ab59a56aa351c4d", "pages": 43}, "Principles-of-Microcomputers::第5章_存储器.pptx": {"hash": "d47340bfe4e5a0be", "pages": 88}, "Principles-of-Automatic-Control::PPT/第3章 控制系统的时域分析.ppt": {"hash": "4ada751ddb239e9c", "pages": 114}, "Data-Structure::PPT/第2讲 栈&队列.pptx": {"hash": "cd6c6bbb521d7b98", "pages": 66}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH07full3v16to9.ppt": {"hash": "77d759d05a49bf15", "pages": 44}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH09宽版.ppt": {"hash": "f5ab003840c63727", "pages": 45}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.2 (3) 分部积分法.PPT": {"hash": "1da18a4299b3f845", "pages": 23}, "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter6 The Transport Layer.pptx": {"hash": "bac3c4255b08930c", "pages": 109}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.4 (2) 常系数线性非齐次微分方程及欧拉方程.PPT": {"hash": "936740b399923374", "pages": 30}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.3.1-2 无穷小量及其运算、无穷小量的比较 (1).PPT": {"hash": "ecebb13ed81d3d57", "pages": 40}, "AIAADC-Complex-Functions-and-Integral-Transforms::5.3 留数在定积分计算中的应用.ppt": {"hash": "7a6a116fd4cdd902", "pages": 27}, "Resources-for-sophomore-in-AIA::运筹学/PPT/64 - 0-1型整数规划.pptx": {"hash": "4dc9ecd505cbd4f6", "pages": 23}, "Numerical-Methods::PPT/NA02b.pptx": {"hash": "f384ea85353b8291", "pages": 19}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.2 (1)第一换元法（凑微分）.PPT": {"hash": "a9f48aa8b03ca78f", "pages": 19}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.4 (2) 函数的凸性.PPT": {"hash": "7f5517b7d39674d4", "pages": 23}, "Numerical-Methods::课件/NA06b三角分解法.pptx": {"hash": "e897d5abba4c8350", "pages": 12}, "AIAADC-Complex-Functions-and-Integral-Transforms::9.2 拉普拉斯变换的性质.ppt": {"hash": "bc71c8caee71f238", "pages": 26}, "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter3 The Data Link Layer.pptx": {"hash": "4fa2e876ea403545", "pages": 70}, "Introduction-to-Artificial-Intelligence::PPT/3.1 简介与基本概念.pptx": {"hash": "d69cbcc301f93a91", "pages": 24}, "Resources-for-sophomore-in-AIA::运筹学/PPT/61 - 整数规划介绍.pptx": {"hash": "da3bbed3d0bbe46b", "pages": 10}, "Data-Structure::PPT/DS2.ppt": {"hash": "e98a12e4411eef2e", "pages": 31}, "Resources-for-sophomore-in-AIA::运筹学/PPT/44 - 应用举例_例题补充解释.pptx": {"hash": "04f19a20fc184e8a", "pages": 12}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 14  概率密度函数的参数估计-1 参数估计 （不含EM和HMM）-（宽屏）.pptx": {"hash": "a44a737482bcef02", "pages": 62}, "AIAADC-Complex-Functions-and-Integral-Transforms::1.5 复变函数.ppt": {"hash": "629217cb115d1a11", "pages": 16}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.2（3）降阶法.PPT": {"hash": "144b567f07c791e2", "pages": 14}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第2章 数据类型、运算符和表达式.pptx": {"hash": "9099ee8e87202c8e", "pages": 57}, "Data-Structure::PPT/DS3.pptx": {"hash": "f76598a0f0e96196", "pages": 33}, "Fundamentals-of-Electric-Machines-and-Drives::PPT/电机拖动基础06.pptx": {"hash": "85144ac2b687166d", "pages": 52}, "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（4）.docx": {"hash": "02231f646d8bb837", "pages": 8}, "Resources-for-junior-in-AIA::最优化理论与方法/2_动态规划的求解方法.pptx": {"hash": "4c8d77b78088f970", "pages": 26}, "Sensor-Principles-and-Applications::CGQ-lab1.pptx": {"hash": "f9869387cfe404e9", "pages": 9}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/2014-2015答案.docx": {"hash": "08717375ca6c48cf", "pages": 3}, "Numerical-Methods::课件/NA02e多项式拟合.pptx": {"hash": "d8a4d867bf05e5d8", "pages": 12}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第8章  结构.pptx": {"hash": "a8d90f9a0a0c0ea5", "pages": 60}, "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（1）频率特性.ppt": {"hash": "5dd0d65018dca5ef", "pages": 9}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/03_ER.pptx": {"hash": "c259cb9a47030f90", "pages": 52}, "Numerical-Methods::PPT/NA02c.pptx": {"hash": "2cead777d41bef10", "pages": 10}, "Fundamentals-of-Electric-Machines-and-Drives::54时空矢量与等值电路，功率.doc": {"hash": "0da0714f2ec8b923", "pages": 17}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/01_Introduction.pptx": {"hash": "b7c2dd683373f370", "pages": 39}, "Principles-of-Microcomputers::真题/第7章小测验.doc": {"hash": "51f68826a6e68d28", "pages": 3}, "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（7）.docx": {"hash": "29d6f15d1ad5eaa5", "pages": 9}, "Principles-of-Microcomputers::解析/答案.docx": {"hash": "0338804ce9b23e78", "pages": 4}, "Fundamentals-of-Electric-Machines-and-Drives::作业/第七、八章作业.docx": {"hash": "8074eedc2c3a30c6", "pages": 7}, "Resources-for-freshman-in-AIA::微积分下/拓展与习题/微积分下.docx": {"hash": "57f35139243f23cc", "pages": 17}, "Fundamentals-of-Electric-Machines-and-Drives::作业/第二章作业.docx": {"hash": "2c013bf8f5568330", "pages": 4}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/00-计算机网络试题一（学生版）.docx": {"hash": "08760fcfdf7a64ec", "pages": 26}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/c语言笔记（整理版）.docx": {"hash": "954d9cca6558451b", "pages": 12}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2006—2007学年第一学期计算机网络模拟试卷B.doc": {"hash": "d7f302804c30e01d", "pages": 2}, "Resources-for-junior-in-AIA::单片机/资料/第16讲(教师版)--0-I2C串行总线标准驱动程序(C51)-万能程序.doc": {"hash": "d2f48239705ff94f", "pages": 2}, "Digital-circuit::解析/数字电路复习大纲2.doc": {"hash": "11ec12b3b9720a32", "pages": 3}, "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/实验验收流程.docx": {"hash": "dc96acadef81a8bf", "pages": 1}, "Computer-Networks::Chapter_1（绪论）.pptx": {"hash": "713850a0fcac88a1", "pages": 92}, "Fundamentals-of-Electric-Machines-and-Drives::电机拖动基础01 (1).pptx": {"hash": "7d77dee7ba533b40", "pages": 82}, "Introduction-to-Artificial-Intelligence::PPT/3.4 证据理论模糊推理.pptx": {"hash": "b1b44bd121f94339", "pages": 76}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 18 聚类分析（重点zlm2021秋)（宽屏）zlm.pptx": {"hash": "57967897b0ec4c5c", "pages": 36}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH02toStu.ppt": {"hash": "90b87d7804ca028e", "pages": 87}, "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研/最新使用手册.doc": {"hash": "d7c21f63fdd34625", "pages": 156}, "Introduction-to-Artificial-Intelligence::PPT/2.1 搜索2025.pptx": {"hash": "bb9fa13c995c673e", "pages": 55}, "Data-Structure::PPT/第8讲 快速排序&决策树&线性时间排序.pptx": {"hash": "3490bf476874ef08", "pages": 72}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH05newtoS.ppt": {"hash": "1bd2822f15fa8314", "pages": 82}, "Resources-for-junior-in-AIA::最优化理论与方法/第3章.pptx": {"hash": "fdac1130f14d2023", "pages": 170}, "Principles-of-Automatic-Control::PPT/第6章 线性系统的校正.ppt": {"hash": "aa84c0a49d500d3f", "pages": 75}, "Numerical-Methods::课件/NA06c解线性方程组的迭代法.pptx": {"hash": "8bfb74e899a9ee9a", "pages": 19}, "Data-Structure::PPT/第14讲 图算法-Dijkstra&MST.pptx": {"hash": "886afd6c19f284d5", "pages": 58}, "Principles-of-Automatic-Control::PPT/4-2频率特性图形表示.ppt": {"hash": "d246b76c048ae9a7", "pages": 74}, "Data-Structure::PPT/DS6.ppt": {"hash": "bb2bb28ba47ef9e4", "pages": 85}, "Resources-for-sophomore-in-AIA::运筹学/PPT/30 - 对偶线性规划问题.pptx": {"hash": "809ed5835e1ebca0", "pages": 43}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.3 几类初等函数的不定积分.PPT": {"hash": "f69b2a763a9ac803", "pages": 31}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.4 (2 ) 定积分的应用.PPT": {"hash": "0ff3219815a14893", "pages": 27}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH07full2.PPT": {"hash": "103634b6d066d66a", "pages": 38}, "Resources-for-sophomore-in-AIA::运筹学/PPT/63 - 割平面法.pptx": {"hash": "db12e14466b801d7", "pages": 29}, "Data-Structure::PPT/第11讲 动态规划.pptx": {"hash": "96b16df58a141269", "pages": 47}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 12-part1 集成学习-bagging & adaboost-（zlm2021秋）final  - 宽屏(1).pptx": {"hash": "55840420fcd31f62", "pages": 51}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.2 (2)换元积分法和分部积分法.PPT": {"hash": "7ffc7adbbd367297", "pages": 33}, "Introduction-to-Artificial-Intelligence::PPT/连接学派例题.pptx": {"hash": "a782142fd0db9a61", "pages": 19}, "Resources-for-sophomore-in-AIA::运筹学/PPT/65 - 指派问题.pptx": {"hash": "8868029fb82c6abb", "pages": 27}, "Numerical-Methods::课件/NA05a非线性方程求根.pptx": {"hash": "a8dad1032312e1a0", "pages": 22}, "Numerical-Methods::课件/NA02b牛顿插值法.pptx": {"hash": "a4e18e14630fdd20", "pages": 16}, "AIAADC-Complex-Functions-and-Integral-Transforms::fx3 复变函数与积分变换试题_3 (MM).ppt": {"hash": "0fea3a49535e0bb2", "pages": 30}, "Principles-of-Microcomputers::第3章_8086的寻址方式和指令系统.pptx": {"hash": "d84253deff313cc2", "pages": 168}, "AIAADC-Complex-Functions-and-Integral-Transforms::6.2 共形映射的基本问题 (1).ppt": {"hash": "dab20c6c717ac38e", "pages": 19}, "AIAADC-Complex-Functions-and-Integral-Transforms::4.2 复变函数项级数.ppt": {"hash": "2c28b79364f5dabe", "pages": 28}, "Principles-of-Automatic-Control::PPT/第2章 控制系统的数学模型 第2部分.ppt": {"hash": "90a799d96375c472", "pages": 46}, "AIAADC-Complex-Functions-and-Integral-Transforms::6.1 共形映射的概念.ppt": {"hash": "e9ff8a96f5a3e56a", "pages": 16}, "AIAADC-Complex-Functions-and-Integral-Transforms::2.1 解析函数的概念.ppt": {"hash": "3b0a41cb34320f8e", "pages": 23}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.1(1) 数列极限的定义 (2).PPT": {"hash": "63d69eff08143fc5", "pages": 22}, "AIAADC-Complex-Functions-and-Integral-Transforms::3.3 柯西积分公式.ppt": {"hash": "2a00afca003d88b8", "pages": 14}, "Introduction-to-Artificial-Intelligence::PPT/行为学派例题.pptx": {"hash": "cb72922e9c1d70ee", "pages": 4}, "Principles-of-Microcomputers::解析/5章 微机原理与接口技术-5-小测验答案.ppt": {"hash": "d3c9663032d36250", "pages": 6}, "Principles-of-Microcomputers::解析/7章 微机原理与接口技术-7-小测验答案.ppt": {"hash": "f20ba0a2953e7877", "pages": 6}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.1 基本概念.PPT": {"hash": "c129536665d9598a", "pages": 23}, "Data-Structure::PPT/第13讲 图的表示与搜索.pptx": {"hash": "b6cd31b39c657d46", "pages": 85}, "AIAADC-Complex-Functions-and-Integral-Transforms::8.2 单位冲激函数.ppt": {"hash": "810e9c4fe0b89dc7", "pages": 13}, "AIAADC-Complex-Functions-and-Integral-Transforms::4.3 泰勒级数.ppt": {"hash": "12b9bdae9ad53745", "pages": 14}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第3章 程序和流程控制.pptx": {"hash": "ec88f5bbd8340a84", "pages": 61}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第5章  数组.pptx": {"hash": "407464c8f162627f", "pages": 27}, "Data-Structure::PPT/DS0.ppt": {"hash": "48c512a293c23a55", "pages": 8}, "Data-Structure::PPT/Conclusion-算法2025.pptx": {"hash": "19769eab0e9625f2", "pages": 19}, "Principles-of-Automatic-Control::PPT/4-1频率特性.ppt": {"hash": "ac14763c4f54cc10", "pages": 9}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第12章  类与对象.pptx": {"hash": "d1356ef62b444c4f", "pages": 47}, "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/《微机原理实验》实验报告模版.docx": {"hash": "76cbd417adfa60fc", "pages": 5}, "Digital-circuit::解析/数电知识点_zzw.docx": {"hash": "6a5ffd46d39b4c55", "pages": 5}, "Principles-of-Microcomputers::真题/第6章小测验.doc": {"hash": "2403566be62382fd", "pages": 4}, "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2024级(25年春)《概率论与数理统计》试卷(A)（本科理工类2024～25学年第2学期）.docx": {"hash": "d4a7c1aadf94693a", "pages": 3}, "Resources-for-sophomore-in-AIA::大二学习攻略/神秘大二攻略-by holo.docx": {"hash": "5f99fd7baf9d8b4c", "pages": 10}, "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/多元微积分期中模拟考题答案_284809710.doc": {"hash": "8fcbe52dcbc68fba", "pages": 3}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/部分术语中英对照.ppt": {"hash": "ee6558b53976fc03", "pages": 1}, "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研/如何在KEIL UVISION2、UVISION3中使用STAR系列仿真器.DOC": {"hash": "7f786bddd1ccef24", "pages": 3}, "Fundamentals-of-Electric-Machines-and-Drives::作业/第五章作业.docx": {"hash": "ef0e7af0af196bc6", "pages": 5}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2014—2015学年第二学期计算机网络模拟试卷B.doc": {"hash": "9a98f2b68f9acf64", "pages": 4}, "Fundamentals-of-Electric-Machines-and-Drives::作业/第六章作业.docx": {"hash": "996c22efbbf612a2", "pages": 3}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2007—2008学年第一学期计算机网络模拟试卷B.doc": {"hash": "1cc865b3e4a3f480", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2006—2007学年第二学期计算机网络模拟试卷B.doc": {"hash": "9f9ceb729ca65998", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/03-选择题题库.docx": {"hash": "5d683b2af912f7bd", "pages": 11}, "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研仪器相关问题记录.docx": {"hash": "7ebfe200e505502d", "pages": 2}, "Introduction-to-Artificial-Intelligence::PPT/1.0 绪论2026.pptx": {"hash": "0d69e8272c0bdc81", "pages": 40}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH07full1toS16to9.PPT": {"hash": "6c0bbe808e2c62ae", "pages": 73}, "Introduction-to-Artificial-Intelligence::PPT/3.4 证据理论模糊推理_2026版.pptx": {"hash": "3d8062145dd5c778", "pages": 75}, "Resources-for-sophomore-in-AIA::运筹学/PPT/33 - 灵敏度分析.pptx": {"hash": "6e55bb2fc1ac811b", "pages": 38}, "Resources-for-junior-in-AIA::最优化理论与方法/第6章.ppt": {"hash": "4abce967384a437f", "pages": 144}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH10宽版.ppt": {"hash": "5747eb5e335bef5a", "pages": 96}, "Principles-of-Automatic-Control::PPT/第1章 自动控制原理概论.pptx": {"hash": "5b6340c7e1c9caa1", "pages": 37}, "Numerical-Methods::课件/NA02a拉格朗日插值法.pptx": {"hash": "922d5425656d56f0", "pages": 27}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.2 导数的计算.PPT": {"hash": "eb5bbc91dfc22ccc", "pages": 35}, "Numerical-Methods::课件/NA03b复合求积.pptx": {"hash": "ec9a9dc1a59dfd28", "pages": 32}, "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter5 The Network Layer.pptx": {"hash": "d74422d109ed60cd", "pages": 162}, "Numerical-Methods::课件/NA02d分段低次插值.pptx": {"hash": "1ca86259684086c5", "pages": 29}, "Introduction-to-Artificial-Intelligence::PPT/3.3 产生式知识表达与推理.pptx": {"hash": "e93ef86600b6b419", "pages": 39}, "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（2）频率特性图形表示.ppt": {"hash": "d5b6df68484e92f2", "pages": 74}, "Numerical-Methods::课件/NA01a数的浮点表示与舍入误差.pptx": {"hash": "2638a98d8cb4c107", "pages": 9}, "Data-Structure::PPT/第5讲 数据结构-树.pptx": {"hash": "4be63268db6f8f17", "pages": 84}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH08full1 TOs.ppt": {"hash": "7b29fa84f16c98d2", "pages": 59}, "Computer-Networks::Chapter2 The Physical Layer（物理层）.pptx": {"hash": "3deac1ce6f25f92b", "pages": 65}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.1 导数的概念.PPT": {"hash": "fa41bd4d9084bb77", "pages": 29}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH04full2 toS.pptx": {"hash": "b6de5ef3cefe5c92", "pages": 66}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.5 高阶导数.PPT": {"hash": "218e7808c2312ded", "pages": 39}, "Final-Exam-Presentation::微积分下/曲线积分曲面积分_课件_宫宜晗.pptx": {"hash": "99792592b4b0845a", "pages": 17}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH06(v7) toS.pptx": {"hash": "b887692d2466abe0", "pages": 61}, "Resources-for-sophomore-in-AIA::运筹学/PPT/62 - 分支定界法.pptx": {"hash": "fa71c97fac41d610", "pages": 18}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.2.1 函数极限的概念 (1).PPT": {"hash": "dfb2cbb6bf703061", "pages": 29}, "Numerical-Methods::PPT/NA03a.pptx": {"hash": "4304a4e47cb960c2", "pages": 10}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.3  线性微分方程：解的结构(新).PPT": {"hash": "137c82a95c7b51e9", "pages": 25}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.1 不定积分的概念与性质.PPT": {"hash": "f70f343daa62e88f", "pages": 31}, "AIAADC-Complex-Functions-and-Integral-Transforms::3.4 解析函数的高阶导数.ppt": {"hash": "2d89cfdf21d16b6b", "pages": 20}, "AIAADC-Complex-Functions-and-Integral-Transforms::6.2 共形映射的基本问题.ppt": {"hash": "673b4119bb51855d", "pages": 19}, "Resources-for-junior-in-AIA::最优化理论与方法/5_图与网络优化 (第1-2节).pptx": {"hash": "2c0e633397fa80c5", "pages": 71}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.4.3 闭区间上连续函数的性质.PPT": {"hash": "48bd473ff20444f2", "pages": 22}, "Data-Structure::PPT/DS9.ppt": {"hash": "1d04aa61efc5d97d", "pages": 49}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.2.2 函数极限的性质 (1).PPT": {"hash": "ea5b4c0eb36f4a06", "pages": 24}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.4 隐函数及用参数表示的函数的微分法 (1).PPT": {"hash": "b21c69d026d65838", "pages": 20}, "Data-Structure::PPT/DS5.ppt": {"hash": "3d86f47ca0b73bbc", "pages": 32}, "AIAADC-Complex-Functions-and-Integral-Transforms::8.1 傅立叶变换的概念.ppt": {"hash": "e9c53edc394f7e65", "pages": 14}, "AIAADC-Complex-Functions-and-Integral-Transforms::4.1 复数项级数.ppt": {"hash": "d3dc6f78e78b1733", "pages": 13}, "AIAADC-Complex-Functions-and-Integral-Transforms::8.3 傅立叶变换的性质.ppt": {"hash": "e11d382415339cd4", "pages": 13}, "Fundamentals-of-Electric-Machines-and-Drives::51旋转磁场原理定性分析.doc": {"hash": "59e12e54ed4798ab", "pages": 17}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/关于变上限函数参与的问题综合举例(1).pptx": {"hash": "a2ea32148cc0da1c", "pages": 30}, "Principles-of-Microcomputers::解析/微机原理与接口技术_期末复习提纲_图解版.docx": {"hash": "d276389c5cd9bfb2", "pages": 35}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/06_Relational Algebra.pptx": {"hash": "2e89cec998164d5e", "pages": 46}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.4.2 连续函数的基本性质与初等函数的连续性.PPT": {"hash": "d4910b1a7b4c3355", "pages": 22}, "Resources-for-junior-in-AIA::单片机/资料/第01讲(教师版)--单片机概述与C51程序设计.doc": {"hash": "303a35edbdf1482d", "pages": 9}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第9章  文件与图形.pptx": {"hash": "a0e984c1d1e9bb64", "pages": 58}, "Principles-of-Microcomputers::第4章汇编语言程序设计.pptx": {"hash": "6ba02ba79b3df31c", "pages": 122}, "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（5）.docx": {"hash": "7b1255b070ff24c8", "pages": 7}, "Numerical-Methods::课件/NA06e直接法的误差分析.pptx": {"hash": "b5d493b00d9c25a7", "pages": 7}, "Data-Structure::PPT/DS9.pptx": {"hash": "ccb3f0d19eecad8c", "pages": 49}, "Principles-of-Microcomputers::解析/微机原理与接口技术_期末复习提纲.docx": {"hash": "63c360890cee8bda", "pages": 31}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/04_Normal Form.pptx": {"hash": "4c9dbbc6923032bc", "pages": 56}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/关于积分中值定理的一个推论.pptx": {"hash": "d0883ef89118c8e0", "pages": 3}, "Resources-for-sophomore-in-AIA::大二学习攻略/自动化大二上学期课程学习指南（周乃弘）.docx": {"hash": "3ffcc322bc8f3f6d", "pages": 7}, "Principles-of-Automatic-Control-::自控二(吴斌学长提供）/自控二/作业答案/第九章 李奕彤2.docx": {"hash": "4b13d1f0d29820ed", "pages": 9}, "Sensor-Principles-and-Applications::2025年回忆版题目.docx": {"hash": "4f8ecea9bcca4e9a", "pages": 1}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/数据库技术知识点总结.docx": {"hash": "ba2f79e5e7812f73", "pages": 42}, "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研/如何在KEIL UVISION2、UVISION3中使用STAR系列实验仪的仿真模块.DOC": {"hash": "ec790f0850507a7d", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2013—2014学年第二学期计算机网络模拟试卷B.doc": {"hash": "d3a16566dbdb81ac", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2006—2007学年第一学期计算机网络模拟试卷A .doc": {"hash": "2fff1ad73958cd2b", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2008—2009学年第二学期计算机网络模拟试卷A.doc": {"hash": "695764c84a3b2a76", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2012—2013学年第一学期计算机网络模拟试卷B.doc": {"hash": "612f11525c5e3ff6", "pages": 2}, "Pattern-Recognition-and-Machine-Learning::作业/L2感知器算法作业.docx": {"hash": "a19cd4f79f37fcf0", "pages": 2}, "Sensor-Principles-and-Applications::作业/传感技术复习题2023.docx": {"hash": "ac1623748e6d2063", "pages": 1}, "Digital-circuit::PPT/数电考前复习.pptx": {"hash": "475dc88ad32b1859", "pages": 79}, "Introduction-to-Artificial-Intelligence::PPT/2.2 机器学习2025.pptx": {"hash": "7d5db6db97212c7d", "pages": 39}, "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter1 Introduction.pptx": {"hash": "a7906934b6b4f959", "pages": 88}, "Resources-for-junior-in-AIA::最优化理论与方法/0 第一部分  绪论.pptx": {"hash": "6367557d7945c82e", "pages": 105}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 13 基于统计决策的概率分类方法 lw-zlm（宽屏）(1).pptx": {"hash": "8d126cd0d1078358", "pages": 92}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH04full1toS.PPT": {"hash": "8eb54e2fe89a496e", "pages": 79}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/2026_1_15_C语言串讲 (1).pptx": {"hash": "45b4a5ea15f45a61", "pages": 78}, "Computer-Networks::解析/计算机网络学院题库_中英对照解析打印版.docx": {"hash": "1d59e4a620db0562", "pages": 30}, "Numerical-Methods::课件/NA05b牛顿迭代法.pptx": {"hash": "091bd4a07b865bde", "pages": 28}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH11v7宽版.ppt": {"hash": "f29df2c80dc43dd4", "pages": 48}, "Data-Structure::PPT/第9讲 算法复杂度.pptx": {"hash": "ac0dd98d0d3dc08e", "pages": 66}, "Data-Structure::PPT/第7讲 堆排序.pptx": {"hash": "1341becdfc997aa8", "pages": 42}, "Introduction-to-Signals-and-Systems::PPT/信号分析 第5章-Jiang.pptx": {"hash": "0957628195b3a254", "pages": 79}, "Numerical-Methods::课件/NA06d迭代法的收敛性.pptx": {"hash": "0ec03c4dcca2662c", "pages": 15}, "Data-Structure::PPT/DS7.ppt": {"hash": "e8f1098e2c609ed2", "pages": 107}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.3 反常积分.PPT": {"hash": "eb4cc9a4f67f6d40", "pages": 39}, "Numerical-Methods::PPT/NA02d.pptx": {"hash": "fcfcc65db5172875", "pages": 15}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.3 Taylor公式.PPT": {"hash": "6c04756207c95cb4", "pages": 43}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.1 定积分定义与性质.PPT": {"hash": "50234aa7c4c1e0f3", "pages": 39}, "Principles-of-Microcomputers::第6章_IO接口和并行接口芯片8255A.pptx": {"hash": "8aff1b8b33c73e36", "pages": 71}, "Numerical-Methods::课件/NA03c数值积分高斯求积.pptx": {"hash": "8fcc6e284218d706", "pages": 18}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.4 (3) 函数作图、曲率.PPT": {"hash": "97740e3c2d2d6f15", "pages": 25}, "Numerical-Methods::PPT/NA03b.pptx": {"hash": "1bb303d606aa42ef", "pages": 17}, "Computer-Networks::解析/计算机网络学院题库_MathType公式修订版.docx": {"hash": "4404c4adf3e837ff", "pages": 31}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.2 (2)第二换元法（变量代换）.PPT": {"hash": "74fa804935a6db98", "pages": 18}, "Data-Structure::PPT/DS3.ppt": {"hash": "1fffa6d50692b17f", "pages": 33}, "AIAADC-Complex-Functions-and-Integral-Transforms::1 复变函数复习25.ppt": {"hash": "c3bd544f320c2988", "pages": 30}, "Resources-for-sophomore-in-AIA::运筹学/PPT/51 - 修正_目标规划的数学模型.pptx": {"hash": "9953bf27875699f8", "pages": 21}, "AIAADC-Complex-Functions-and-Integral-Transforms::4.4 洛朗级数.ppt": {"hash": "eae1879e941e7c64", "pages": 32}, "Resources-for-sophomore-in-AIA::运筹学/PPT/54+55 - 灵敏度分析与应用举例.pptx": {"hash": "84d5fb1c19634684", "pages": 16}, "Numerical-Methods::PPT/NA01.pptx": {"hash": "c4f084e6da4fb443", "pages": 30}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/2025级 C语言复习备考（墨迹版）.pptx": {"hash": "e1254e79244d3ed3", "pages": 41}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.2（1） 分离变量法.PPT": {"hash": "747aa6551cf4509d", "pages": 16}, "Introduction-to-Artificial-Intelligence::PPT/3.1 简介与基本概念_2026版.pptx": {"hash": "02a2ddf88c8997d3", "pages": 23}, "AIAADC-Complex-Functions-and-Integral-Transforms::1.1 复数.ppt": {"hash": "b7e399ab7672e35b", "pages": 20}, "AIAADC-Complex-Functions-and-Integral-Transforms::3.2 柯西积分定理.ppt": {"hash": "d63436480573daf4", "pages": 16}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH04full3 toS.pptx": {"hash": "6d8c433e70c3b50a", "pages": 34}, "AIAADC-Complex-Functions-and-Integral-Transforms::3.1 复积分的概念.ppt": {"hash": "812b7c244c70589c", "pages": 16}, "Principles-of-Microcomputers::第2章_8086CPU.pptx": {"hash": "861e42be163046b5", "pages": 83}, "Resources-for-junior-in-AIA::最优化理论与方法/3_动态规划-资源分配问题.pptx": {"hash": "fee668d359288661", "pages": 19}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/关于变上限函数参与的问题综合举例.pptx": {"hash": "630d4e84917a0fac", "pages": 30}, "Numerical-Methods::课件/NA02c厄米插值.pptx": {"hash": "8d3cd98f35ad8df4", "pages": 12}, "Fundamentals-of-Electric-Machines-and-Drives::56参数测定.doc": {"hash": "deeb58625fab1ee0", "pages": 36}, "AIAADC-Complex-Functions-and-Integral-Transforms::2.2 解析函数与调和函数的关系 .ppt": {"hash": "2416a9aa4751e9ca", "pages": 11}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/积分中值定理的另一种形式及证明.pptx": {"hash": "ee0776b86b640f5f", "pages": 1}, "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/实验疑问总结.doc": {"hash": "1d3250abc79c8e71", "pages": 3}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/05_SQL.pptx": {"hash": "988272f9e5cfc42b", "pages": 124}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第7章  字符串.pptx": {"hash": "38b3bbaaf1fd18b3", "pages": 58}, "Resources-for-sophomore-in-AIA::数据库/课件与资料/02_ODL.pptx": {"hash": "2aca94dd151ad925", "pages": 77}, "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/2011级多元微积分期中考题&答案.doc": {"hash": "1de556da08bd4e90", "pages": 6}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第10章  编译预处理.pptx": {"hash": "8d07d11c4548602b", "pages": 25}, "Data-Structure::PPT/DS4.ppt": {"hash": "267d70ecbd10eec4", "pages": 12}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2014—2015学年第二学期计算机网络模拟试卷A.doc": {"hash": "75ef64bdc226e4a5", "pages": 5}, "Data-Structure::PPT/DS4.pptx": {"hash": "55b727c9f832da8e", "pages": 12}, "Principles-of-Microcomputers::真题/第34章小测验.doc": {"hash": "b3c1015b2407faac", "pages": 4}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/期末试题/2024级人工智能与自动化学院C语言程序设计考试试题（A）.doc": {"hash": "6d62cec914e284ac", "pages": 9}, "Principles-of-Microcomputers::真题/第2章小测验.doc": {"hash": "89f0f1e621541722", "pages": 2}, "Sensor-Principles-and-Applications::解析/传感技术_一天冲刺讲义.docx": {"hash": "4c7ae5876c64ee06", "pages": 20}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2011—2012学年第二学期计算机网络模拟试卷B.doc": {"hash": "52bd4229b755f355", "pages": 2}, "Resources-for-junior-in-AIA::单片机/资料/第二部分 单片机系统外部接口.doc": {"hash": "fc400f8751c0bb1f", "pages": 3}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2009—2010学年第二学期计算机网络模拟试卷A.doc": {"hash": "e1a01948a69e28d9", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2012—2013学年第一学期计算机网络模拟试卷A.doc": {"hash": "5400740400ae833f", "pages": 2}, "Pattern-Recognition-and-Machine-Learning::作业/L5支撑向量机作业2026.docx": {"hash": "00637ef732d23fc8", "pages": 3}, "Pattern-Recognition-and-Machine-Learning::作业/L6多类分类作业.docx": {"hash": "42b6922929e0648f", "pages": 2}, "Analog-Electronics-Technology::模电讲义zty版/PPT/复习-宽版.ppt": {"hash": "495cef014287e51f", "pages": 104}, "Introduction-to-Artificial-Intelligence::PPT/4.2 连接主义-现代.pptx": {"hash": "75ee45f7037f1104", "pages": 25}, "Final-Exam-Presentation::电路理论/电路理论_课件_邢宸硕.pptx": {"hash": "b042886ac2327f7c", "pages": 54}, "Principles-of-Microcomputers::绪论.pptx": {"hash": "5b089ac33cb9478e", "pages": 140}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH03toS.ppt": {"hash": "6667dae183d29298", "pages": 77}, "Numerical-Methods::课件/NA00引言.pptx": {"hash": "012be95447ae9529", "pages": 22}, "Numerical-Methods::课件/NA03 计算方法中的核心思想与问题主线.pptx": {"hash": "68b85b21cd1df848", "pages": 24}, "Data-Structure::PPT/第4讲 最大子数组与Strassen算法.pptx": {"hash": "0b6eb1fb3713216d", "pages": 32}, "Resources-for-sophomore-in-AIA::运筹学/PPT/23 - 解线性规划的人工变量法.pptx": {"hash": "063419f32e761752", "pages": 24}, "Principles-of-Automatic-Control::PPT/第2章 控制系统的数学模型 第1部分.ppt": {"hash": "1f5894b2ebcc1673", "pages": 73}, "Introduction-to-Signals-and-Systems::PPT/信息分析 第4章-Jiang ok.pptx": {"hash": "255a2260a1f3f6dd", "pages": 67}, "AIAADC-Complex-Functions-and-Integral-Transforms::PPT/6.3 分式线性映射.ppt": {"hash": "1234c92b986b03cd", "pages": 43}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 16 特征选择（hj宽屏）zlm改.pptx": {"hash": "5af95cf352b1cb03", "pages": 65}, "Resources-for-sophomore-in-AIA::运筹学/PPT/21+-+线性规划解的性质2023.pptx": {"hash": "20193c4d92c4113b", "pages": 28}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/1.2 函数的运算. 初等函数.PPT": {"hash": "00e1c97ad4fe5836", "pages": 48}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.4 (1 ) 定积分的应用.PPT": {"hash": "6aec2de6703ab76d", "pages": 23}, "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter2 The Physical Layer.pptx": {"hash": "ec618dc5e8d4197c", "pages": 65}, "Resources-for-junior-in-AIA::最优化理论与方法/第5章.ppt": {"hash": "8e0120b307c1977c", "pages": 63}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.5 极值问题.PPT": {"hash": "8592a9780359313a", "pages": 30}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 12-part2 集成学习-决策树&随机森林 (zlm2021秋)final（宽屏）(1).pptx": {"hash": "fa110ab7e037c3cc", "pages": 76}, "Data-Structure::PPT/第16讲 近似算法.pptx": {"hash": "f863e785861f2b48", "pages": 44}, "AIAADC-Complex-Functions-and-Integral-Transforms::PPT/6.4 几个初等函数构成的共形映射映射.ppt": {"hash": "d043c754c737d20e", "pages": 18}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.2 洛必达法则(1).PPT": {"hash": "306d936cba13b099", "pages": 38}, "Fundamentals-of-Electric-Machines-and-Drives::PPT/电机拖动基础03.pptx": {"hash": "bb8e1ece5ca9e9b9", "pages": 66}, "Resources-for-sophomore-in-AIA::运筹学/PPT/32 - 对偶单纯形法.pptx": {"hash": "127b2eec1d35e96b", "pages": 17}, "Introduction-to-Artificial-Intelligence::PPT/5.0 行为学派.pptx": {"hash": "79ccb00e2c909b07", "pages": 8}, "Resources-for-junior-in-AIA::最优化理论与方法/7_图与网络优化 (第3节).pptx": {"hash": "4d26844db3da5df4", "pages": 55}, "Resources-for-sophomore-in-AIA::运筹学/PPT/24+-+线性规划的应用.pptx": {"hash": "fca92dda3833b1a8", "pages": 19}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.2.3 判别准则及两个重要极限 (2).PPT": {"hash": "307979fe7b00d177", "pages": 35}, "Resources-for-sophomore-in-AIA::运筹学/PPT/52 - 目标规划的图解法.pptx": {"hash": "ecbcd449cfa8edf7", "pages": 14}, "Principles-of-Microcomputers::8086指令(all).docx": {"hash": "a34124aaf20465bc", "pages": 20}, "Resources-for-sophomore-in-AIA::运筹学/PPT/53 - 目标规划的单纯形法.pptx": {"hash": "e773f70308ad18bd", "pages": 15}, "Principles-of-Automatic-Control::PPT/4-3奈氏图.ppt": {"hash": "3da36bdcc2bb3ad3", "pages": 24}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.4 (1) 函数的单调性.PPT": {"hash": "25a10fd7580d20be", "pages": 20}, "Numerical-Methods::PPT/NA02a.pptx": {"hash": "59e6d8bc3f0c3559", "pages": 15}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.4 (1) 常系数线性齐次微分方程.PPT": {"hash": "ab9da09c21be1515", "pages": 17}, "Data-Structure::PPT/DS1.ppt": {"hash": "bd75fc591bda0f63", "pages": 39}, "AIAADC-Complex-Functions-and-Integral-Transforms::9.1 拉普拉斯变换的概念.ppt": {"hash": "c1904788b182419f", "pages": 18}, "Resources-for-junior-in-AIA::最优化理论与方法/4_动态规划-生产计划问题.pptx": {"hash": "45b8728fa2fdf47a", "pages": 44}, "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（4）相对稳定性.ppt": {"hash": "5cb9905fab9aa289", "pages": 22}, "Principles-of-Microcomputers::解析/2017微机原理与接口技术-34-小测验答案.ppt": {"hash": "77c68b8de7701f27", "pages": 13}, "Principles-of-Microcomputers::解析/6章 微机原理与接口技术-6-小测验答案.ppt": {"hash": "f96853ae843e2198", "pages": 7}, "Fundamentals-of-Electric-Machines-and-Drives::电机拖动基础02.pptx": {"hash": "e30004ba13ba7950", "pages": 54}, "Resources-for-junior-in-AIA::最优化理论与方法/8_图与网络优化 (第4节).pptx": {"hash": "430de07692e81df1", "pages": 35}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.3.3  无穷大量 (1).PPT": {"hash": "5bb77f0d8617ebd4", "pages": 9}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第6章  指针.pptx": {"hash": "210ec7289dac71e7", "pages": 56}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第1章 绪论.pptx": {"hash": "8b6b4d33b952677b", "pages": 34}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第4章  函数.pptx": {"hash": "467af8fe0035cd4a", "pages": 49}, "Data-Structure::PPT/DS2.pptx": {"hash": "a69ba7ccd05b00a7", "pages": 31}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第13章  继承与多态.pptx": {"hash": "a4a75f9b501f5001", "pages": 40}, "AIAADC-Complex-Functions-and-Integral-Transforms::1.4 无穷大与无穷远点.ppt": {"hash": "26c58a92c6d4c99e", "pages": 6}, "Principles-of-Microcomputers::解析/后半部分答案.ppt": {"hash": "b497418b40a4426a", "pages": 2}, "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2021级(一)《概率论与数理统计》试卷(A)（本科理工类2021～22学年第2学期）.docx": {"hash": "bdaed9e270c87700", "pages": 3}, "Fundamentals-of-Electric-Machines-and-Drives::作业/第四章作业.docx": {"hash": "914cd40f98a9f58c", "pages": 3}, "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/2010级多元微积分期中考题.doc": {"hash": "daad374bd671948c", "pages": 3}, "Principles-of-Microcomputers::作业/6章和7章作业.docx": {"hash": "7aa3942d661c7ac3", "pages": 2}, "Principles-of-Microcomputers::真题/第5章小测验.doc": {"hash": "4d8cb518fd50d314", "pages": 3}, "Principles-of-Microcomputers::解析/微机原理与接口技术_期末复习提纲_精简版.docx": {"hash": "af08b0c73f0c0ed5", "pages": 8}, "Pattern-Recognition-and-Machine-Learning::作业/决策树作业.docx": {"hash": "f8775d949ec074f8", "pages": 1}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2008—2009学年第二学期计算机网络模拟试卷B.doc": {"hash": "c4c6fb83ebb84c47", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2009—2010学年第二学期计算机网络模拟试卷B.doc": {"hash": "00821892ea1e64eb", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2007—2008学年第一学期计算机网络模拟试卷A.doc": {"hash": "276b4e8eddf783af", "pages": 2}, "Pattern-Recognition-and-Machine-Learning::作业/L7-8神经网络与深度学习作业.docx": {"hash": "d80470ea2c49a33b", "pages": 4}, "Pattern-Recognition-and-Machine-Learning::作业/L4-2逻辑斯蒂回归作业.docx": {"hash": "86eae269257ed427", "pages": 2}, "Introduction-to-Artificial-Intelligence::PPT/3.2 一阶逻辑与推理2025_2026版.pptx": {"hash": "80c19cedb2a78416", "pages": 64}, "Introduction-to-Artificial-Intelligence::PPT/3.2 一阶逻辑与推理2025.pptx": {"hash": "d97b44fdb92b51da", "pages": 63}, "Resources-for-sophomore-in-AIA::运筹学/PPT/42 - 表上作业法.pptx": {"hash": "3c8dc51beac952ab", "pages": 48}, "Analog-Electronics-Technology::模电讲义zty版/PPT/ch01绪论toStu.ppt": {"hash": "cb40023a85353fb7", "pages": 58}, "Resources-for-junior-in-AIA::最优化理论与方法/第4章.pptx": {"hash": "59f53c4cac5287be", "pages": 104}, "Resources-for-junior-in-AIA::最优化理论与方法/第2章第5节.PPT": {"hash": "91a246f452ed0299", "pages": 122}, "Resources-for-sophomore-in-AIA::运筹学/PPT/41 - 运输问题的数学模型.pptx": {"hash": "4485c98fc4363bb2", "pages": 14}, "Sensor-Principles-and-Applications::CGQ-lab2.pptx": {"hash": "c9d031bc9f56e803", "pages": 9}, "Data-Structure::PPT/第12讲 贪心策略.pptx": {"hash": "febad57a3fdb7727", "pages": 78}, "Principles-of-Automatic-Control::PPT/chapt2－1.ppt": {"hash": "e2b0911165fa8dbf", "pages": 73}, "Introduction-to-Artificial-Intelligence::PPT/1.5 智能体与问题求解2024.pptx": {"hash": "05db675d4294f8f0", "pages": 12}, "Numerical-Methods::课件/NA04a常微分方程.pptx": {"hash": "645820917a2da69d", "pages": 40}, "Numerical-Methods::课件/NA01b误差.pptx": {"hash": "6244bc3fff55321a", "pages": 22}, "Data-Structure::PPT/第10讲 递归式求解.pptx": {"hash": "baf0b41479ad620f", "pages": 47}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.1 微分中值定理 (1).PPT": {"hash": "5f85320e3d1d9bcb", "pages": 46}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 17 特征提取（特征变换PCA+KL)（宽屏）zlm.pptx": {"hash": "c7c0705203ef5941", "pages": 49}, "Pattern-Recognition-and-Machine-Learning::PPT/zlm 15 概率密度函数的估计 -2 非参数估计 -(分类方法中的近邻法 作为附录）(宽屏+pnn) .pptx": {"hash": "a7079eac10d58e47", "pages": 88}, "Analog-Electronics-Technology::模电讲义zty版/PPT/CH08full2宽版.ppt": {"hash": "3d85d67a2267d941", "pages": 50}, "Introduction-to-Artificial-Intelligence::PPT/符号学派例题.pptx": {"hash": "f76803e4b31cc3c6", "pages": 19}, "Data-Structure::PPT/第15讲 NP完全性-附NPC证明.ppt": {"hash": "8a8ab439fc64c65a", "pages": 54}, "Resources-for-junior-in-AIA::最优化理论与方法/总复习.PPT": {"hash": "dd6368e471e18cb0", "pages": 41}, "Principles-of-Microcomputers::PPT/第8章_中断系统.pptx": {"hash": "0763b6a9e0c8c4f4", "pages": 55}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.3 微分.PPT": {"hash": "b8bb686533f6ebcb", "pages": 30}, "Resources-for-junior-in-AIA::最优化理论与方法/1_动态规划的基本概念和基本方程.pptx": {"hash": "5e7782c094a4d3d1", "pages": 60}, "Resources-for-sophomore-in-AIA::运筹学/PPT/44 - 应用举例.pptx": {"hash": "5efbfa20be22f379", "pages": 40}, "AIAADC-Complex-Functions-and-Integral-Transforms::5.1 孤立奇点.ppt": {"hash": "beeb4f3a99dde774", "pages": 24}, "Resources-for-sophomore-in-AIA::运筹学/PPT/43 - 产销不平衡的运输问题.pptx": {"hash": "c6ece98f84d325fa", "pages": 27}, "AIAADC-Complex-Functions-and-Integral-Transforms::1.2 复数的几种表示.ppt": {"hash": "a42792a4f23a220d", "pages": 25}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.2 (1)变上限积分和N-L公式.PPT": {"hash": "d7dcbe6e832f4606", "pages": 17}, "Principles-of-Microcomputers::PPT/第7章_可编程计数器_定时器(8253_8254).pptx": {"hash": "e3b826c5132e2ecf", "pages": 55}, "Resources-for-sophomore-in-AIA::运筹学/PPT/31 - 对偶解的经济学解释.pptx": {"hash": "7a85b82a444c5072", "pages": 9}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.4 .1 连续与间断.PPT": {"hash": "0654a71c1ad8946c", "pages": 29}, "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（3）奈氏图.ppt": {"hash": "10d485326fa92fca", "pages": 24}, "AIAADC-Complex-Functions-and-Integral-Transforms::9.3 拉普拉斯逆变换.ppt": {"hash": "9265e9f262ade206", "pages": 20}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.2（2）一阶线性方程.PPT": {"hash": "63cc0e31b24fb368", "pages": 17}, "Fundamentals-of-Electric-Machines-and-Drives::53三相合成磁势旋转磁场定量分析.doc": {"hash": "5e08a69e3c1dab7b", "pages": 21}, "AIAADC-Complex-Functions-and-Integral-Transforms::1.3 平面点集的一般概念.ppt": {"hash": "ee501ee85cc8fe83", "pages": 15}, "Data-Structure::PPT/DS7.pptx": {"hash": "ce630ae2b47eff26", "pages": 107}, "Numerical-Methods::课件/NA06a线性方程组求解消元法.pptx": {"hash": "54a6739d7ebb8fda", "pages": 12}, "Principles-of-Automatic-Control::PPT/4-4相对稳定性.ppt": {"hash": "291746626a159f63", "pages": 22}, "Data-Structure::PPT/DS8.ppt": {"hash": "999981d0a987cda5", "pages": 32}, "Principles-of-Microcomputers::解析/2017微机原理与接口技术-2-小测验答案.ppt": {"hash": "70d23d809369cb36", "pages": 9}, "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（2）.docx": {"hash": "50532fd92af3813f", "pages": 18}, "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/定积分的补充举例.PPT": {"hash": "33fa8a20e230ca69", "pages": 12}, "Numerical-Methods::课件/NA04b线性多步法.pptx": {"hash": "96db07e335d07592", "pages": 10}, "Principles-of-Microcomputers::PPT/复 习2022.ppt": {"hash": "54e2ff6a8e0f91ca", "pages": 37}, "AIAADC-Complex-Functions-and-Integral-Transforms::9.4 拉普拉斯变换的应用及综合举例.ppt": {"hash": "446d66aaf32650c5", "pages": 6}, "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告.docx": {"hash": "107997cd09316d18", "pages": 9}, "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第11章  从C到C++.pptx": {"hash": "df0bdac4a02a2496", "pages": 44}, "Fundamentals-of-Electric-Machines-and-Drives::52绕组与磁势.doc": {"hash": "b1305cc9e2eb939a", "pages": 24}, "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/2010级多元微积分期中答案.doc": {"hash": "f0921be6050c2603", "pages": 4}, "Fundamentals-of-Electric-Machines-and-Drives::55转矩.doc": {"hash": "22e5f5f18805aa9b", "pages": 20}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/01-network3.0.doc": {"hash": "96c449c0f285c700", "pages": 40}, "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2023级(24年春)《概率论与数理统计》试卷(A)（本科理工类2023～24学年第2学期） (1).docx": {"hash": "14064ab8a7af6179", "pages": 3}, "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/多元微积分期中模拟考题_542109166.doc": {"hash": "8b8e180893ffdf94", "pages": 3}, "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2021级(一)《概率论与数理统计》试卷(A)参考解答本科(理工类 )DOCX 文档.docx": {"hash": "82f447a66af3eac1", "pages": 5}, "Fundamentals-of-Electric-Machines-and-Drives::作业/第三章作业.docx": {"hash": "cc0db12003f8539e", "pages": 5}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/计算机网络试题库(含答案)98答案补充.docx": {"hash": "186484109f5fec9e", "pages": 5}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2013—2014学年第二学期计算机网络模拟试卷A.doc": {"hash": "bcc3a9bc2fc0a636", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2011—2012学年第二学期计算机网络模拟试卷A.doc": {"hash": "489bd7b016634953", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2010—2011学年第一学期计算机网络模拟试卷A.doc": {"hash": "0b6a5664e4f096ea", "pages": 2}, "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2010—2011学年第一学期计算机网络模拟试卷B.doc": {"hash": "e4a5451c1efb8482", "pages": 2}, "Pattern-Recognition-and-Machine-Learning::作业/L4-1Fisher线性判别作业.docx": {"hash": "65f41dce38b042ff", "pages": 1}, "Pattern-Recognition-and-Machine-Learning::作业/L3线性回归作业.docx": {"hash": "c8b53c72102ede3b", "pages": 2}}}
+{
+  "repo": "AIAADC/office-previews",
+  "branch": "main",
+  "count": 383,
+  "totalPages": 13011,
+  "map": {
+    "Data-Structure::PPT/第1讲 介绍&线性表.pptx": {
+      "hash": "fb41d23aae13565c",
+      "pages": 56
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::电机拖动基础01.pptx": {
+      "hash": "fb8a089360e0e718",
+      "pages": 82
+    },
+    "Principles-of-Automatic-Control::PPT/第4章 根轨迹.ppt": {
+      "hash": "38fbac4f069de69a",
+      "pages": 82
+    },
+    "Data-Structure::PPT/第6讲 二叉搜索树与红黑树.pptx": {
+      "hash": "2347d5aa6c4ab56c",
+      "pages": 62
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/1.1 变量与函数.PPT": {
+      "hash": "c74189f5755064a3",
+      "pages": 40
+    },
+    "Numerical-Methods::课件/NA03a数值积分.pptx": {
+      "hash": "e99c6c90097add04",
+      "pages": 33
+    },
+    "Data-Structure::PPT/第3讲 插入排序与归并排序.pptx": {
+      "hash": "6f3a3670a42167e9",
+      "pages": 40
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/22 - 解线性规划的单纯形法2023改.pptx": {
+      "hash": "1492b17e5ea32870",
+      "pages": 47
+    },
+    "Data-Structure::作业/2025习题课.pptx": {
+      "hash": "d13dc7392f714c0c",
+      "pages": 62
+    },
+    "Principles-of-Automatic-Control::PPT/6、控制系统校正.ppt": {
+      "hash": "103b495844ec36ae",
+      "pages": 75
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::5.2 留数.ppt": {
+      "hash": "a0e78e0444fd55c8",
+      "pages": 42
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter4 Local Area Network.pptx": {
+      "hash": "8071752b44257e23",
+      "pages": 74
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.1(2) 数列极限的性质和收敛判别法 (2).PPT": {
+      "hash": "0ab59a56aa351c4d",
+      "pages": 43
+    },
+    "Principles-of-Microcomputers::第5章_存储器.pptx": {
+      "hash": "d47340bfe4e5a0be",
+      "pages": 88
+    },
+    "Principles-of-Automatic-Control::PPT/第3章 控制系统的时域分析.ppt": {
+      "hash": "4ada751ddb239e9c",
+      "pages": 114
+    },
+    "Data-Structure::PPT/第2讲 栈&队列.pptx": {
+      "hash": "cd6c6bbb521d7b98",
+      "pages": 66
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH07full3v16to9.ppt": {
+      "hash": "77d759d05a49bf15",
+      "pages": 44
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH09宽版.ppt": {
+      "hash": "f5ab003840c63727",
+      "pages": 45
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.2 (3) 分部积分法.PPT": {
+      "hash": "1da18a4299b3f845",
+      "pages": 23
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter6 The Transport Layer.pptx": {
+      "hash": "bac3c4255b08930c",
+      "pages": 109
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.4 (2) 常系数线性非齐次微分方程及欧拉方程.PPT": {
+      "hash": "936740b399923374",
+      "pages": 30
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.3.1-2 无穷小量及其运算、无穷小量的比较 (1).PPT": {
+      "hash": "ecebb13ed81d3d57",
+      "pages": 40
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::5.3 留数在定积分计算中的应用.ppt": {
+      "hash": "7a6a116fd4cdd902",
+      "pages": 27
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/64 - 0-1型整数规划.pptx": {
+      "hash": "4dc9ecd505cbd4f6",
+      "pages": 23
+    },
+    "Numerical-Methods::PPT/NA02b.pptx": {
+      "hash": "f384ea85353b8291",
+      "pages": 19
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.2 (1)第一换元法（凑微分）.PPT": {
+      "hash": "a9f48aa8b03ca78f",
+      "pages": 19
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.4 (2) 函数的凸性.PPT": {
+      "hash": "7f5517b7d39674d4",
+      "pages": 23
+    },
+    "Numerical-Methods::课件/NA06b三角分解法.pptx": {
+      "hash": "e897d5abba4c8350",
+      "pages": 12
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::9.2 拉普拉斯变换的性质.ppt": {
+      "hash": "bc71c8caee71f238",
+      "pages": 26
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter3 The Data Link Layer.pptx": {
+      "hash": "4fa2e876ea403545",
+      "pages": 70
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/3.1 简介与基本概念.pptx": {
+      "hash": "d69cbcc301f93a91",
+      "pages": 24
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/61 - 整数规划介绍.pptx": {
+      "hash": "da3bbed3d0bbe46b",
+      "pages": 10
+    },
+    "Data-Structure::PPT/DS2.ppt": {
+      "hash": "e98a12e4411eef2e",
+      "pages": 31
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/44 - 应用举例_例题补充解释.pptx": {
+      "hash": "04f19a20fc184e8a",
+      "pages": 12
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 14  概率密度函数的参数估计-1 参数估计 （不含EM和HMM）-（宽屏）.pptx": {
+      "hash": "a44a737482bcef02",
+      "pages": 62
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::1.5 复变函数.ppt": {
+      "hash": "629217cb115d1a11",
+      "pages": 16
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.2（3）降阶法.PPT": {
+      "hash": "144b567f07c791e2",
+      "pages": 14
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第2章 数据类型、运算符和表达式.pptx": {
+      "hash": "9099ee8e87202c8e",
+      "pages": 57
+    },
+    "Data-Structure::PPT/DS3.pptx": {
+      "hash": "f76598a0f0e96196",
+      "pages": 33
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::PPT/电机拖动基础06.pptx": {
+      "hash": "85144ac2b687166d",
+      "pages": 52
+    },
+    "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（4）.docx": {
+      "hash": "02231f646d8bb837",
+      "pages": 8
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/2_动态规划的求解方法.pptx": {
+      "hash": "4c8d77b78088f970",
+      "pages": 26
+    },
+    "Sensor-Principles-and-Applications::CGQ-lab1.pptx": {
+      "hash": "f9869387cfe404e9",
+      "pages": 9
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/2014-2015答案.docx": {
+      "hash": "08717375ca6c48cf",
+      "pages": 3
+    },
+    "Numerical-Methods::课件/NA02e多项式拟合.pptx": {
+      "hash": "d8a4d867bf05e5d8",
+      "pages": 12
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第8章  结构.pptx": {
+      "hash": "a8d90f9a0a0c0ea5",
+      "pages": 60
+    },
+    "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（1）频率特性.ppt": {
+      "hash": "5dd0d65018dca5ef",
+      "pages": 9
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/03_ER.pptx": {
+      "hash": "c259cb9a47030f90",
+      "pages": 52
+    },
+    "Numerical-Methods::PPT/NA02c.pptx": {
+      "hash": "2cead777d41bef10",
+      "pages": 10
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::54时空矢量与等值电路，功率.doc": {
+      "hash": "0da0714f2ec8b923",
+      "pages": 17
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/01_Introduction.pptx": {
+      "hash": "b7c2dd683373f370",
+      "pages": 39
+    },
+    "Principles-of-Microcomputers::真题/第7章小测验.doc": {
+      "hash": "51f68826a6e68d28",
+      "pages": 3
+    },
+    "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（7）.docx": {
+      "hash": "29d6f15d1ad5eaa5",
+      "pages": 9
+    },
+    "Principles-of-Microcomputers::解析/答案.docx": {
+      "hash": "0338804ce9b23e78",
+      "pages": 4
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::作业/第七、八章作业.docx": {
+      "hash": "8074eedc2c3a30c6",
+      "pages": 7
+    },
+    "Resources-for-freshman-in-AIA::微积分下/拓展与习题/微积分下.docx": {
+      "hash": "57f35139243f23cc",
+      "pages": 17
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::作业/第二章作业.docx": {
+      "hash": "2c013bf8f5568330",
+      "pages": 4
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/00-计算机网络试题一（学生版）.docx": {
+      "hash": "08760fcfdf7a64ec",
+      "pages": 26
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/c语言笔记（整理版）.docx": {
+      "hash": "954d9cca6558451b",
+      "pages": 12
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2006—2007学年第一学期计算机网络模拟试卷B.doc": {
+      "hash": "d7f302804c30e01d",
+      "pages": 2
+    },
+    "Resources-for-junior-in-AIA::单片机/资料/第16讲(教师版)--0-I2C串行总线标准驱动程序(C51)-万能程序.doc": {
+      "hash": "d2f48239705ff94f",
+      "pages": 2
+    },
+    "Digital-circuit::解析/数字电路复习大纲2.doc": {
+      "hash": "11ec12b3b9720a32",
+      "pages": 3
+    },
+    "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/实验验收流程.docx": {
+      "hash": "dc96acadef81a8bf",
+      "pages": 1
+    },
+    "Computer-Networks::Chapter_1（绪论）.pptx": {
+      "hash": "713850a0fcac88a1",
+      "pages": 92
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::电机拖动基础01 (1).pptx": {
+      "hash": "7d77dee7ba533b40",
+      "pages": 82
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/3.4 证据理论模糊推理.pptx": {
+      "hash": "b1b44bd121f94339",
+      "pages": 76
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 18 聚类分析（重点zlm2021秋)（宽屏）zlm.pptx": {
+      "hash": "57967897b0ec4c5c",
+      "pages": 36
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH02toStu.ppt": {
+      "hash": "90b87d7804ca028e",
+      "pages": 87
+    },
+    "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研/最新使用手册.doc": {
+      "hash": "d7c21f63fdd34625",
+      "pages": 156
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/2.1 搜索2025.pptx": {
+      "hash": "bb9fa13c995c673e",
+      "pages": 55
+    },
+    "Data-Structure::PPT/第8讲 快速排序&决策树&线性时间排序.pptx": {
+      "hash": "3490bf476874ef08",
+      "pages": 72
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH05newtoS.ppt": {
+      "hash": "1bd2822f15fa8314",
+      "pages": 82
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/第3章.pptx": {
+      "hash": "fdac1130f14d2023",
+      "pages": 170
+    },
+    "Principles-of-Automatic-Control::PPT/第6章 线性系统的校正.ppt": {
+      "hash": "aa84c0a49d500d3f",
+      "pages": 75
+    },
+    "Numerical-Methods::课件/NA06c解线性方程组的迭代法.pptx": {
+      "hash": "8bfb74e899a9ee9a",
+      "pages": 19
+    },
+    "Data-Structure::PPT/第14讲 图算法-Dijkstra&MST.pptx": {
+      "hash": "886afd6c19f284d5",
+      "pages": 58
+    },
+    "Principles-of-Automatic-Control::PPT/4-2频率特性图形表示.ppt": {
+      "hash": "d246b76c048ae9a7",
+      "pages": 74
+    },
+    "Data-Structure::PPT/DS6.ppt": {
+      "hash": "bb2bb28ba47ef9e4",
+      "pages": 85
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/30 - 对偶线性规划问题.pptx": {
+      "hash": "809ed5835e1ebca0",
+      "pages": 43
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.3 几类初等函数的不定积分.PPT": {
+      "hash": "f69b2a763a9ac803",
+      "pages": 31
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.4 (2 ) 定积分的应用.PPT": {
+      "hash": "0ff3219815a14893",
+      "pages": 27
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH07full2.PPT": {
+      "hash": "103634b6d066d66a",
+      "pages": 38
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/63 - 割平面法.pptx": {
+      "hash": "db12e14466b801d7",
+      "pages": 29
+    },
+    "Data-Structure::PPT/第11讲 动态规划.pptx": {
+      "hash": "96b16df58a141269",
+      "pages": 47
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 12-part1 集成学习-bagging & adaboost-（zlm2021秋）final  - 宽屏(1).pptx": {
+      "hash": "55840420fcd31f62",
+      "pages": 51
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.2 (2)换元积分法和分部积分法.PPT": {
+      "hash": "7ffc7adbbd367297",
+      "pages": 33
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/连接学派例题.pptx": {
+      "hash": "a782142fd0db9a61",
+      "pages": 19
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/65 - 指派问题.pptx": {
+      "hash": "8868029fb82c6abb",
+      "pages": 27
+    },
+    "Numerical-Methods::课件/NA05a非线性方程求根.pptx": {
+      "hash": "a8dad1032312e1a0",
+      "pages": 22
+    },
+    "Numerical-Methods::课件/NA02b牛顿插值法.pptx": {
+      "hash": "a4e18e14630fdd20",
+      "pages": 16
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::fx3 复变函数与积分变换试题_3 (MM).ppt": {
+      "hash": "0fea3a49535e0bb2",
+      "pages": 30
+    },
+    "Principles-of-Microcomputers::第3章_8086的寻址方式和指令系统.pptx": {
+      "hash": "d84253deff313cc2",
+      "pages": 168
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::6.2 共形映射的基本问题 (1).ppt": {
+      "hash": "dab20c6c717ac38e",
+      "pages": 19
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::4.2 复变函数项级数.ppt": {
+      "hash": "2c28b79364f5dabe",
+      "pages": 28
+    },
+    "Principles-of-Automatic-Control::PPT/第2章 控制系统的数学模型 第2部分.ppt": {
+      "hash": "90a799d96375c472",
+      "pages": 46
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::6.1 共形映射的概念.ppt": {
+      "hash": "e9ff8a96f5a3e56a",
+      "pages": 16
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::2.1 解析函数的概念.ppt": {
+      "hash": "3b0a41cb34320f8e",
+      "pages": 23
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.1(1) 数列极限的定义 (2).PPT": {
+      "hash": "63d69eff08143fc5",
+      "pages": 22
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::3.3 柯西积分公式.ppt": {
+      "hash": "2a00afca003d88b8",
+      "pages": 14
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/行为学派例题.pptx": {
+      "hash": "cb72922e9c1d70ee",
+      "pages": 4
+    },
+    "Principles-of-Microcomputers::解析/5章 微机原理与接口技术-5-小测验答案.ppt": {
+      "hash": "d3c9663032d36250",
+      "pages": 6
+    },
+    "Principles-of-Microcomputers::解析/7章 微机原理与接口技术-7-小测验答案.ppt": {
+      "hash": "f20ba0a2953e7877",
+      "pages": 6
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.1 基本概念.PPT": {
+      "hash": "c129536665d9598a",
+      "pages": 23
+    },
+    "Data-Structure::PPT/第13讲 图的表示与搜索.pptx": {
+      "hash": "b6cd31b39c657d46",
+      "pages": 85
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::8.2 单位冲激函数.ppt": {
+      "hash": "810e9c4fe0b89dc7",
+      "pages": 13
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::4.3 泰勒级数.ppt": {
+      "hash": "12b9bdae9ad53745",
+      "pages": 14
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第3章 程序和流程控制.pptx": {
+      "hash": "ec88f5bbd8340a84",
+      "pages": 61
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第5章  数组.pptx": {
+      "hash": "407464c8f162627f",
+      "pages": 27
+    },
+    "Data-Structure::PPT/DS0.ppt": {
+      "hash": "48c512a293c23a55",
+      "pages": 8
+    },
+    "Data-Structure::PPT/Conclusion-算法2025.pptx": {
+      "hash": "19769eab0e9625f2",
+      "pages": 19
+    },
+    "Principles-of-Automatic-Control::PPT/4-1频率特性.ppt": {
+      "hash": "ac14763c4f54cc10",
+      "pages": 9
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第12章  类与对象.pptx": {
+      "hash": "d1356ef62b444c4f",
+      "pages": 47
+    },
+    "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/《微机原理实验》实验报告模版.docx": {
+      "hash": "76cbd417adfa60fc",
+      "pages": 5
+    },
+    "Digital-circuit::解析/数电知识点_zzw.docx": {
+      "hash": "6a5ffd46d39b4c55",
+      "pages": 5
+    },
+    "Principles-of-Microcomputers::真题/第6章小测验.doc": {
+      "hash": "2403566be62382fd",
+      "pages": 4
+    },
+    "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2024级(25年春)《概率论与数理统计》试卷(A)（本科理工类2024～25学年第2学期）.docx": {
+      "hash": "d4a7c1aadf94693a",
+      "pages": 3
+    },
+    "Resources-for-sophomore-in-AIA::大二学习攻略/神秘大二攻略-by holo.docx": {
+      "hash": "5f99fd7baf9d8b4c",
+      "pages": 10
+    },
+    "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/多元微积分期中模拟考题答案_284809710.doc": {
+      "hash": "8fcbe52dcbc68fba",
+      "pages": 3
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/部分术语中英对照.ppt": {
+      "hash": "ee6558b53976fc03",
+      "pages": 1
+    },
+    "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研/如何在KEIL UVISION2、UVISION3中使用STAR系列仿真器.DOC": {
+      "hash": "7f786bddd1ccef24",
+      "pages": 3
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::作业/第五章作业.docx": {
+      "hash": "ef0e7af0af196bc6",
+      "pages": 5
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2014—2015学年第二学期计算机网络模拟试卷B.doc": {
+      "hash": "9a98f2b68f9acf64",
+      "pages": 4
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::作业/第六章作业.docx": {
+      "hash": "996c22efbbf612a2",
+      "pages": 3
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2007—2008学年第一学期计算机网络模拟试卷B.doc": {
+      "hash": "1cc865b3e4a3f480",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2006—2007学年第二学期计算机网络模拟试卷B.doc": {
+      "hash": "9f9ceb729ca65998",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/03-选择题题库.docx": {
+      "hash": "5d683b2af912f7bd",
+      "pages": 11
+    },
+    "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研仪器相关问题记录.docx": {
+      "hash": "7ebfe200e505502d",
+      "pages": 2
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/1.0 绪论2026.pptx": {
+      "hash": "0d69e8272c0bdc81",
+      "pages": 40
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH07full1toS16to9.PPT": {
+      "hash": "6c0bbe808e2c62ae",
+      "pages": 73
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/3.4 证据理论模糊推理_2026版.pptx": {
+      "hash": "3d8062145dd5c778",
+      "pages": 75
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/33 - 灵敏度分析.pptx": {
+      "hash": "6e55bb2fc1ac811b",
+      "pages": 38
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/第6章.ppt": {
+      "hash": "4abce967384a437f",
+      "pages": 144
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH10宽版.ppt": {
+      "hash": "5747eb5e335bef5a",
+      "pages": 96
+    },
+    "Principles-of-Automatic-Control::PPT/第1章 自动控制原理概论.pptx": {
+      "hash": "5b6340c7e1c9caa1",
+      "pages": 37
+    },
+    "Numerical-Methods::课件/NA02a拉格朗日插值法.pptx": {
+      "hash": "922d5425656d56f0",
+      "pages": 27
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.2 导数的计算.PPT": {
+      "hash": "eb5bbc91dfc22ccc",
+      "pages": 35
+    },
+    "Numerical-Methods::课件/NA03b复合求积.pptx": {
+      "hash": "ec9a9dc1a59dfd28",
+      "pages": 32
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter5 The Network Layer.pptx": {
+      "hash": "d74422d109ed60cd",
+      "pages": 162
+    },
+    "Numerical-Methods::课件/NA02d分段低次插值.pptx": {
+      "hash": "1ca86259684086c5",
+      "pages": 29
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/3.3 产生式知识表达与推理.pptx": {
+      "hash": "e93ef86600b6b419",
+      "pages": 39
+    },
+    "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（2）频率特性图形表示.ppt": {
+      "hash": "d5b6df68484e92f2",
+      "pages": 74
+    },
+    "Numerical-Methods::课件/NA01a数的浮点表示与舍入误差.pptx": {
+      "hash": "2638a98d8cb4c107",
+      "pages": 9
+    },
+    "Data-Structure::PPT/第5讲 数据结构-树.pptx": {
+      "hash": "4be63268db6f8f17",
+      "pages": 84
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH08full1 TOs.ppt": {
+      "hash": "7b29fa84f16c98d2",
+      "pages": 59
+    },
+    "Computer-Networks::Chapter2 The Physical Layer（物理层）.pptx": {
+      "hash": "3deac1ce6f25f92b",
+      "pages": 65
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.1 导数的概念.PPT": {
+      "hash": "fa41bd4d9084bb77",
+      "pages": 29
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH04full2 toS.pptx": {
+      "hash": "b6de5ef3cefe5c92",
+      "pages": 66
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.5 高阶导数.PPT": {
+      "hash": "218e7808c2312ded",
+      "pages": 39
+    },
+    "Final-Exam-Presentation::微积分下/曲线积分曲面积分_课件_宫宜晗.pptx": {
+      "hash": "99792592b4b0845a",
+      "pages": 17
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH06(v7) toS.pptx": {
+      "hash": "b887692d2466abe0",
+      "pages": 61
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/62 - 分支定界法.pptx": {
+      "hash": "fa71c97fac41d610",
+      "pages": 18
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.2.1 函数极限的概念 (1).PPT": {
+      "hash": "dfb2cbb6bf703061",
+      "pages": 29
+    },
+    "Numerical-Methods::PPT/NA03a.pptx": {
+      "hash": "4304a4e47cb960c2",
+      "pages": 10
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.3  线性微分方程：解的结构(新).PPT": {
+      "hash": "137c82a95c7b51e9",
+      "pages": 25
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.1 不定积分的概念与性质.PPT": {
+      "hash": "f70f343daa62e88f",
+      "pages": 31
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::3.4 解析函数的高阶导数.ppt": {
+      "hash": "2d89cfdf21d16b6b",
+      "pages": 20
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::6.2 共形映射的基本问题.ppt": {
+      "hash": "673b4119bb51855d",
+      "pages": 19
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/5_图与网络优化 (第1-2节).pptx": {
+      "hash": "2c0e633397fa80c5",
+      "pages": 71
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.4.3 闭区间上连续函数的性质.PPT": {
+      "hash": "48bd473ff20444f2",
+      "pages": 22
+    },
+    "Data-Structure::PPT/DS9.ppt": {
+      "hash": "1d04aa61efc5d97d",
+      "pages": 49
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.2.2 函数极限的性质 (1).PPT": {
+      "hash": "ea5b4c0eb36f4a06",
+      "pages": 24
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.4 隐函数及用参数表示的函数的微分法 (1).PPT": {
+      "hash": "b21c69d026d65838",
+      "pages": 20
+    },
+    "Data-Structure::PPT/DS5.ppt": {
+      "hash": "3d86f47ca0b73bbc",
+      "pages": 32
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::8.1 傅立叶变换的概念.ppt": {
+      "hash": "e9c53edc394f7e65",
+      "pages": 14
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::4.1 复数项级数.ppt": {
+      "hash": "d3dc6f78e78b1733",
+      "pages": 13
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::8.3 傅立叶变换的性质.ppt": {
+      "hash": "e11d382415339cd4",
+      "pages": 13
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::51旋转磁场原理定性分析.doc": {
+      "hash": "59e12e54ed4798ab",
+      "pages": 17
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/关于变上限函数参与的问题综合举例(1).pptx": {
+      "hash": "a2ea32148cc0da1c",
+      "pages": 30
+    },
+    "Principles-of-Microcomputers::解析/微机原理与接口技术_期末复习提纲_图解版.docx": {
+      "hash": "d276389c5cd9bfb2",
+      "pages": 35
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/06_Relational Algebra.pptx": {
+      "hash": "2e89cec998164d5e",
+      "pages": 46
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.4.2 连续函数的基本性质与初等函数的连续性.PPT": {
+      "hash": "d4910b1a7b4c3355",
+      "pages": 22
+    },
+    "Resources-for-junior-in-AIA::单片机/资料/第01讲(教师版)--单片机概述与C51程序设计.doc": {
+      "hash": "303a35edbdf1482d",
+      "pages": 9
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第9章  文件与图形.pptx": {
+      "hash": "a0e984c1d1e9bb64",
+      "pages": 58
+    },
+    "Principles-of-Microcomputers::第4章汇编语言程序设计.pptx": {
+      "hash": "6ba02ba79b3df31c",
+      "pages": 122
+    },
+    "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（5）.docx": {
+      "hash": "7b1255b070ff24c8",
+      "pages": 7
+    },
+    "Numerical-Methods::课件/NA06e直接法的误差分析.pptx": {
+      "hash": "b5d493b00d9c25a7",
+      "pages": 7
+    },
+    "Data-Structure::PPT/DS9.pptx": {
+      "hash": "ccb3f0d19eecad8c",
+      "pages": 49
+    },
+    "Principles-of-Microcomputers::解析/微机原理与接口技术_期末复习提纲.docx": {
+      "hash": "63c360890cee8bda",
+      "pages": 31
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/04_Normal Form.pptx": {
+      "hash": "4c9dbbc6923032bc",
+      "pages": 56
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/关于积分中值定理的一个推论.pptx": {
+      "hash": "d0883ef89118c8e0",
+      "pages": 3
+    },
+    "Resources-for-sophomore-in-AIA::大二学习攻略/自动化大二上学期课程学习指南（周乃弘）.docx": {
+      "hash": "3ffcc322bc8f3f6d",
+      "pages": 7
+    },
+    "Principles-of-Automatic-Control-::自控二(吴斌学长提供）/自控二/作业答案/第九章 李奕彤2.docx": {
+      "hash": "4b13d1f0d29820ed",
+      "pages": 9
+    },
+    "Sensor-Principles-and-Applications::2025年回忆版题目.docx": {
+      "hash": "4f8ecea9bcca4e9a",
+      "pages": 1
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/数据库技术知识点总结.docx": {
+      "hash": "ba2f79e5e7812f73",
+      "pages": 42
+    },
+    "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/星研/如何在KEIL UVISION2、UVISION3中使用STAR系列实验仪的仿真模块.DOC": {
+      "hash": "ec790f0850507a7d",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2013—2014学年第二学期计算机网络模拟试卷B.doc": {
+      "hash": "d3a16566dbdb81ac",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2006—2007学年第一学期计算机网络模拟试卷A .doc": {
+      "hash": "2fff1ad73958cd2b",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2008—2009学年第二学期计算机网络模拟试卷A.doc": {
+      "hash": "695764c84a3b2a76",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2012—2013学年第一学期计算机网络模拟试卷B.doc": {
+      "hash": "612f11525c5e3ff6",
+      "pages": 2
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/L2感知器算法作业.docx": {
+      "hash": "a19cd4f79f37fcf0",
+      "pages": 2
+    },
+    "Sensor-Principles-and-Applications::作业/传感技术复习题2023.docx": {
+      "hash": "ac1623748e6d2063",
+      "pages": 1
+    },
+    "Digital-circuit::PPT/数电考前复习.pptx": {
+      "hash": "475dc88ad32b1859",
+      "pages": 79
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/2.2 机器学习2025.pptx": {
+      "hash": "7d5db6db97212c7d",
+      "pages": 39
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter1 Introduction.pptx": {
+      "hash": "a7906934b6b4f959",
+      "pages": 88
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/0 第一部分  绪论.pptx": {
+      "hash": "6367557d7945c82e",
+      "pages": 105
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 13 基于统计决策的概率分类方法 lw-zlm（宽屏）(1).pptx": {
+      "hash": "8d126cd0d1078358",
+      "pages": 92
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH04full1toS.PPT": {
+      "hash": "8eb54e2fe89a496e",
+      "pages": 79
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/2026_1_15_C语言串讲 (1).pptx": {
+      "hash": "45b4a5ea15f45a61",
+      "pages": 78
+    },
+    "Computer-Networks::解析/计算机网络学院题库_中英对照解析打印版.docx": {
+      "hash": "1d59e4a620db0562",
+      "pages": 30
+    },
+    "Numerical-Methods::课件/NA05b牛顿迭代法.pptx": {
+      "hash": "091bd4a07b865bde",
+      "pages": 28
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH11v7宽版.ppt": {
+      "hash": "f29df2c80dc43dd4",
+      "pages": 48
+    },
+    "Data-Structure::PPT/第9讲 算法复杂度.pptx": {
+      "hash": "ac0dd98d0d3dc08e",
+      "pages": 66
+    },
+    "Data-Structure::PPT/第7讲 堆排序.pptx": {
+      "hash": "1341becdfc997aa8",
+      "pages": 42
+    },
+    "Introduction-to-Signals-and-Systems::PPT/信号分析 第5章-Jiang.pptx": {
+      "hash": "0957628195b3a254",
+      "pages": 79
+    },
+    "Numerical-Methods::课件/NA06d迭代法的收敛性.pptx": {
+      "hash": "0ec03c4dcca2662c",
+      "pages": 15
+    },
+    "Data-Structure::PPT/DS7.ppt": {
+      "hash": "e8f1098e2c609ed2",
+      "pages": 107
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.3 反常积分.PPT": {
+      "hash": "eb4cc9a4f67f6d40",
+      "pages": 39
+    },
+    "Numerical-Methods::PPT/NA02d.pptx": {
+      "hash": "fcfcc65db5172875",
+      "pages": 15
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.3 Taylor公式.PPT": {
+      "hash": "6c04756207c95cb4",
+      "pages": 43
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.1 定积分定义与性质.PPT": {
+      "hash": "50234aa7c4c1e0f3",
+      "pages": 39
+    },
+    "Principles-of-Microcomputers::第6章_IO接口和并行接口芯片8255A.pptx": {
+      "hash": "8aff1b8b33c73e36",
+      "pages": 71
+    },
+    "Numerical-Methods::课件/NA03c数值积分高斯求积.pptx": {
+      "hash": "8fcc6e284218d706",
+      "pages": 18
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.4 (3) 函数作图、曲率.PPT": {
+      "hash": "97740e3c2d2d6f15",
+      "pages": 25
+    },
+    "Numerical-Methods::PPT/NA03b.pptx": {
+      "hash": "1bb303d606aa42ef",
+      "pages": 17
+    },
+    "Computer-Networks::解析/计算机网络学院题库_MathType公式修订版.docx": {
+      "hash": "4404c4adf3e837ff",
+      "pages": 31
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/5.2 (2)第二换元法（变量代换）.PPT": {
+      "hash": "74fa804935a6db98",
+      "pages": 18
+    },
+    "Data-Structure::PPT/DS3.ppt": {
+      "hash": "1fffa6d50692b17f",
+      "pages": 33
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::1 复变函数复习25.ppt": {
+      "hash": "c3bd544f320c2988",
+      "pages": 30
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/51 - 修正_目标规划的数学模型.pptx": {
+      "hash": "9953bf27875699f8",
+      "pages": 21
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::4.4 洛朗级数.ppt": {
+      "hash": "eae1879e941e7c64",
+      "pages": 32
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/54+55 - 灵敏度分析与应用举例.pptx": {
+      "hash": "84d5fb1c19634684",
+      "pages": 16
+    },
+    "Numerical-Methods::PPT/NA01.pptx": {
+      "hash": "c4f084e6da4fb443",
+      "pages": 30
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/2025级 C语言复习备考（墨迹版）.pptx": {
+      "hash": "e1254e79244d3ed3",
+      "pages": 41
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.2（1） 分离变量法.PPT": {
+      "hash": "747aa6551cf4509d",
+      "pages": 16
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/3.1 简介与基本概念_2026版.pptx": {
+      "hash": "02a2ddf88c8997d3",
+      "pages": 23
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::1.1 复数.ppt": {
+      "hash": "b7e399ab7672e35b",
+      "pages": 20
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::3.2 柯西积分定理.ppt": {
+      "hash": "d63436480573daf4",
+      "pages": 16
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH04full3 toS.pptx": {
+      "hash": "6d8c433e70c3b50a",
+      "pages": 34
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::3.1 复积分的概念.ppt": {
+      "hash": "812b7c244c70589c",
+      "pages": 16
+    },
+    "Principles-of-Microcomputers::第2章_8086CPU.pptx": {
+      "hash": "861e42be163046b5",
+      "pages": 83
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/3_动态规划-资源分配问题.pptx": {
+      "hash": "fee668d359288661",
+      "pages": 19
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/关于变上限函数参与的问题综合举例.pptx": {
+      "hash": "630d4e84917a0fac",
+      "pages": 30
+    },
+    "Numerical-Methods::课件/NA02c厄米插值.pptx": {
+      "hash": "8d3cd98f35ad8df4",
+      "pages": 12
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::56参数测定.doc": {
+      "hash": "deeb58625fab1ee0",
+      "pages": 36
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::2.2 解析函数与调和函数的关系 .ppt": {
+      "hash": "2416a9aa4751e9ca",
+      "pages": 11
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/积分中值定理的另一种形式及证明.pptx": {
+      "hash": "ee0776b86b640f5f",
+      "pages": 1
+    },
+    "Principles-of-Microcomputers::微机原理资料包/微机原理资料包/实验疑问总结.doc": {
+      "hash": "1d3250abc79c8e71",
+      "pages": 3
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/05_SQL.pptx": {
+      "hash": "988272f9e5cfc42b",
+      "pages": 124
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第7章  字符串.pptx": {
+      "hash": "38b3bbaaf1fd18b3",
+      "pages": 58
+    },
+    "Resources-for-sophomore-in-AIA::数据库/课件与资料/02_ODL.pptx": {
+      "hash": "2aca94dd151ad925",
+      "pages": 77
+    },
+    "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/2011级多元微积分期中考题&答案.doc": {
+      "hash": "1de556da08bd4e90",
+      "pages": 6
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第10章  编译预处理.pptx": {
+      "hash": "8d07d11c4548602b",
+      "pages": 25
+    },
+    "Data-Structure::PPT/DS4.ppt": {
+      "hash": "267d70ecbd10eec4",
+      "pages": 12
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2014—2015学年第二学期计算机网络模拟试卷A.doc": {
+      "hash": "75ef64bdc226e4a5",
+      "pages": 5
+    },
+    "Data-Structure::PPT/DS4.pptx": {
+      "hash": "55b727c9f832da8e",
+      "pages": 12
+    },
+    "Principles-of-Microcomputers::真题/第34章小测验.doc": {
+      "hash": "b3c1015b2407faac",
+      "pages": 4
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/期末试题/2024级人工智能与自动化学院C语言程序设计考试试题（A）.doc": {
+      "hash": "6d62cec914e284ac",
+      "pages": 9
+    },
+    "Principles-of-Microcomputers::真题/第2章小测验.doc": {
+      "hash": "89f0f1e621541722",
+      "pages": 2
+    },
+    "Sensor-Principles-and-Applications::解析/传感技术_一天冲刺讲义.docx": {
+      "hash": "4c7ae5876c64ee06",
+      "pages": 20
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2011—2012学年第二学期计算机网络模拟试卷B.doc": {
+      "hash": "52bd4229b755f355",
+      "pages": 2
+    },
+    "Resources-for-junior-in-AIA::单片机/资料/第二部分 单片机系统外部接口.doc": {
+      "hash": "fc400f8751c0bb1f",
+      "pages": 3
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2009—2010学年第二学期计算机网络模拟试卷A.doc": {
+      "hash": "e1a01948a69e28d9",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2012—2013学年第一学期计算机网络模拟试卷A.doc": {
+      "hash": "5400740400ae833f",
+      "pages": 2
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/L5支撑向量机作业2026.docx": {
+      "hash": "00637ef732d23fc8",
+      "pages": 3
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/L6多类分类作业.docx": {
+      "hash": "42b6922929e0648f",
+      "pages": 2
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/复习-宽版.ppt": {
+      "hash": "495cef014287e51f",
+      "pages": 104
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/4.2 连接主义-现代.pptx": {
+      "hash": "75ee45f7037f1104",
+      "pages": 25
+    },
+    "Final-Exam-Presentation::电路理论/电路理论_课件_邢宸硕.pptx": {
+      "hash": "b042886ac2327f7c",
+      "pages": 54
+    },
+    "Principles-of-Microcomputers::绪论.pptx": {
+      "hash": "5b089ac33cb9478e",
+      "pages": 140
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH03toS.ppt": {
+      "hash": "6667dae183d29298",
+      "pages": 77
+    },
+    "Numerical-Methods::课件/NA00引言.pptx": {
+      "hash": "012be95447ae9529",
+      "pages": 22
+    },
+    "Numerical-Methods::课件/NA03 计算方法中的核心思想与问题主线.pptx": {
+      "hash": "68b85b21cd1df848",
+      "pages": 24
+    },
+    "Data-Structure::PPT/第4讲 最大子数组与Strassen算法.pptx": {
+      "hash": "0b6eb1fb3713216d",
+      "pages": 32
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/23 - 解线性规划的人工变量法.pptx": {
+      "hash": "063419f32e761752",
+      "pages": 24
+    },
+    "Principles-of-Automatic-Control::PPT/第2章 控制系统的数学模型 第1部分.ppt": {
+      "hash": "1f5894b2ebcc1673",
+      "pages": 73
+    },
+    "Introduction-to-Signals-and-Systems::PPT/信息分析 第4章-Jiang ok.pptx": {
+      "hash": "255a2260a1f3f6dd",
+      "pages": 67
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::PPT/6.3 分式线性映射.ppt": {
+      "hash": "1234c92b986b03cd",
+      "pages": 43
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 16 特征选择（hj宽屏）zlm改.pptx": {
+      "hash": "5af95cf352b1cb03",
+      "pages": 65
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/21+-+线性规划解的性质2023.pptx": {
+      "hash": "20193c4d92c4113b",
+      "pages": 28
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/1.2 函数的运算. 初等函数.PPT": {
+      "hash": "00e1c97ad4fe5836",
+      "pages": 48
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.4 (1 ) 定积分的应用.PPT": {
+      "hash": "6aec2de6703ab76d",
+      "pages": 23
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/英文课件/Chapter2 The Physical Layer.pptx": {
+      "hash": "ec618dc5e8d4197c",
+      "pages": 65
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/第5章.ppt": {
+      "hash": "8e0120b307c1977c",
+      "pages": 63
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.5 极值问题.PPT": {
+      "hash": "8592a9780359313a",
+      "pages": 30
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 12-part2 集成学习-决策树&随机森林 (zlm2021秋)final（宽屏）(1).pptx": {
+      "hash": "fa110ab7e037c3cc",
+      "pages": 76
+    },
+    "Data-Structure::PPT/第16讲 近似算法.pptx": {
+      "hash": "f863e785861f2b48",
+      "pages": 44
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::PPT/6.4 几个初等函数构成的共形映射映射.ppt": {
+      "hash": "d043c754c737d20e",
+      "pages": 18
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.2 洛必达法则(1).PPT": {
+      "hash": "306d936cba13b099",
+      "pages": 38
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::PPT/电机拖动基础03.pptx": {
+      "hash": "bb8e1ece5ca9e9b9",
+      "pages": 66
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/32 - 对偶单纯形法.pptx": {
+      "hash": "127b2eec1d35e96b",
+      "pages": 17
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/5.0 行为学派.pptx": {
+      "hash": "79ccb00e2c909b07",
+      "pages": 8
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/7_图与网络优化 (第3节).pptx": {
+      "hash": "4d26844db3da5df4",
+      "pages": 55
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/24+-+线性规划的应用.pptx": {
+      "hash": "fca92dda3833b1a8",
+      "pages": 19
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.2.3 判别准则及两个重要极限 (2).PPT": {
+      "hash": "307979fe7b00d177",
+      "pages": 35
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/52 - 目标规划的图解法.pptx": {
+      "hash": "ecbcd449cfa8edf7",
+      "pages": 14
+    },
+    "Principles-of-Microcomputers::8086指令(all).docx": {
+      "hash": "a34124aaf20465bc",
+      "pages": 20
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/53 - 目标规划的单纯形法.pptx": {
+      "hash": "e773f70308ad18bd",
+      "pages": 15
+    },
+    "Principles-of-Automatic-Control::PPT/4-3奈氏图.ppt": {
+      "hash": "3da36bdcc2bb3ad3",
+      "pages": 24
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.4 (1) 函数的单调性.PPT": {
+      "hash": "25a10fd7580d20be",
+      "pages": 20
+    },
+    "Numerical-Methods::PPT/NA02a.pptx": {
+      "hash": "59e6d8bc3f0c3559",
+      "pages": 15
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.4 (1) 常系数线性齐次微分方程.PPT": {
+      "hash": "ab9da09c21be1515",
+      "pages": 17
+    },
+    "Data-Structure::PPT/DS1.ppt": {
+      "hash": "bd75fc591bda0f63",
+      "pages": 39
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::9.1 拉普拉斯变换的概念.ppt": {
+      "hash": "c1904788b182419f",
+      "pages": 18
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/4_动态规划-生产计划问题.pptx": {
+      "hash": "45b8728fa2fdf47a",
+      "pages": 44
+    },
+    "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（4）相对稳定性.ppt": {
+      "hash": "5cb9905fab9aa289",
+      "pages": 22
+    },
+    "Principles-of-Microcomputers::解析/2017微机原理与接口技术-34-小测验答案.ppt": {
+      "hash": "77c68b8de7701f27",
+      "pages": 13
+    },
+    "Principles-of-Microcomputers::解析/6章 微机原理与接口技术-6-小测验答案.ppt": {
+      "hash": "f96853ae843e2198",
+      "pages": 7
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::电机拖动基础02.pptx": {
+      "hash": "e30004ba13ba7950",
+      "pages": 54
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/8_图与网络优化 (第4节).pptx": {
+      "hash": "430de07692e81df1",
+      "pages": 35
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.3.3  无穷大量 (1).PPT": {
+      "hash": "5bb77f0d8617ebd4",
+      "pages": 9
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第6章  指针.pptx": {
+      "hash": "210ec7289dac71e7",
+      "pages": 56
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第1章 绪论.pptx": {
+      "hash": "8b6b4d33b952677b",
+      "pages": 34
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第4章  函数.pptx": {
+      "hash": "467af8fe0035cd4a",
+      "pages": 49
+    },
+    "Data-Structure::PPT/DS2.pptx": {
+      "hash": "a69ba7ccd05b00a7",
+      "pages": 31
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第13章  继承与多态.pptx": {
+      "hash": "a4a75f9b501f5001",
+      "pages": 40
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::1.4 无穷大与无穷远点.ppt": {
+      "hash": "26c58a92c6d4c99e",
+      "pages": 6
+    },
+    "Principles-of-Microcomputers::解析/后半部分答案.ppt": {
+      "hash": "b497418b40a4426a",
+      "pages": 2
+    },
+    "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2021级(一)《概率论与数理统计》试卷(A)（本科理工类2021～22学年第2学期）.docx": {
+      "hash": "bdaed9e270c87700",
+      "pages": 3
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::作业/第四章作业.docx": {
+      "hash": "914cd40f98a9f58c",
+      "pages": 3
+    },
+    "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/2010级多元微积分期中考题.doc": {
+      "hash": "daad374bd671948c",
+      "pages": 3
+    },
+    "Principles-of-Microcomputers::作业/6章和7章作业.docx": {
+      "hash": "7aa3942d661c7ac3",
+      "pages": 2
+    },
+    "Principles-of-Microcomputers::真题/第5章小测验.doc": {
+      "hash": "4d8cb518fd50d314",
+      "pages": 3
+    },
+    "Principles-of-Microcomputers::解析/微机原理与接口技术_期末复习提纲_精简版.docx": {
+      "hash": "af08b0c73f0c0ed5",
+      "pages": 8
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/决策树作业.docx": {
+      "hash": "f8775d949ec074f8",
+      "pages": 1
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2008—2009学年第二学期计算机网络模拟试卷B.doc": {
+      "hash": "c4c6fb83ebb84c47",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2009—2010学年第二学期计算机网络模拟试卷B.doc": {
+      "hash": "00821892ea1e64eb",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2007—2008学年第一学期计算机网络模拟试卷A.doc": {
+      "hash": "276b4e8eddf783af",
+      "pages": 2
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/L7-8神经网络与深度学习作业.docx": {
+      "hash": "d80470ea2c49a33b",
+      "pages": 4
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/L4-2逻辑斯蒂回归作业.docx": {
+      "hash": "86eae269257ed427",
+      "pages": 2
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/3.2 一阶逻辑与推理2025_2026版.pptx": {
+      "hash": "80c19cedb2a78416",
+      "pages": 64
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/3.2 一阶逻辑与推理2025.pptx": {
+      "hash": "d97b44fdb92b51da",
+      "pages": 63
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/42 - 表上作业法.pptx": {
+      "hash": "3c8dc51beac952ab",
+      "pages": 48
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/ch01绪论toStu.ppt": {
+      "hash": "cb40023a85353fb7",
+      "pages": 58
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/第4章.pptx": {
+      "hash": "59f53c4cac5287be",
+      "pages": 104
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/第2章第5节.PPT": {
+      "hash": "91a246f452ed0299",
+      "pages": 122
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/41 - 运输问题的数学模型.pptx": {
+      "hash": "4485c98fc4363bb2",
+      "pages": 14
+    },
+    "Sensor-Principles-and-Applications::CGQ-lab2.pptx": {
+      "hash": "c9d031bc9f56e803",
+      "pages": 9
+    },
+    "Data-Structure::PPT/第12讲 贪心策略.pptx": {
+      "hash": "febad57a3fdb7727",
+      "pages": 78
+    },
+    "Principles-of-Automatic-Control::PPT/chapt2－1.ppt": {
+      "hash": "e2b0911165fa8dbf",
+      "pages": 73
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/1.5 智能体与问题求解2024.pptx": {
+      "hash": "05db675d4294f8f0",
+      "pages": 12
+    },
+    "Numerical-Methods::课件/NA04a常微分方程.pptx": {
+      "hash": "645820917a2da69d",
+      "pages": 40
+    },
+    "Numerical-Methods::课件/NA01b误差.pptx": {
+      "hash": "6244bc3fff55321a",
+      "pages": 22
+    },
+    "Data-Structure::PPT/第10讲 递归式求解.pptx": {
+      "hash": "baf0b41479ad620f",
+      "pages": 47
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/4.1 微分中值定理 (1).PPT": {
+      "hash": "5f85320e3d1d9bcb",
+      "pages": 46
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 17 特征提取（特征变换PCA+KL)（宽屏）zlm.pptx": {
+      "hash": "c7c0705203ef5941",
+      "pages": 49
+    },
+    "Pattern-Recognition-and-Machine-Learning::PPT/zlm 15 概率密度函数的估计 -2 非参数估计 -(分类方法中的近邻法 作为附录）(宽屏+pnn) .pptx": {
+      "hash": "a7079eac10d58e47",
+      "pages": 88
+    },
+    "Analog-Electronics-Technology::模电讲义zty版/PPT/CH08full2宽版.ppt": {
+      "hash": "3d85d67a2267d941",
+      "pages": 50
+    },
+    "Introduction-to-Artificial-Intelligence::PPT/符号学派例题.pptx": {
+      "hash": "f76803e4b31cc3c6",
+      "pages": 19
+    },
+    "Data-Structure::PPT/第15讲 NP完全性-附NPC证明.ppt": {
+      "hash": "8a8ab439fc64c65a",
+      "pages": 54
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/总复习.PPT": {
+      "hash": "dd6368e471e18cb0",
+      "pages": 41
+    },
+    "Principles-of-Microcomputers::PPT/第8章_中断系统.pptx": {
+      "hash": "0763b6a9e0c8c4f4",
+      "pages": 55
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/3.3 微分.PPT": {
+      "hash": "b8bb686533f6ebcb",
+      "pages": 30
+    },
+    "Resources-for-junior-in-AIA::最优化理论与方法/1_动态规划的基本概念和基本方程.pptx": {
+      "hash": "5e7782c094a4d3d1",
+      "pages": 60
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/44 - 应用举例.pptx": {
+      "hash": "5efbfa20be22f379",
+      "pages": 40
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::5.1 孤立奇点.ppt": {
+      "hash": "beeb4f3a99dde774",
+      "pages": 24
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/43 - 产销不平衡的运输问题.pptx": {
+      "hash": "c6ece98f84d325fa",
+      "pages": 27
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::1.2 复数的几种表示.ppt": {
+      "hash": "a42792a4f23a220d",
+      "pages": 25
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/6.2 (1)变上限积分和N-L公式.PPT": {
+      "hash": "d7dcbe6e832f4606",
+      "pages": 17
+    },
+    "Principles-of-Microcomputers::PPT/第7章_可编程计数器_定时器(8253_8254).pptx": {
+      "hash": "e3b826c5132e2ecf",
+      "pages": 55
+    },
+    "Resources-for-sophomore-in-AIA::运筹学/PPT/31 - 对偶解的经济学解释.pptx": {
+      "hash": "7a85b82a444c5072",
+      "pages": 9
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/2.4 .1 连续与间断.PPT": {
+      "hash": "0654a71c1ad8946c",
+      "pages": 29
+    },
+    "Principles-of-Automatic-Control::PPT/第5章 线性系统的频域分析（3）奈氏图.ppt": {
+      "hash": "10d485326fa92fca",
+      "pages": 24
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::9.3 拉普拉斯逆变换.ppt": {
+      "hash": "9265e9f262ade206",
+      "pages": 20
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/7.2（2）一阶线性方程.PPT": {
+      "hash": "63cc0e31b24fb368",
+      "pages": 17
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::53三相合成磁势旋转磁场定量分析.doc": {
+      "hash": "5e08a69e3c1dab7b",
+      "pages": 22
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::1.3 平面点集的一般概念.ppt": {
+      "hash": "ee501ee85cc8fe83",
+      "pages": 15
+    },
+    "Data-Structure::PPT/DS7.pptx": {
+      "hash": "ce630ae2b47eff26",
+      "pages": 107
+    },
+    "Numerical-Methods::课件/NA06a线性方程组求解消元法.pptx": {
+      "hash": "54a6739d7ebb8fda",
+      "pages": 12
+    },
+    "Principles-of-Automatic-Control::PPT/4-4相对稳定性.ppt": {
+      "hash": "291746626a159f63",
+      "pages": 22
+    },
+    "Data-Structure::PPT/DS8.ppt": {
+      "hash": "999981d0a987cda5",
+      "pages": 32
+    },
+    "Principles-of-Microcomputers::解析/2017微机原理与接口技术-2-小测验答案.ppt": {
+      "hash": "70d23d809369cb36",
+      "pages": 9
+    },
+    "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告（2）.docx": {
+      "hash": "50532fd92af3813f",
+      "pages": 18
+    },
+    "Resources-for-freshman-in-AIA::微积分上/微积分讲义与近年题/定积分的补充举例.PPT": {
+      "hash": "33fa8a20e230ca69",
+      "pages": 12
+    },
+    "Numerical-Methods::课件/NA04b线性多步法.pptx": {
+      "hash": "96db07e335d07592",
+      "pages": 10
+    },
+    "Principles-of-Microcomputers::PPT/复 习2022.ppt": {
+      "hash": "54e2ff6a8e0f91ca",
+      "pages": 37
+    },
+    "AIAADC-Complex-Functions-and-Integral-Transforms::9.4 拉普拉斯变换的应用及综合举例.ppt": {
+      "hash": "446d66aaf32650c5",
+      "pages": 6
+    },
+    "Resources-for-sophomore-in-AIA::模电实验/电路测试技术实验报告.docx": {
+      "hash": "107997cd09316d18",
+      "pages": 9
+    },
+    "Resources-for-freshman-in-AIA::C语言/资料分享--兰雁翔/课件/第11章  从C到C++.pptx": {
+      "hash": "df0bdac4a02a2496",
+      "pages": 44
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::52绕组与磁势.doc": {
+      "hash": "b1305cc9e2eb939a",
+      "pages": 24
+    },
+    "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/2010级多元微积分期中答案.doc": {
+      "hash": "f0921be6050c2603",
+      "pages": 4
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::55转矩.doc": {
+      "hash": "22e5f5f18805aa9b",
+      "pages": 20
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/01-network3.0.doc": {
+      "hash": "96c449c0f285c700",
+      "pages": 40
+    },
+    "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2023级(24年春)《概率论与数理统计》试卷(A)（本科理工类2023～24学年第2学期） (1).docx": {
+      "hash": "14064ab8a7af6179",
+      "pages": 3
+    },
+    "Resources-for-freshman-in-AIA::微积分下/微积分一下期末真题/清华/多元微积分期中模拟考题_542109166.doc": {
+      "hash": "8b8e180893ffdf94",
+      "pages": 3
+    },
+    "Resources-for-freshman-in-AIA::概率论与数理统计/概率论真题/2021级(一)《概率论与数理统计》试卷(A)参考解答本科(理工类 )DOCX 文档.docx": {
+      "hash": "82f447a66af3eac1",
+      "pages": 5
+    },
+    "Fundamentals-of-Electric-Machines-and-Drives::作业/第三章作业.docx": {
+      "hash": "cc0db12003f8539e",
+      "pages": 5
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/计算机网络试题库(含答案)98答案补充.docx": {
+      "hash": "186484109f5fec9e",
+      "pages": 5
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2013—2014学年第二学期计算机网络模拟试卷A.doc": {
+      "hash": "bcc3a9bc2fc0a636",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2011—2012学年第二学期计算机网络模拟试卷A.doc": {
+      "hash": "489bd7b016634953",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2010—2011学年第一学期计算机网络模拟试卷A.doc": {
+      "hash": "0b6a5664e4f096ea",
+      "pages": 2
+    },
+    "Computer-Networks::计算机网络（吴斌学长）/题目汇总/网络/石家庄学院网络/2010—2011学年第一学期计算机网络模拟试卷B.doc": {
+      "hash": "e4a5451c1efb8482",
+      "pages": 2
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/L4-1Fisher线性判别作业.docx": {
+      "hash": "65f41dce38b042ff",
+      "pages": 1
+    },
+    "Pattern-Recognition-and-Machine-Learning::作业/L3线性回归作业.docx": {
+      "hash": "c8b53c72102ede3b",
+      "pages": 2
+    }
+  }
+}

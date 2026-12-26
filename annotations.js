@@ -343,32 +343,76 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     redoStacks.delete(String(page));
   }
 
+  function hasPageStroke(page = getCurrentPage?.() || 1) {
+    if (!data) return false;
+    const pg = String(page || 1);
+    const arr = data.strokes?.[pg];
+    return Array.isArray(arr) && arr.length > 0;
+  }
+
   function undoLastStroke() {
-    if (!undoStack.length || !data) return false;
+    if (!data) return false;
     const curPg = String(getCurrentPage?.() || 1);
-    let pickIdx = -1;
+    const arr = data.strokes?.[curPg];
+    if (!Array.isArray(arr) || arr.length === 0) return false;
+
+    let stroke = null;
     for (let i = undoStack.length - 1; i >= 0; i--) {
       if (undoStack[i].page === curPg) {
-        pickIdx = i;
-        break;
+        const [last] = undoStack.splice(i, 1);
+        const idx = arr.lastIndexOf(last.stroke);
+        if (idx !== -1) {
+          arr.splice(idx, 1);
+          stroke = last.stroke;
+          break;
+        }
       }
     }
-    if (pickIdx === -1) pickIdx = undoStack.length - 1;
-    const [last] = undoStack.splice(pickIdx, 1);
-    const arr = data.strokes?.[last.page] || [];
-    const idx = arr.indexOf(last.stroke);
-    if (idx !== -1) arr.splice(idx, 1);
+    if (!stroke) {
+      stroke = arr.pop();
+    }
+    if (arr.length === 0) {
+      delete data.strokes[curPg];
+    }
 
-    let stack = redoStacks.get(last.page);
+    let stack = redoStacks.get(curPg);
     if (!stack) {
       stack = [];
-      redoStacks.set(last.page, stack);
+      redoStacks.set(curPg, stack);
     }
-    stack.push(last.stroke);
+    stack.push(stroke);
     if (stack.length > 50) stack.shift();
 
     refreshAllOverlays();
     touch();
+    return true;
+  }
+
+  function clearCurrentPage() {
+    if (!data) return false;
+    const pg = String(getCurrentPage?.() || 1);
+    const strokeCount = Array.isArray(data.strokes?.[pg]) ? data.strokes[pg].length : 0;
+    const pinCount = (data.pins || []).filter((p) => String(p.page) === pg).length;
+    const markCount = getPageMarks(pg).size;
+
+    if (strokeCount === 0 && pinCount === 0 && markCount === 0) {
+      onToast?.(`第 ${pg} 页当前没有可清空的手绘笔迹、便签钉或页面标记`);
+      return false;
+    }
+
+    delete data.strokes[pg];
+    data.pins = (data.pins || []).filter((p) => String(p.page) !== pg);
+    delete data.marks[pg];
+    undoStack = undoStack.filter((item) => item.page !== pg);
+    clearPageRedo(pg);
+    refreshAllOverlays();
+    touch();
+
+    const parts = [];
+    if (strokeCount > 0) parts.push(`${strokeCount} 笔手绘`);
+    if (pinCount > 0) parts.push(`${pinCount} 枚便签钉`);
+    if (markCount > 0) parts.push(`${markCount} 项页面标记`);
+    onToast?.(`已清空第 ${pg} 页的 ${parts.join("、")}`);
     return true;
   }
 
@@ -456,10 +500,22 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     hardBtn?.setAttribute("aria-pressed", String(curMarks.has("hard")));
     keyBtn?.classList.toggle("is-active", curMarks.has("key"));
     keyBtn?.setAttribute("aria-pressed", String(curMarks.has("key")));
+    const canUndoPage = hasPageStroke(curPage);
+    const canRedoPage = (redoStacks.get(String(curPage))?.length || 0) > 0;
     const undoBtn = $("#annoUndoBtn");
-    if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+    if (undoBtn) {
+      undoBtn.disabled = !canUndoPage;
+      undoBtn.title = canUndoPage
+        ? `撤销第 ${curPage} 页上一笔 (Ctrl+Z)`
+        : `第 ${curPage} 页暂无可撤销笔迹`;
+    }
     const redoBtn = $("#annoRedoBtn");
-    if (redoBtn) redoBtn.disabled = (redoStacks.get(String(curPage))?.length || 0) === 0;
+    if (redoBtn) {
+      redoBtn.disabled = !canRedoPage;
+      redoBtn.title = canRedoPage
+        ? `重做第 ${curPage} 页上一笔 (Ctrl+Y / Ctrl+Shift+Z)`
+        : `第 ${curPage} 页暂无可重做笔迹`;
+    }
   }
 
   function setTool(tool) {
@@ -1850,20 +1906,30 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     });
 
     $("#annoClearPageBtn")?.addEventListener("click", () => {
-      if (!data) return;
-      const pg = String(getCurrentPage?.() || 1);
-      delete data.strokes[pg];
-      data.pins = (data.pins || []).filter((p) => String(p.page) !== pg);
-      delete data.marks[pg];
-      undoStack = undoStack.filter((item) => item.page !== pg);
-      clearPageRedo(pg);
-      refreshAllOverlays();
-      touch();
-      onToast?.(`已清空第 ${pg} 页批注`);
+      clearCurrentPage();
     });
 
     $("#annoRibbonExportPdfBtn")?.addEventListener("click", () => exportAnnotatedPdf());
     $("#annoRibbonExportMdBtn")?.addEventListener("click", () => exportMarkdown());
+
+    const isAnnoModalOpen = () => {
+      for (const sel of [
+        "#annoPinDialog",
+        "#annoExitModal",
+        "#authModal",
+        "#noteModal",
+        "#wbEditorModal",
+        "#wbShareModal",
+        "#wbLightbox",
+        "#wbReviewModal",
+        "#shortcutsModal",
+        "#mobileReaderSheet",
+      ]) {
+        const el = $(sel);
+        if (el && !el.hidden) return true;
+      }
+      return false;
+    };
 
     document.addEventListener("keydown", (e) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -1873,19 +1939,19 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         document.body?.classList?.contains("is-reader-active") ||
         $("#view-reader")?.classList?.contains("is-active");
       if (!readerActive) return;
-      if (isEditableEventTarget(e.target)) return;
-      if ($("#annoPinDialog") || $("#annoExitModal")) return;
+      if (isEditableEventTarget(e.target) || isEditableEventTarget(document.activeElement)) return;
+      if (isAnnoModalOpen()) return;
 
       const key = String(e.key || "").toLowerCase();
+      const curPg = String(getCurrentPage?.() || 1);
       if (key === "z" && !e.shiftKey) {
-        if (undoStack.length > 0) {
-          e.preventDefault();
+        e.preventDefault();
+        if (hasPageStroke(curPg)) {
           undoLastStroke();
         }
       } else if (key === "y" || (key === "z" && e.shiftKey)) {
-        const curPg = String(getCurrentPage?.() || 1);
+        e.preventDefault();
         if ((redoStacks.get(curPg)?.length || 0) > 0) {
-          e.preventDefault();
           redoLastStroke();
         }
       }
@@ -1956,8 +2022,10 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     isPanelOpen: () => panelOpen,
     updateBadges,
     getPageMarks,
+    hasCurrentPageStroke: hasPageStroke,
     undoLastStroke,
     redoLastStroke,
+    clearCurrentPage,
     exportAnnotatedPdf,
     exportMarkdown,
     startSnipTool,

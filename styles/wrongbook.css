@@ -3525,6 +3525,840 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
 }
 
 /* ==========================================================================
+   7.5 Active-Recall Flashcard Review Mode (#wbReviewModal & .wb-review-*)
+   ========================================================================== */
+
+/* Signature Champagne-Violet-Gold "Start Flashcard Review" CTA Button */
+.wb-review-start-btn,
+#wbStartReviewBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(236, 208, 152, 0.56);
+  background: linear-gradient(135deg, #4E2191 0%, #743DC7 58%, #B8862D 135%);
+  color: #FAF7FF;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 10px 24px -10px rgba(78, 33, 145, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    filter 160ms ease;
+}
+
+.wb-review-start-btn:hover:not(:disabled),
+#wbStartReviewBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #F6E0AD;
+  filter: brightness(1.06);
+  box-shadow:
+    0 14px 28px -10px rgba(78, 33, 145, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.wb-review-start-btn:disabled,
+#wbStartReviewBtn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .wb-review-start-btn,
+html[data-theme="dark"] #wbStartReviewBtn {
+  background: linear-gradient(135deg, #F5DDA5 0%, #DFB664 52%, #C99DF8 138%);
+  border-color: rgba(255, 242, 204, 0.60);
+  color: #180A30;
+  box-shadow:
+    0 10px 24px -10px rgba(236, 208, 152, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52);
+}
+
+/* Jewel Amethyst-Gold styling inside Velvet .wb-hero (complements solid Gold "New" CTA) */
+.wb-hero .wb-hero-actions .wb-review-start-btn,
+.wb-hero .wb-hero-actions #wbStartReviewBtn,
+html[data-theme="dark"] .wb-hero .wb-hero-actions .wb-review-start-btn,
+html[data-theme="dark"] .wb-hero .wb-hero-actions #wbStartReviewBtn {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.42) 0%, rgba(236, 208, 152, 0.30) 100%);
+  border: 1px solid rgba(246, 224, 173, 0.62);
+  color: #FFF8E6;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 10px 24px -10px rgba(139, 92, 246, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.wb-hero .wb-hero-actions .wb-review-start-btn:hover:not(:disabled),
+.wb-hero .wb-hero-actions #wbStartReviewBtn:hover:not(:disabled),
+html[data-theme="dark"] .wb-hero .wb-hero-actions .wb-review-start-btn:hover:not(:disabled),
+html[data-theme="dark"] .wb-hero .wb-hero-actions #wbStartReviewBtn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(154, 108, 250, 0.58) 0%, rgba(242, 211, 136, 0.42) 100%);
+  border-color: #FFF0C8;
+  color: #FFFFFF;
+}
+
+/* Review Modal Shell & Backdrop (z:108 sits above #wbEditorModal 105 and below #wbLightbox 115) */
+#wbReviewBackdrop {
+  z-index: 106;
+}
+
+#wbReviewModal {
+  position: fixed;
+  inset: 0;
+  z-index: 108;
+  padding: 16px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+
+#wbReviewModal:not(.wb-modal-shell) {
+  background: radial-gradient(circle at 50% 38%, rgba(36, 17, 74, 0.56), rgba(10, 5, 22, 0.78));
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+#wbReviewModal.wb-modal-shell {
+  pointer-events: none;
+}
+
+#wbReviewModal[hidden],
+#wbReviewBackdrop[hidden] {
+  display: none !important;
+}
+
+.modal-card.wb-review-card,
+.wb-review-card {
+  position: relative;
+  pointer-events: auto;
+  width: min(760px, 100%);
+  max-width: 760px;
+  max-height: calc(100dvh - 32px);
+  border-radius: 24px;
+  background: var(--wb-modal-bg);
+  border: 1px solid var(--wb-modal-border);
+  box-shadow: var(--wb-modal-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  outline: none;
+  animation: wbModalIn 240ms var(--ease-out) both;
+}
+
+.wb-review-head,
+.wb-review-card .modal-head,
+.wb-review-card .wb-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px 14px;
+  background: linear-gradient(90deg, rgba(90, 45, 156, 0.07) 0%, rgba(188, 147, 67, 0.08) 100%);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .wb-review-head,
+html[data-theme="dark"] .wb-review-card .modal-head,
+html[data-theme="dark"] .wb-review-card .wb-modal-head {
+  background: linear-gradient(90deg, rgba(142, 92, 232, 0.16) 0%, rgba(236, 208, 152, 0.10) 100%);
+  border-bottom-color: rgba(196, 162, 255, 0.18);
+}
+
+.wb-review-head-left,
+.wb-review-head-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  flex-shrink: 0;
+}
+
+.wb-review-head h3,
+.wb-review-card .modal-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.wb-review-counter {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--purple-soft);
+  border: 1px solid var(--purple-border);
+  color: var(--purple);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .wb-review-counter {
+  background: rgba(198, 166, 250, 0.16);
+  border-color: rgba(198, 166, 250, 0.34);
+  color: #E5D1FF;
+}
+
+/* Top Progress Track & Bar */
+.wb-review-progress {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .wb-review-progress {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.wb-review-bar {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #5A2D9C 0%, #8B5CF6 52%, #DFB664 100%);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.38);
+  transition: width 320ms var(--ease-out);
+}
+
+html[data-theme="dark"] .wb-review-bar {
+  background: linear-gradient(90deg, #9D74F7 0%, #C6A6FA 48%, #F6DFAA 100%);
+  box-shadow: 0 0 14px rgba(236, 208, 152, 0.40);
+}
+
+/* Scrollable Flashcard Stage */
+.wb-review-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Front Question Showcase */
+.wb-review-front {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(248, 244, 255, 0.90) 0%, rgba(255, 251, 242, 0.86) 100%);
+  border: 1px solid var(--purple-border);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+html[data-theme="dark"] .wb-review-front {
+  background: linear-gradient(155deg, rgba(39, 25, 68, 0.86) 0%, rgba(24, 15, 45, 0.94) 100%);
+  border-color: rgba(198, 166, 250, 0.24);
+}
+
+.wb-review-meta,
+.wb-review-meta-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.wb-review-badges,
+.wb-review-meta-left,
+.wb-review-meta-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.wb-review-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wb-review-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  color: var(--wb-star-filled);
+  letter-spacing: 0.04em;
+}
+
+.wb-review-title,
+.wb-review-front h3,
+.wb-review-front h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.2vw, 24px);
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.wb-review-img-wrap,
+.wb-review-snip {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  padding: 8px;
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+html[data-theme="dark"] .wb-review-img-wrap,
+html[data-theme="dark"] .wb-review-snip {
+  background: #FAF8FD;
+  border-color: rgba(236, 208, 152, 0.36);
+}
+
+.wb-review-front img,
+.wb-review-img {
+  display: block;
+  width: 100%;
+  max-height: 310px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #FFFFFF;
+  cursor: zoom-in;
+  transition: transform 200ms var(--ease-out);
+}
+
+.wb-review-front img:hover,
+.wb-review-img:hover {
+  transform: scale(1.01);
+}
+
+/* Flip / Reveal Answer Button */
+.wb-review-flip-btn {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(188, 147, 67, 0.56);
+  background: linear-gradient(135deg, #4B1F8E 0%, #6F3AC2 58%, #9A6F22 140%);
+  color: #FFFFFF;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow:
+    0 12px 28px -12px rgba(75, 31, 142, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: transform 160ms var(--ease-out), box-shadow 180ms ease, filter 160ms ease;
+}
+
+.wb-review-flip-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 32px -12px rgba(75, 31, 142, 0.68);
+}
+
+html[data-theme="dark"] .wb-review-flip-btn {
+  background: var(--wb-gold-grad);
+  border-color: rgba(255, 242, 204, 0.62);
+  color: #1A0A35;
+  box-shadow:
+    0 12px 28px -10px rgba(236, 208, 152, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.56);
+}
+
+/* Back Revealed Explanation Panel */
+.wb-review-back {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  animation: wbFadeUp 220ms var(--ease-out) both;
+  min-width: 0;
+}
+
+.wb-review-back[hidden] {
+  display: none !important;
+}
+
+.wb-review-back-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 2px 4px;
+}
+
+.wb-review-back-head > span {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--purple);
+}
+
+html[data-theme="dark"] .wb-review-back-head > span {
+  color: #ECD098;
+}
+
+.wb-review-rehide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--purple-border);
+  background: var(--purple-soft);
+  color: var(--purple);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.wb-review-rehide-btn:hover {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--on-purple);
+}
+
+.wb-review-note-body,
+.wb-review-ai-body {
+  font-size: 13.8px;
+  line-height: 1.68;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.wb-review-note,
+.wb-review-section {
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--wb-note-think-border);
+  border-left: 3.5px solid var(--wb-note-think-bar);
+  background: var(--wb-note-think-bg);
+  color: var(--ink);
+  font-size: 13.8px;
+  line-height: 1.68;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.wb-review-note--sum,
+.wb-review-section--sum {
+  border-color: var(--wb-note-sum-border);
+  border-left-color: var(--wb-note-sum-bar);
+  background: var(--wb-note-sum-bg);
+}
+
+.wb-review-note--ref,
+.wb-review-section--ref {
+  border-color: var(--wb-note-ref-border);
+  border-left-color: var(--wb-note-ref-bar);
+  background: var(--wb-note-ref-bg);
+}
+
+.wb-review-note--ai,
+.wb-review-section--ai {
+  border-color: rgba(188, 147, 67, 0.36);
+  border-left-color: var(--purple-mid);
+  background: linear-gradient(145deg, rgba(244, 238, 255, 0.88) 0%, rgba(255, 248, 230, 0.88) 100%);
+}
+
+html[data-theme="dark"] .wb-review-note--ai,
+html[data-theme="dark"] .wb-review-section--ai {
+  background: linear-gradient(145deg, rgba(44, 28, 78, 0.86) 0%, rgba(48, 36, 22, 0.86) 100%);
+  border-color: rgba(236, 208, 152, 0.32);
+}
+
+.wb-review-note-label,
+.wb-review-section-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  color: var(--wb-note-think-label);
+}
+
+.wb-review-note--sum .wb-review-note-label,
+.wb-review-section--sum .wb-review-section-label {
+  color: var(--wb-note-sum-label);
+}
+
+.wb-review-note--ref .wb-review-note-label,
+.wb-review-section--ref .wb-review-section-label,
+.wb-review-note--ai .wb-review-note-label,
+.wb-review-section--ai .wb-review-section-label {
+  color: var(--wb-note-ref-label);
+}
+
+/* KaTeX Safe Horizontal Scroll inside Cards & Flashcards */
+.wb-card .katex-display,
+.wb-review-card .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+  margin: 0.45em 0;
+}
+
+/* Flashcard Modal Footer + Bottom 3-Button Mastery Assessment Bar (.wb-review-rate-bar) */
+.wb-modal-foot.wb-review-foot,
+.wb-review-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 24px 16px;
+  border-top: 1px solid var(--line);
+  background: rgba(90, 45, 156, 0.03);
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .wb-modal-foot.wb-review-foot,
+html[data-theme="dark"] .wb-review-foot {
+  background: rgba(255, 255, 255, 0.025);
+  border-top-color: rgba(196, 162, 255, 0.16);
+}
+
+.wb-review-rate-bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--line);
+  background: rgba(90, 45, 156, 0.03);
+  flex-shrink: 0;
+}
+
+.wb-review-foot .wb-review-rate-bar {
+  padding: 0;
+  border-top: 0;
+  background: transparent;
+}
+
+html[data-theme="dark"] .wb-review-rate-bar {
+  background: rgba(255, 255, 255, 0.025);
+  border-top-color: rgba(196, 162, 255, 0.16);
+}
+
+html[data-theme="dark"] .wb-review-foot .wb-review-rate-bar {
+  background: transparent;
+  border-top: 0;
+}
+
+.wb-review-rate-bar[hidden] {
+  display: none !important;
+}
+
+.wb-review-rate-bar.is-readonly,
+.wb-review-rate-bar--nav {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wb-review-rate-bar.wb-review-nav-only {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wb-review-sub-nav {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wb-review-sub-nav .wb-review-kbd-hint {
+  padding: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-review-rate-bar button,
+.wb-rate-btn,
+.wb-rate-hard,
+.wb-rate-mid,
+.wb-rate-easy {
+  min-height: 50px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 170ms ease,
+    border-color 170ms ease,
+    color 170ms ease,
+    box-shadow 170ms ease;
+}
+
+.wb-review-rate-bar .wb-review-nav-btn {
+  min-height: 44px;
+  flex-direction: row;
+  font-size: 13px;
+}
+
+.wb-review-rate-bar .wb-review-nav-btn.btn-primary {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--on-purple);
+}
+
+.wb-review-rate-bar button:disabled,
+.wb-review-sub-nav button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.wb-rate-btn strong {
+  font-size: 13.5px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.wb-review-rate-bar button small,
+.wb-rate-btn span {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+.wb-rate-hard {
+  background: #FFF0F3;
+  border-color: #FDA4AF;
+  color: #A8133A;
+}
+
+.wb-rate-hard:hover {
+  background: #E11D48;
+  border-color: #E11D48;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(225, 29, 72, 0.56);
+}
+
+.wb-rate-mid {
+  background: #FEF6DE;
+  border-color: #E5B246;
+  color: #7A4104;
+}
+
+.wb-rate-mid:hover {
+  background: #B45309;
+  border-color: #B45309;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(180, 83, 9, 0.48);
+}
+
+.wb-rate-easy {
+  background: #E7F9F1;
+  border-color: #34D399;
+  color: #0E5238;
+}
+
+.wb-rate-easy:hover {
+  background: #059669;
+  border-color: #059669;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(5, 150, 105, 0.48);
+}
+
+html[data-theme="dark"] .wb-rate-hard {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(251, 113, 133, 0.44);
+  color: #FECDD3;
+}
+
+html[data-theme="dark"] .wb-rate-hard:hover {
+  background: #E11D48;
+  border-color: #FB7185;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .wb-rate-mid {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.46);
+  color: #FEF08A;
+}
+
+html[data-theme="dark"] .wb-rate-mid:hover {
+  background: #D97706;
+  border-color: #FBBF24;
+  color: #160A24;
+}
+
+html[data-theme="dark"] .wb-rate-easy {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.46);
+  color: #A7F3D0;
+}
+
+html[data-theme="dark"] .wb-rate-easy:hover {
+  background: #10B981;
+  border-color: #6EE7B7;
+  color: #081F16;
+}
+
+.wb-review-kbd-hint {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 0 24px 12px;
+}
+
+/* Completion Summary State (.wb-review-done) */
+.wb-review-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 32px 24px 28px;
+  animation: wbFadeUp 260ms var(--ease-out) both;
+}
+
+.wb-review-done[hidden] {
+  display: none !important;
+}
+
+.wb-review-done-icon {
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  background: linear-gradient(145deg, #2B1258 0%, #5B2AA3 100%);
+  color: #F6E0AD;
+  border: 1.5px solid rgba(236, 208, 152, 0.56);
+  box-shadow: 0 14px 32px -10px rgba(74, 34, 140, 0.50);
+}
+
+.wb-review-done h3,
+.wb-review-done-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.wb-review-done p,
+.wb-review-done-sub {
+  margin: 0;
+  max-width: 480px;
+  font-size: 13.8px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+.wb-review-done-stats {
+  width: 100%;
+  max-width: 540px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wb-review-stat,
+.wb-review-stat-box {
+  padding: 13px 10px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+html[data-theme="dark"] .wb-review-stat,
+html[data-theme="dark"] .wb-review-stat-box {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(196, 162, 255, 0.18);
+}
+
+.wb-review-stat strong,
+.wb-review-stat-val {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.wb-review-stat--easy strong,
+.wb-review-stat-box--strong .wb-review-stat-val {
+  color: var(--wb-strong);
+}
+
+.wb-review-stat--weak strong,
+.wb-review-stat-box--weak .wb-review-stat-val {
+  color: var(--wb-weak);
+}
+
+.wb-review-stat span,
+.wb-review-stat-label,
+.wb-review-stat-box small {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.wb-review-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
    8. Responsive Breakpoints — Tablet (<= 1024px) & Mobile (<= 760px / 360px)
       Strict Zero Horizontal Overflow + >= 44px Touch Targets
    ========================================================================== */
@@ -3941,7 +4775,9 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
   }
 
   .wb-capture-btn,
-  .wb-snip-save-btn {
+  .wb-snip-save-btn,
+  .wb-review-start-btn,
+  #wbStartReviewBtn {
     min-height: 44px;
     padding: 8px 13px;
     font-size: 13px;
@@ -3950,6 +4786,119 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
   .anno-snip-actions .wb-snip-save-btn {
     min-height: 38px;
     padding: 6px 11px;
+  }
+
+  /* Flashcard Review Modal Mobile (360px/390px zero-overflow, >= 44px touch targets) */
+  #wbReviewModal {
+    padding: 10px;
+  }
+
+  .wb-review-card {
+    max-height: calc(100dvh - 20px);
+    border-radius: 20px;
+  }
+
+  .wb-review-head,
+  .wb-review-card .modal-head,
+  .wb-review-card .wb-modal-head {
+    padding: 13px 15px 11px;
+  }
+
+  .wb-review-body {
+    padding: 14px 15px 16px;
+    gap: 12px;
+  }
+
+  .wb-review-front {
+    padding: 14px 14px;
+    border-radius: 15px;
+    gap: 10px;
+  }
+
+  .wb-review-front img,
+  .wb-review-img {
+    max-height: 220px;
+  }
+
+  .wb-review-flip-btn {
+    min-height: 48px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  .wb-review-note,
+  .wb-review-section {
+    padding: 11px 13px;
+    font-size: 13.5px;
+  }
+
+  .wb-review-foot,
+  .wb-modal-foot.wb-review-foot {
+    padding: 11px 12px 13px;
+    gap: 8px;
+  }
+
+  .wb-review-rate-bar {
+    padding: 11px 12px 13px;
+    gap: 7px;
+  }
+
+  .wb-review-foot .wb-review-rate-bar {
+    padding: 0;
+  }
+
+  .wb-review-rate-bar button,
+  .wb-rate-btn,
+  .wb-rate-hard,
+  .wb-rate-mid,
+  .wb-rate-easy {
+    min-height: 50px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    border-radius: 12px;
+  }
+
+  .wb-rate-btn strong {
+    font-size: 12.5px;
+  }
+
+  .wb-review-rehide-btn,
+  .wb-review-sub-nav button {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .wb-review-kbd-hint {
+    display: none;
+  }
+
+  .wb-review-done {
+    padding: 22px 14px;
+    gap: 13px;
+  }
+
+  .wb-review-done-stats {
+    gap: 7px;
+  }
+
+  .wb-review-stat,
+  .wb-review-stat-box {
+    padding: 10px 6px;
+  }
+
+  .wb-review-stat strong,
+  .wb-review-stat-val {
+    font-size: 21px;
+  }
+
+  .wb-review-done-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .wb-review-done-actions button {
+    width: 100%;
+    min-height: 44px;
   }
 }
 
@@ -3972,6 +4921,23 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
     width: 40px;
     height: 44px;
   }
+
+  .wb-review-body {
+    padding: 12px 12px 14px;
+  }
+
+  .wb-review-rate-bar {
+    padding: 10px 10px 12px;
+    gap: 5px;
+  }
+
+  .wb-review-rate-bar button,
+  .wb-rate-hard,
+  .wb-rate-mid,
+  .wb-rate-easy {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
 }
 
 /* Reduced Motion Respect */
@@ -3980,6 +4946,9 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
   .wb-shared-banner,
   .wb-editor-card,
   .wb-share-card,
+  .wb-review-card,
+  .wb-review-back,
+  .wb-review-done,
   .wb-lightbox,
   .wb-sync-pill::before {
     animation: none !important;
@@ -3992,7 +4961,14 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
   .wb-rater-btn,
   .wb-modal-close,
   .wb-lightbox-close,
-  .wb-card-snip img {
+  .wb-card-snip img,
+  .wb-review-bar,
+  .wb-review-front img,
+  .wb-review-start-btn,
+  .wb-review-flip-btn,
+  .wb-rate-hard,
+  .wb-rate-mid,
+  .wb-rate-easy {
     transition: none !important;
   }
 }

@@ -61,6 +61,14 @@ const WALL_STORAGE_KEY = "aiaadc-wall-notes-v4";
 const WALL_LIKES_KEY = "aiaadc-wall-likes-v4";
 const SUBMISSIONS_STORAGE_KEY = "aiaadc-submissions-v4";
 const ADMIN_SESSION_KEY = "aiaadc-admin-session-v4";
+const EXAM_PROGRESS_PREFIX = "aiaadc-exam-progress-v1::";
+const EXAM_STATUS_ORDER = ["todo", "doing", "done"];
+const EXAM_STATUS_META = {
+  todo: { label: "未刷", toast: "未刷" },
+  doing: { label: "刷题中", toast: "刷题中" },
+  done: { label: "已吃透", toast: "已吃透" },
+};
+const KNOWN_FILE_FILTER_EXTS = new Set(["pdf", "ppt", "pptx", "doc", "docx", "tex", "md", "project"]);
 
 const SEED_WALL_NOTES = [
   {
@@ -229,6 +237,7 @@ const state = {
 
   // Exams Filter State
   examGrade: "全部",
+  examStatus: "all",
   examQuery: "",
 
   // Search Popover State
@@ -251,6 +260,7 @@ const state = {
   rosterQuery: "",
   authModalTab: "student",
   studyHubTab: "recent",
+  studyHubTabExplicit: false,
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -797,6 +807,11 @@ function getReaderLaunchSamples() {
 function showReaderLaunchpad() {
   if (!reader) return;
   state.currentReaderFile = null;
+  document.body.classList.remove("is-reader-zen");
+  reader?.exitSplitCompare?.({ refit: false });
+  annotations?.toggleRibbon?.(false);
+  annotations?.closePanel?.();
+  syncReaderFavBtn();
   const samples = getReaderLaunchSamples();
   reader.showLaunchpad({
     samples,
@@ -814,6 +829,7 @@ function showReaderLaunchpad() {
           size: localFile.size,
           rawUrl: blobUrl,
           viewUrl: "",
+          isLocal: true,
         },
         null,
         { view: "reader" }
@@ -866,6 +882,7 @@ function openInReader(file, siblings = null, returnContext = null, { initialPage
     exams: "返回真题",
     overview: "返回首页",
     wrongbook: "返回错题本",
+    reader: "返回启动台",
   };
   const backSpan = $("#readerBackBtn span");
   if (backSpan) {
@@ -877,7 +894,7 @@ function openInReader(file, siblings = null, returnContext = null, { initialPage
   }
 
   navigateTo("reader", {
-    updateHash: Boolean(file.repo && file.path),
+    updateHash: true,
     readerFile: file,
     scrollTop: true,
   });
@@ -934,10 +951,12 @@ function isMobileViewport() {
 
 function isAnyModalOpen() {
   const modalSelectors = [
+    "#shortcutsModal",
     "#authModal",
     "#noteModal",
     "#wbEditorModal",
     "#wbShareModal",
+    "#wbReviewModal",
     "#wbLightbox",
     "#annoExitModal",
     "#annoPinDialog",
@@ -951,13 +970,33 @@ function isAnyModalOpen() {
 
 function syncBodyScrollLock() {
   const modalOpen =
+    Boolean($("#shortcutsModal") && !$("#shortcutsModal").hidden) ||
     Boolean($("#noteModal") && !$("#noteModal").hidden) ||
     Boolean($("#authModal") && !$("#authModal").hidden) ||
     Boolean($("#wbEditorModal") && !$("#wbEditorModal").hidden) ||
     Boolean($("#wbShareModal") && !$("#wbShareModal").hidden) ||
+    Boolean($("#wbReviewModal") && !$("#wbReviewModal").hidden) ||
     Boolean($("#wbLightbox") && !$("#wbLightbox").hidden);
   const sidebarOpen = Boolean($("#appSidebar")?.classList.contains("is-open"));
   document.body.style.overflow = modalOpen || sidebarOpen ? "hidden" : "";
+}
+
+function openShortcutsModal() {
+  const modal = $("#shortcutsModal");
+  const backdrop = $("#shortcutsModalBackdrop");
+  if (!modal) return;
+  modal.hidden = false;
+  if (backdrop) backdrop.hidden = false;
+  syncBodyScrollLock();
+  $("#shortcutsCloseBtn")?.focus();
+}
+
+function closeShortcutsModal() {
+  const modal = $("#shortcutsModal");
+  const backdrop = $("#shortcutsModalBackdrop");
+  if (modal) modal.hidden = true;
+  if (backdrop) backdrop.hidden = true;
+  syncBodyScrollLock();
 }
 
 function openMobileSidebar() {
@@ -1205,12 +1244,49 @@ function syncNavHighlight() {
   renderSidebarTree();
 }
 
+function buildExplorerHash() {
+  const p = new URLSearchParams();
+  if (state.explorerGrade) p.set("grade", state.explorerGrade);
+  if (state.explorerRepo) p.set("repo", state.explorerRepo);
+  if (state.explorerDir) p.set("dir", state.explorerDir);
+  const q = String(state.explorerQuery || "").trim();
+  if (q) p.set("q", q);
+  const qs = p.toString();
+  return qs ? `#explorer?${qs}` : "#explorer";
+}
+
+function buildFilesHash() {
+  const q = String(state.fileQuery || "").trim();
+  if (!q) return "#files";
+  const p = new URLSearchParams();
+  p.set("q", q);
+  return `#files?${p.toString()}`;
+}
+
+function syncActiveSearchHash() {
+  if (state.activeView === "files") {
+    const nextHash = buildFilesHash();
+    if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+  } else if (state.activeView === "explorer") {
+    const nextHash = buildExplorerHash();
+    if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+  }
+}
+
+function isLocalReaderFile(file) {
+  if (!file) return false;
+  return Boolean(file.isLocal || String(file.rawUrl || "").startsWith("blob:") || !file.repo);
+}
+
 function buildReaderHash(file) {
-  if (file?.repo && file?.path) {
+  if (file?.repo && file?.path && !isLocalReaderFile(file)) {
     const p = new URLSearchParams();
     p.set("repo", file.repo);
     p.set("path", file.path);
     return `#reader?${p.toString()}`;
+  }
+  if (isLocalReaderFile(file)) {
+    return "#reader?local=1";
   }
   return "#reader";
 }
@@ -1245,9 +1321,11 @@ function navigateTo(
   { grade, repo, dir, query, readerFile, uploadTab, shareId, resetFilters = false, updateHash = true, scrollTop = true } = {}
 ) {
   const view = VIEW_META[targetView] ? targetView : "overview";
-  if (
+  const leavingReaderDoc =
     state.activeView === "reader" &&
-    view !== "reader" &&
+    (view !== "reader" || (!readerFile && Boolean(state.currentReaderFile)));
+  if (
+    leavingReaderDoc &&
     !bypassLeaveGuard &&
     annotations?.isDirty?.()
   ) {
@@ -1363,14 +1441,11 @@ function navigateTo(
   if (updateHash) {
     let nextHash = `#${view}`;
     if (view === "explorer") {
-      const p = new URLSearchParams();
-      if (state.explorerGrade) p.set("grade", state.explorerGrade);
-      if (state.explorerRepo) p.set("repo", state.explorerRepo);
-      if (state.explorerDir) p.set("dir", state.explorerDir);
-      const qs = p.toString();
-      if (qs) nextHash = `#explorer?${qs}`;
-    } else if (view === "reader" && readerFile?.repo && readerFile?.path) {
-      nextHash = buildReaderHash(readerFile);
+      nextHash = buildExplorerHash();
+    } else if (view === "files") {
+      nextHash = buildFilesHash();
+    } else if (view === "reader") {
+      nextHash = readerFile ? buildReaderHash(readerFile) : "#reader";
     }
     if (location.hash !== nextHash) {
       history.pushState(null, "", nextHash);
@@ -1388,6 +1463,15 @@ function applyHashRoute() {
   if (view === "reader") {
     const repo = params.get("repo") || "";
     const path = params.get("path") || "";
+    const isLocalParam = params.get("local") === "1";
+    if (isLocalParam) {
+      if (state.activeView === "reader" && isLocalReaderFile(state.currentReaderFile)) {
+        return;
+      }
+      navigateTo("reader", { updateHash: false });
+      history.replaceState(null, "", "#reader");
+      return;
+    }
     if (!repo && !path) {
       navigateTo("reader", { updateHash: false });
       return;
@@ -1419,10 +1503,54 @@ function applyHashRoute() {
     return;
   }
 
+  if (view === "files") {
+    navigateTo("files", {
+      query: params.get("q") || "",
+      updateHash: false,
+    });
+    return;
+  }
+
   navigateTo(view, {
     query: params.get("q") !== null ? params.get("q") : undefined,
     updateHash: false,
   });
+}
+
+function getWeakWrongbookPriority(limit = 6) {
+  if (typeof wb?.getWeakPriorityEntries === "function") {
+    const list = wb.getWeakPriorityEntries(limit);
+    if (Array.isArray(list)) return list.slice(0, limit);
+  }
+  const all = wb?.getEntries?.() || [];
+  return all
+    .slice()
+    .sort((a, b) => {
+      const ma = Number(a.mastery || 2);
+      const mb = Number(b.mastery || 2);
+      const aw = ma <= 2 ? 0 : 1;
+      const bw = mb <= 2 ? 0 : 1;
+      if (aw !== bw) return aw - bw;
+      if (ma !== mb) return ma - mb;
+      return Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0);
+    })
+    .slice(0, limit);
+}
+
+function launchWrongbookReviewFromHub() {
+  navigateTo("wrongbook");
+  window.setTimeout(() => {
+    if (typeof wbUI?.startReview === "function") {
+      wbUI.startReview();
+    } else if (typeof wbUI?.openReviewModal === "function") {
+      wbUI.openReviewModal();
+    } else if (typeof wbUI?.openReview === "function") {
+      wbUI.openReview();
+    } else {
+      const btn = $("#wbStartReviewBtn");
+      if (btn) btn.click();
+    }
+  }, 40);
 }
 
 function renderHomeStudyHub() {
@@ -1432,56 +1560,117 @@ function renderHomeStudyHub() {
   const favs = studyHub.getFavorites();
   const errDocs = studyHub.collectErrorNotebook();
   const errTotal = errDocs.reduce((acc, d) => acc + d.items.length, 0);
-  if (!recent.length && !favs.length && !errTotal) {
+  const wbEntries = wb?.getEntries?.() || [];
+  const wbWeakList = getWeakWrongbookPriority(6);
+  const wbWeakCount = wbEntries.filter((e) => Number(e.mastery || 0) <= 2).length;
+
+  if (!recent.length && !favs.length && !errTotal && !wbEntries.length) {
     host.hidden = true;
     host.innerHTML = "";
     return;
   }
   host.hidden = false;
-  if (state.studyHubTab === "recent" && !recent.length) state.studyHubTab = favs.length ? "fav" : "errors";
-  if (state.studyHubTab === "fav" && !favs.length) state.studyHubTab = recent.length ? "recent" : "errors";
-  if (state.studyHubTab === "errors" && !errTotal) state.studyHubTab = recent.length ? "recent" : "fav";
+
+  const tabCounts = {
+    recent: recent.length,
+    fav: favs.length,
+    errors: errTotal,
+    wrongbook: wbEntries.length,
+  };
+  if (!(state.studyHubTab in tabCounts)) {
+    state.studyHubTab = "recent";
+    state.studyHubTabExplicit = false;
+  }
+  if (!state.studyHubTabExplicit && tabCounts[state.studyHubTab] === 0) {
+    const firstAvailable = ["recent", "wrongbook", "fav", "errors"].find((k) => tabCounts[k] > 0);
+    if (firstAvailable) state.studyHubTab = firstAvailable;
+  }
 
   let bodyHtml = "";
   if (state.studyHubTab === "recent") {
-    bodyHtml = recent.slice(0, 6).map((r, i) => `
+    bodyHtml = recent.length
+      ? recent.slice(0, 6).map((r, i) => `
       <button type="button" class="study-hub-item" data-hub-recent="${i}">
         <div class="study-hub-item-top">
           <span class="chip chip-neutral">${esc(r.repoTitle)}</span>
           <span class="tabular-nums">上次看到第 ${r.page || 1} 页</span>
         </div>
         <strong>${esc(r.name)}</strong>
-      </button>`).join("");
+      </button>`).join("")
+      : `<div class="empty-card" style="grid-column:1/-1"><p>还没有阅读记录，点开任意课件或真题即可自动记住上次页码。</p></div>`;
   } else if (state.studyHubTab === "fav") {
-    bodyHtml = favs.slice(0, 8).map((f, i) => `
+    bodyHtml = favs.length
+      ? favs.slice(0, 8).map((f, i) => `
       <button type="button" class="study-hub-item" data-hub-fav="${i}">
         <div class="study-hub-item-top">
           <span class="chip chip-gold">已收藏</span>
           <span>${esc(f.repoTitle)}</span>
         </div>
         <strong>${esc(f.name)}</strong>
-      </button>`).join("");
+      </button>`).join("")
+      : `<div class="empty-card" style="grid-column:1/-1"><p>还没有收藏文档，在阅读器顶栏点亮星标即可加入期末复习书单。</p></div>`;
+  } else if (state.studyHubTab === "wrongbook") {
+    bodyHtml = wbWeakList.length
+      ? wbWeakList.map((e) => {
+          const m = Math.max(1, Math.min(5, Number(e.mastery || 2)));
+          const stars = "★".repeat(m) + "☆".repeat(5 - m);
+          const starCls = m <= 2 ? "file-cat-badge--exam" : m >= 4 ? "file-cat-badge--sol" : "file-cat-badge--ppt";
+          const courseLabel = e.courseTitle || e.courseRepo || "未分类课程";
+          const snippet =
+            (Array.isArray(e.errorTags) && e.errorTags.length ? e.errorTags.slice(0, 3).join(" · ") : "") ||
+            String(e.thinking || e.summary || e.reflection || "").slice(0, 48);
+          return `
+      <article class="study-hub-item study-hub-item--wb" data-hub-wb-card="${esc(e.id)}">
+        <div class="study-hub-item-top">
+          <span class="chip ${m <= 2 ? "chip-plum" : "chip-neutral"}">${esc(courseLabel)}</span>
+          <span class="file-cat-badge ${starCls} tabular-nums" title="掌握度 ${m} 星">${stars}</span>
+        </div>
+        <strong>${esc(e.title || "未命名错题")}</strong>
+        ${snippet ? `<span class="study-hub-item-note">${esc(snippet)}</span>` : ""}
+        <div class="study-hub-wb-actions" style="display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap">
+          <button type="button" class="btn-soft btn-xs" data-hub-wb-open="${esc(e.id)}">直达错题本</button>
+          <button type="button" class="btn-primary btn-xs" data-hub-wb-review="${esc(e.id)}">开始刷题复习</button>
+        </div>
+      </article>`;
+        }).join("")
+      : `<div class="empty-card" style="grid-column:1/-1"><p>还没有收录错题，刷真题时点击「收错题」或前往错题本工坊即可建立专属错题集。</p></div>`;
   } else {
-    bodyHtml = errDocs.slice(0, 6).map((d, i) => `
+    bodyHtml = errDocs.length
+      ? errDocs.slice(0, 6).map((d, i) => `
       <button type="button" class="study-hub-item" data-hub-err="${i}">
         <div class="study-hub-item-top">
-          <span class="file-cat-badge file-cat-badge--exam">${d.items.length} 条记录</span>
+          <span class="file-cat-badge file-cat-badge--exam">${d.items.length} 条批注</span>
           <span>${esc(d.course)}</span>
         </div>
         <strong>${esc(d.docName)}</strong>
         <span class="study-hub-item-note">${esc((d.items[0]?.page ? `P${d.items[0].page}: ` : "") + (d.items[0]?.text || ""))}</span>
-      </button>`).join("");
+      </button>`).join("")
+      : `<div class="empty-card" style="grid-column:1/-1"><p>暂无 PDF 批注与重点标记，阅读试卷时可用批注工具贴疑问便签。</p></div>`;
   }
+
+  const headRightHtml =
+    state.studyHubTab === "wrongbook"
+      ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${wbWeakCount > 0 ? `<span class="chip chip-plum tabular-nums">待攻克 ${wbWeakCount} 题</span>` : ""}
+          <button type="button" class="btn-soft btn-xs" id="hubGoWrongbookBtn">打开错题本</button>
+          ${wbEntries.length ? `<button type="button" class="btn-primary btn-xs" id="hubStartWbReviewBtn">✦ 开始刷题复习</button>` : ""}
+        </div>`
+      : errTotal
+        ? `<button type="button" class="btn-soft btn-xs" id="exportAllErrorBookBtn">一键导出批注 (.md)</button>`
+        : wbEntries.length
+          ? `<button type="button" class="btn-soft btn-xs" id="hubGoWrongbookBtn">进入错题本 (${wbEntries.length})</button>`
+          : "";
 
   host.innerHTML = `
     <div class="study-hub-card glass-surface">
       <div class="study-hub-head">
-        <div class="segmented-tabs" role="tablist" aria-label="个人学习记录">
-          <button type="button" class="segmented-tab${state.studyHubTab === "recent" ? " is-active" : ""}" data-hub-tab="recent">继续阅读 (${recent.length})</button>
-          <button type="button" class="segmented-tab${state.studyHubTab === "fav" ? " is-active" : ""}" data-hub-tab="fav">我的收藏 (${favs.length})</button>
-          <button type="button" class="segmented-tab${state.studyHubTab === "errors" ? " is-active" : ""}" data-hub-tab="errors">跨文档错题本 (${errTotal})</button>
+        <div class="segmented-tabs" role="tablist" aria-label="个人学习工作台">
+          <button type="button" class="segmented-tab${state.studyHubTab === "recent" ? " is-active" : ""}" role="tab" aria-selected="${state.studyHubTab === "recent" ? "true" : "false"}" data-hub-tab="recent">继续阅读 (${recent.length})</button>
+          <button type="button" class="segmented-tab${state.studyHubTab === "fav" ? " is-active" : ""}" role="tab" aria-selected="${state.studyHubTab === "fav" ? "true" : "false"}" data-hub-tab="fav">我的收藏 (${favs.length})</button>
+          <button type="button" class="segmented-tab${state.studyHubTab === "errors" ? " is-active" : ""}" role="tab" aria-selected="${state.studyHubTab === "errors" ? "true" : "false"}" data-hub-tab="errors">PDF 批注汇总 (${errTotal})</button>
+          <button type="button" class="segmented-tab segmented-tab--highlight${state.studyHubTab === "wrongbook" ? " is-active" : ""}" role="tab" aria-selected="${state.studyHubTab === "wrongbook" ? "true" : "false"}" data-hub-tab="wrongbook">✦ 我的错题本 (${wbEntries.length})</button>
         </div>
-        ${errTotal ? `<button type="button" class="btn-soft btn-xs" id="exportAllErrorBookBtn">一键导出错题本 (.md)</button>` : ""}
+        ${headRightHtml}
       </div>
       <div class="study-hub-grid">${bodyHtml}</div>
     </div>`;
@@ -1489,6 +1678,7 @@ function renderHomeStudyHub() {
   host.querySelectorAll("[data-hub-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.studyHubTab = btn.dataset.hubTab;
+      state.studyHubTabExplicit = true;
       renderHomeStudyHub();
     });
   });
@@ -1515,16 +1705,47 @@ function renderHomeStudyHub() {
       }
     });
   });
+  host.querySelectorAll("[data-hub-wb-open]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const targetId = btn.dataset.hubWbOpen;
+      navigateTo("wrongbook");
+      if (targetId) {
+        window.setTimeout(() => {
+          const card = document.querySelector(`#wbGrid [data-id="${CSS.escape(targetId)}"], #wbGrid [data-wb-id="${CSS.escape(targetId)}"], #wbGrid [data-entry-id="${CSS.escape(targetId)}"]`);
+          card?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        }, 80);
+      }
+    });
+  });
+  host.querySelectorAll("[data-hub-wb-review]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      launchWrongbookReviewFromHub();
+    });
+  });
+  host.querySelectorAll("[data-hub-wb-card]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      navigateTo("wrongbook");
+    });
+  });
+  host.querySelector("#hubGoWrongbookBtn")?.addEventListener("click", () => {
+    navigateTo("wrongbook");
+  });
+  host.querySelector("#hubStartWbReviewBtn")?.addEventListener("click", () => {
+    launchWrongbookReviewFromHub();
+  });
   host.querySelector("#exportAllErrorBookBtn")?.addEventListener("click", () => {
     const md = studyHub.buildErrorNotebookMarkdown(errDocs);
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "AIAADC_期末复习错题本.md";
+    a.download = "AIAADC_期末复习批注汇总.md";
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 3000);
-    showToast(`已导出 ${errDocs.length} 份文档共 ${errTotal} 条错题/重点`);
+    showToast(`已导出 ${errDocs.length} 份文档共 ${errTotal} 条 PDF 批注`);
   });
 }
 
@@ -2222,10 +2443,87 @@ function renderExamCountdown() {
   });
 }
 
-/* ---------- VIEW 4: Exams Showcase (77 v2.1 Dual-PDF Pairs) ---------- */
+/* ---------- VIEW 4: Exams Showcase (77 v2.1 Dual-PDF Pairs + Progress Check-in) ---------- */
+function getExamProgressKey() {
+  const scope = auth?.getActiveScopeId?.() || "guest";
+  return `${EXAM_PROGRESS_PREFIX}${scope}`;
+}
+
+function loadExamProgressMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(getExamProgressKey()) || "{}");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const clean = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (v === "doing" || v === "done") clean[k] = v;
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+function saveExamProgressMap(map) {
+  try {
+    localStorage.setItem(getExamProgressKey(), JSON.stringify(map));
+  } catch (err) {
+    console.warn("[AIAADC] exam progress save failed:", err);
+  }
+}
+
+function getExamStatus(progressMap, examId) {
+  const v = progressMap?.[examId];
+  return v === "doing" || v === "done" ? v : "todo";
+}
+
+function cycleExamProgress(examId) {
+  if (!examId) return "todo";
+  const map = loadExamProgressMap();
+  const cur = getExamStatus(map, examId);
+  const next = EXAM_STATUS_ORDER[(EXAM_STATUS_ORDER.indexOf(cur) + 1) % EXAM_STATUS_ORDER.length];
+  if (next === "todo") delete map[examId];
+  else map[examId] = next;
+  saveExamProgressMap(map);
+  return next;
+}
+
 function renderExams() {
   renderExamCountdown();
   const { completed = [], batchesInProgress = [], summary = null } = state.exams;
+  const progressMap = loadExamProgressMap();
+  const totalCount = completed.length;
+  let doneCount = 0;
+  let doingCount = 0;
+  for (const item of completed) {
+    const st = getExamStatus(progressMap, item.id);
+    if (st === "done") doneCount += 1;
+    else if (st === "doing") doingCount += 1;
+  }
+  const todoCount = Math.max(0, totalCount - doneCount - doingCount);
+  const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+  const progressBar = $("#examProgressBar");
+  if (progressBar) {
+    progressBar.innerHTML = `
+      <div class="exam-progress-head">
+        <div>
+          <strong>${totalCount} 套双卷刷题进度打卡</strong>
+          <span class="muted-small tabular-nums" style="margin-left:8px">已刷完 ${doneCount} / ${totalCount} 套 · 刷题中 ${doingCount} 套 · 完成度 ${pct}%</span>
+        </div>
+        <span class="exam-progress-pct">${pct}%</span>
+      </div>
+      <div class="exam-progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="真题刷题完成度 ${pct}%">
+        <div class="exam-progress-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="exam-status-pills pill-row" role="group" aria-label="按刷题状态筛选">
+        <button class="pill${state.examStatus === "all" ? " is-active" : ""}" type="button" data-exam-status="all" aria-pressed="${state.examStatus === "all" ? "true" : "false"}">全部 ${totalCount}</button>
+        <button class="pill${state.examStatus === "todo" ? " is-active" : ""}" type="button" data-exam-status="todo" aria-pressed="${state.examStatus === "todo" ? "true" : "false"}">未刷 ${todoCount}</button>
+        <button class="pill${state.examStatus === "doing" ? " is-active" : ""}" type="button" data-exam-status="doing" aria-pressed="${state.examStatus === "doing" ? "true" : "false"}">刷题中 ${doingCount}</button>
+        <button class="pill${state.examStatus === "done" ? " is-active" : ""}" type="button" data-exam-status="done" aria-pressed="${state.examStatus === "done" ? "true" : "false"}">已刷完 ${doneCount}</button>
+      </div>
+    `;
+  }
+
   const badge = $("#examUpdatedBadge");
   if (badge) {
     const totalPdfs = summary?.pdfs || completed.length * 2;
@@ -2268,6 +2566,8 @@ function renderExams() {
   const q = (state.examQuery || "").trim().toLowerCase();
   const filtered = completed.filter((item) => {
     if (state.examGrade !== "全部" && item.grade !== state.examGrade) return false;
+    const st = getExamStatus(progressMap, item.id);
+    if (state.examStatus !== "all" && st !== state.examStatus) return false;
     if (!q) return true;
     const hay = `${item.title} ${item.course} ${item.grade} ${item.repo} ${item.subtitle || ""}`.toLowerCase();
     return matchesMultiWord(hay, q);
@@ -2287,6 +2587,8 @@ function renderExams() {
         const sPg = item.solPages || item.pages || 0;
         const pKB = item.printSizeKB ? `${item.printSizeKB} KB` : "";
         const sMB = item.solSizeKB ? `${(item.solSizeKB / 1024).toFixed(2)} MB` : "";
+        const st = getExamStatus(progressMap, item.id);
+        const stLabel = EXAM_STATUS_META[st]?.label || "未刷";
         return `
       <article class="exam-pair-card ${item.featured ? "exam-pair-card--featured" : ""}" data-spotlight="${item.featured ? "gold" : ""}">
         <div class="exam-pair-top">
@@ -2307,6 +2609,16 @@ function renderExams() {
           <button class="btn-soft btn-sm" type="button" data-open-exam="${esc(item.id)}" data-exam-mode="print">
             ${icon("file", "icon-xs")}
             <span>空白打印卷</span>
+          </button>
+          <button
+            class="exam-status-btn is-${st}"
+            type="button"
+            data-exam-progress="${esc(item.id)}"
+            data-status="${st}"
+            title="点击循环切换刷题状态：未刷 → 刷题中 → 已吃透"
+            aria-label="切换刷题状态（当前：${stLabel}）"
+          >
+            <span>${stLabel}</span>
           </button>
           <div class="exam-pair-links">
             ${item.printRawUrl ? `<a class="exam-dl-link" href="${esc(item.printRawUrl)}" target="_blank" rel="noreferrer" download title="下载空白打印版（${esc(pKB)}）">${icon("download", "icon-xs")}<span>打印版</span></a>` : ""}
@@ -2352,7 +2664,8 @@ function getFilteredGlobalFiles() {
     if (state.examOnly && !isExamOrSolFile(f)) return false;
     if (state.fileExt === "ppt" && !["ppt", "pptx"].includes(f.ext)) return false;
     else if (state.fileExt === "doc" && !["doc", "docx"].includes(f.ext)) return false;
-    else if (!["all", "ppt", "doc"].includes(state.fileExt) && f.ext !== state.fileExt) return false;
+    else if (state.fileExt === "other" && KNOWN_FILE_FILTER_EXTS.has(String(f.ext || "").toLowerCase())) return false;
+    else if (!["all", "ppt", "doc", "other"].includes(state.fileExt) && f.ext !== state.fileExt) return false;
     if (!q) return true;
     return matchesMultiWord(`${f.name} ${f.path} ${f.repoTitle} ${f.repo} ${f.grade}`, q);
   });
@@ -2379,6 +2692,13 @@ function getFilteredGlobalFiles() {
 function renderFiles() {
   const items = getFilteredGlobalFiles();
   lastGlobalShownFiles = items.slice(0, state.fileLimit);
+
+  const curQuery = state.fileQuery.trim();
+  $$("#filesQuickHotBar .hot-chip[data-hot-query]").forEach((btn) => {
+    const active = Boolean(curQuery) && btn.dataset.hotQuery === curQuery;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
 
   if ($("#fileResultCount")) {
     $("#fileResultCount").textContent = `共匹配 ${items.length.toLocaleString("zh-CN")} 份文件（当前显示 ${lastGlobalShownFiles.length} 份）`;
@@ -3631,6 +3951,7 @@ function bindEvents() {
   $("#explorerSearchInput")?.addEventListener("input", (e) => {
     state.explorerQuery = e.target.value;
     renderExplorer();
+    syncActiveSearchHash();
   });
 
   $("#explorerExamOnly")?.addEventListener("change", (e) => {
@@ -3647,16 +3968,48 @@ function bindEvents() {
     }
   });
 
+  $("#filesQuickHotBar")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-hot-query]");
+    if (!chip) return;
+    const q = chip.dataset.hotQuery || "";
+    state.fileQuery = q;
+    state.fileLimit = 24;
+    if ($("#fileSearchInput")) $("#fileSearchInput").value = q;
+    renderFiles();
+    syncActiveSearchHash();
+  });
+
   $("#fileSearchInput")?.addEventListener("input", (e) => {
     state.fileQuery = e.target.value;
     state.fileLimit = 24;
     renderFiles();
+    syncActiveSearchHash();
   });
 
   $("#examOnlyToggle")?.addEventListener("change", (e) => {
     state.examOnly = e.target.checked;
     state.fileLimit = 24;
     renderFiles();
+  });
+
+  $("#examProgressBar")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-exam-status]");
+    if (!btn) return;
+    state.examStatus = btn.dataset.examStatus || "all";
+    renderExams();
+  });
+
+  $("#examCompletedGrid")?.addEventListener("click", (e) => {
+    const statusBtn = e.target.closest("[data-exam-progress]");
+    if (!statusBtn) return;
+    e.stopPropagation();
+    const id = statusBtn.dataset.examProgress;
+    if (!id) return;
+    const next = cycleExamProgress(id);
+    const exam = (state.exams.completed || []).find((x) => x.id === id);
+    renderExams();
+    const statusLabel = EXAM_STATUS_META[next]?.toast || next;
+    showToast(exam ? `已标记《${exam.title}》为「${statusLabel}」` : `刷题状态已切换为「${statusLabel}」`);
   });
 
   $("#examSearchInput")?.addEventListener("input", (e) => {
@@ -4671,9 +5024,22 @@ function bindEvents() {
     document.body.classList.toggle("is-reader-zen");
   });
 
+  // Keyboard Shortcuts Cheatsheet Modal
+  $("#openShortcutsBtn")?.addEventListener("click", openShortcutsModal);
+  $("#shortcutsCloseBtn")?.addEventListener("click", closeShortcutsModal);
+  $("#shortcutsOkBtn")?.addEventListener("click", closeShortcutsModal);
+  $("#shortcutsModalBackdrop")?.addEventListener("click", closeShortcutsModal);
+  $("#shortcutsModal")?.addEventListener("click", (e) => {
+    if (e.target === $("#shortcutsModal")) closeShortcutsModal();
+  });
+
   // Global Keyboard Shortcuts
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if ($("#shortcutsModal") && !$("#shortcutsModal").hidden) {
+        closeShortcutsModal();
+        return;
+      }
       if (wbUI?.closeTopModal?.()) return;
       if ($("#annoPinDialog")) {
         $("#annoPinDialog").remove();
@@ -4714,7 +5080,30 @@ function bindEvents() {
     const isEditable =
       /INPUT|TEXTAREA|SELECT/.test(activeTag) || Boolean(activeEl?.isContentEditable);
 
-    if (isEditable || isAnyModalOpen()) return;
+    if (isEditable) return;
+
+    const isQuestionMark =
+      (e.key === "?" || (e.code === "Slash" && e.shiftKey)) &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey;
+
+    if (isQuestionMark) {
+      if ($("#shortcutsModal") && !$("#shortcutsModal").hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeShortcutsModal();
+        return;
+      }
+      if (!isAnyModalOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        openShortcutsModal();
+        return;
+      }
+    }
+
+    if (isAnyModalOpen()) return;
 
     const isSlashShortcut =
       (e.key === "/" || (e.code === "Slash" && !e.shiftKey)) &&
@@ -4771,7 +5160,9 @@ async function boot() {
       syncAccountButton();
       renderUploadLoginGate();
       renderMySubmissions();
+      state.studyHubTabExplicit = false;
       renderHomeStudyHub();
+      renderExams();
       annotations?.refreshScope?.();
       wb?.refreshScope?.();
       if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
@@ -4782,7 +5173,10 @@ async function boot() {
   wb = createWrongbookManager({
     auth,
     siteConfig: SITE_CONFIG,
-    onChange: () => wbUI?.render?.(),
+    onChange: () => {
+      wbUI?.render?.();
+      renderHomeStudyHub();
+    },
   });
   wbUI = createWrongbookUI({
     wb,

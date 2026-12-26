@@ -1064,6 +1064,26 @@ export function filterWrongbookEntries(entries, filters = {}) {
   return filtered;
 }
 
+export function sortWeakPriorityEntries(entries) {
+  const list = Array.isArray(entries) ? entries.map((e) => normalizeEntry(e)) : [];
+  list.sort((a, b) => {
+    if (a.mastery !== b.mastery) return a.mastery - b.mastery;
+    const updCmp = String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+    if (updCmp !== 0) return updCmp;
+    return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+  });
+  return list;
+}
+
+export function getWeakPriorityEntries(entries, limit = 6) {
+  if (!Array.isArray(entries) || !entries.length) return [];
+  const sorted = sortWeakPriorityEntries(entries);
+  if (limit === Infinity) return sorted;
+  const maxCount = clampInt(limit, 0, MAX_LOCAL_ENTRIES, 6);
+  if (maxCount <= 0) return [];
+  return sorted.slice(0, maxCount);
+}
+
 export function computeWrongbookStats(entries, syncState = "local") {
   const list = Array.isArray(entries) ? entries.map((e) => normalizeEntry(e)) : [];
   let weakCount = 0;
@@ -2579,6 +2599,14 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     return computeWrongbookStats(base, syncState);
   }
 
+  function getWeakPriorityEntriesForScope(limit = 6, sourceList = null) {
+    if (Array.isArray(limit)) {
+      return getWeakPriorityEntries(limit, sourceList ?? 6);
+    }
+    const base = Array.isArray(sourceList) ? sourceList : entries;
+    return getWeakPriorityEntries(base, limit);
+  }
+
   /* ---------- CRUD (Local-First + Async Cloud D1 Sync) ---------- */
 
   function syncSingleEntryRemote(method, path, bodyObj, entryId, localUpdatedAt) {
@@ -3283,6 +3311,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     getEntry,
     filterEntries,
     getStats,
+    getWeakPriorityEntries: getWeakPriorityEntriesForScope,
     addEntry,
     updateEntry,
     deleteEntry,

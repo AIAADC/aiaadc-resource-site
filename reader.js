@@ -252,6 +252,68 @@ function ensureReaderUxStyles() {
   -webkit-appearance: none;
   margin: 0;
 }
+:where(.reader-code-actions) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+:where(#readerCodeWrapBtn.is-active) {
+  background: var(--purple, #5A2D9C);
+  border-color: var(--purple, #5A2D9C);
+  color: var(--on-purple, #FFFFFF);
+}
+table.reader-code-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  margin: 0;
+}
+table.reader-code-table.is-wrap {
+  table-layout: fixed;
+}
+table.reader-code-table td.code-line-num {
+  display: table-cell;
+  width: 54px;
+  min-width: 44px;
+  padding: 0 12px 0 10px;
+  text-align: right;
+  vertical-align: top;
+  color: var(--faint, #8A81A3);
+  user-select: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  border-right: 1px solid var(--line, rgba(120, 110, 150, 0.18));
+}
+table.reader-code-table td.code-line {
+  display: table-cell;
+  padding: 0 16px 0 14px;
+  vertical-align: top;
+  white-space: pre;
+  color: var(--ink, inherit);
+}
+table.reader-code-table.is-wrap td.code-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+table.reader-code-table tbody tr:hover td {
+  background: var(--purple-soft, rgba(124, 58, 237, 0.08));
+}
+:where(.code-kw) { color: #6D28D9; font-weight: 600; }
+:where(.code-str) { color: #047857; }
+:where(.code-cmt) { color: #6B7280; font-style: italic; }
+:where(.code-num) { color: #B45309; }
+:where(.code-prep) { color: #9D174D; font-weight: 600; }
+:where(.code-fn) { color: #1D4ED8; }
+:where(.code-math) { color: #7C2D12; background: rgba(188, 147, 67, 0.12); border-radius: 3px; padding: 0 2px; }
+:where(html[data-theme="dark"] .code-kw) { color: #C4B5FD; }
+:where(html[data-theme="dark"] .code-str) { color: #6EE7B7; }
+:where(html[data-theme="dark"] .code-cmt) { color: #9CA3AF; }
+:where(html[data-theme="dark"] .code-num) { color: #FCD34D; }
+:where(html[data-theme="dark"] .code-prep) { color: #F9A8D4; }
+:where(html[data-theme="dark"] .code-fn) { color: #93C5FD; }
+:where(html[data-theme="dark"] .code-math) { color: #FDE68A; background: rgba(236, 208, 152, 0.14); }
 `;
   document.head.appendChild(style);
 }
@@ -409,6 +471,900 @@ function escHtml(v) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+/* ---------- Lightweight Zero-Dependency Code & TeX Syntax Highlighter ---------- */
+const CODE_KW_C = new Set([
+  "auto", "break", "case", "char", "const", "continue", "default", "do", "double", "else",
+  "enum", "extern", "float", "for", "goto", "if", "inline", "int", "long", "register",
+  "restrict", "return", "short", "signed", "sizeof", "static", "struct", "switch", "typedef",
+  "union", "unsigned", "void", "volatile", "while", "_Bool", "_Complex", "bool", "catch",
+  "class", "constexpr", "const_cast", "delete", "dynamic_cast", "explicit", "export", "false",
+  "friend", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "private",
+  "protected", "public", "reinterpret_cast", "static_assert", "static_cast", "template",
+  "this", "throw", "true", "try", "typeid", "typename", "using", "virtual", "wchar_t",
+  "override", "final", "NULL", "size_t", "int8_t", "int16_t", "int32_t", "int64_t",
+  "uint8_t", "uint16_t", "uint32_t", "uint64_t", "std", "string", "vector", "map", "set", "pair",
+]);
+
+const CODE_KW_PY = new Set([
+  "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class",
+  "continue", "def", "del", "elif", "else", "except", "finally", "for", "from", "global",
+  "if", "import", "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return",
+  "try", "while", "with", "yield", "match", "case", "self", "cls", "int", "float", "str",
+  "bool", "list", "dict", "set", "tuple",
+]);
+
+const CODE_KW_JS = new Set([
+  "abstract", "as", "async", "await", "boolean", "break", "case", "catch", "class", "const",
+  "continue", "debugger", "declare", "default", "delete", "do", "else", "enum", "export",
+  "extends", "false", "finally", "for", "from", "function", "get", "if", "implements",
+  "import", "in", "instanceof", "interface", "keyof", "let", "module", "namespace", "never",
+  "new", "null", "number", "of", "package", "private", "protected", "public", "readonly",
+  "return", "set", "static", "string", "super", "switch", "symbol", "this", "throw", "true",
+  "try", "type", "typeof", "undefined", "unknown", "var", "void", "while", "with", "yield",
+]);
+
+const CODE_KW_JAVA = new Set([
+  "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const",
+  "continue", "default", "do", "double", "else", "enum", "extends", "false", "final",
+  "finally", "float", "for", "goto", "if", "implements", "import", "instanceof", "int",
+  "interface", "long", "native", "new", "null", "package", "private", "protected", "public",
+  "record", "return", "sealed", "short", "static", "strictfp", "super", "switch",
+  "synchronized", "this", "throw", "throws", "transient", "true", "try", "var", "void",
+  "volatile", "while", "yield", "String", "System", "Object",
+]);
+
+const CODE_KW_SQL = new Set([
+  "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE", "CREATE",
+  "ALTER", "DROP", "TABLE", "VIEW", "INDEX", "DATABASE", "SCHEMA", "TRIGGER", "PROCEDURE",
+  "FUNCTION", "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "OUTER", "CROSS", "ON", "AS", "AND",
+  "OR", "NOT", "IN", "IS", "NULL", "LIKE", "BETWEEN", "EXISTS", "DISTINCT", "ALL", "ANY",
+  "UNION", "INTERSECT", "EXCEPT", "ORDER", "BY", "GROUP", "HAVING", "LIMIT", "OFFSET", "ASC",
+  "DESC", "CASE", "WHEN", "THEN", "ELSE", "END", "PRIMARY", "FOREIGN", "KEY", "REFERENCES",
+  "UNIQUE", "CHECK", "DEFAULT", "CONSTRAINT", "AUTO_INCREMENT", "INT", "INTEGER", "BIGINT",
+  "SMALLINT", "FLOAT", "DOUBLE", "DECIMAL", "NUMERIC", "VARCHAR", "CHAR", "TEXT", "DATE",
+  "DATETIME", "TIMESTAMP", "BOOLEAN", "TRUE", "FALSE", "BEGIN", "COMMIT", "ROLLBACK",
+  "TRANSACTION", "GRANT", "REVOKE", "WITH", "RECURSIVE", "OVER", "PARTITION", "EXPLAIN",
+]);
+
+const CODE_KW_MATLAB = new Set([
+  "break", "case", "catch", "classdef", "continue", "else", "elseif", "end", "for",
+  "function", "global", "if", "otherwise", "parfor", "persistent", "return", "spmd",
+  "switch", "try", "while", "true", "false", "pi", "inf", "Inf", "NaN", "eps", "ans",
+  "clear", "clc", "close", "figure", "hold", "grid",
+]);
+
+const CODE_KW_VERILOG = new Set([
+  "module", "endmodule", "input", "output", "inout", "wire", "reg", "logic", "bit", "byte",
+  "int", "integer", "real", "parameter", "localparam", "assign", "always", "always_ff",
+  "always_comb", "always_latch", "initial", "begin", "end", "if", "else", "case", "casex",
+  "casez", "endcase", "default", "for", "while", "repeat", "forever", "posedge", "negedge",
+  "or", "and", "not", "nand", "nor", "xor", "xnor", "generate", "endgenerate", "genvar",
+  "function", "endfunction", "task", "endtask", "typedef", "enum", "struct", "union",
+  "package", "endpackage", "import", "interface", "endinterface", "modport", "clocking",
+  "endclocking", "return", "break", "continue",
+]);
+
+const CODE_KW_SH = new Set([
+  "if", "then", "else", "elif", "fi", "case", "esac", "for", "select", "while", "until",
+  "do", "done", "in", "function", "time", "return", "exit", "break", "continue", "local",
+  "export", "readonly", "declare", "typeset", "unset", "shift", "source", "set", "trap",
+  "eval", "exec", "true", "false",
+]);
+
+const CODE_KW_EXTRA = {
+  rs: new Set([
+    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum",
+    "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod",
+    "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "super",
+    "trait", "true", "type", "unsafe", "use", "where", "while", "i32", "i64", "u32", "u64",
+    "usize", "f64", "bool", "str", "String", "Vec", "Option", "Result",
+  ]),
+  go: new Set([
+    "break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough",
+    "for", "func", "go", "goto", "if", "import", "interface", "map", "package", "range",
+    "return", "select", "struct", "switch", "type", "var", "true", "false", "nil", "int",
+    "string", "bool", "error", "byte", "float64",
+  ]),
+  rb: new Set([
+    "alias", "and", "begin", "break", "case", "class", "def", "defined?", "do", "else",
+    "elsif", "end", "ensure", "false", "for", "if", "in", "module", "next", "nil", "not",
+    "or", "redo", "rescue", "retry", "return", "self", "super", "then", "true", "undef",
+    "unless", "until", "when", "while", "yield", "require",
+  ]),
+  php: new Set([
+    "abstract", "and", "array", "as", "break", "case", "catch", "class", "clone", "const",
+    "continue", "declare", "default", "do", "echo", "else", "elseif", "empty", "enddeclare",
+    "endfor", "endforeach", "endif", "endswitch", "endwhile", "extends", "false", "final",
+    "finally", "fn", "for", "foreach", "function", "global", "if", "implements", "include",
+    "instanceof", "interface", "isset", "match", "namespace", "new", "null", "or", "private",
+    "protected", "public", "require", "return", "static", "switch", "throw", "trait", "true",
+    "try", "use", "var", "while", "yield",
+  ]),
+};
+
+const TEX_KW_CMDS = new Set([
+  "documentclass", "usepackage", "begin", "end", "newcommand", "renewcommand",
+  "providecommand", "newenvironment", "renewenvironment", "DeclareMathOperator",
+  "def", "edef", "gdef", "xdef", "let", "input", "include", "includeonly",
+  "bibliography", "bibliographystyle", "if", "ifx", "ifnum", "ifdim", "iftrue",
+  "iffalse", "else", "fi", "makeatletter", "makeatother", "setlength", "addtolength",
+  "setcounter", "stepcounter", "newtheorem", "pagestyle", "thispagestyle",
+  "geometry", "hypersetup",
+]);
+
+function normalizeCodeLang(ext) {
+  const e = String(ext || "").toLowerCase().replace(/^\./, "");
+  if (e === "c" || e === "cpp" || e === "cc" || e === "cxx" || e === "h" || e === "hpp" || e === "hh") return "c";
+  if (e === "py" || e === "pyw") return "py";
+  if (e === "js" || e === "mjs" || e === "cjs" || e === "ts" || e === "mts" || e === "jsx" || e === "tsx") return "js";
+  if (e === "java") return "java";
+  if (e === "sql") return "sql";
+  if (e === "json") return "json";
+  if (e === "css" || e === "scss" || e === "less") return "css";
+  if (e === "html" || e === "htm" || e === "xml" || e === "svg") return "html";
+  if (e === "tex" || e === "latex" || e === "sty" || e === "cls") return "tex";
+  if (e === "m") return "matlab";
+  if (e === "v" || e === "sv" || e === "vh" || e === "svh") return "verilog";
+  if (e === "sh" || e === "bash" || e === "zsh") return "sh";
+  if (e === "rs" || e === "go" || e === "rb" || e === "php") return e;
+  if (e === "yml" || e === "yaml" || e === "toml" || e === "ini" || e === "cfg") return "config";
+  return "plain";
+}
+
+function wrapCodeTok(cls, raw) {
+  return `<span class="${cls}">${escHtml(raw)}</span>`;
+}
+
+function scanQuotedString(src, startIdx, quoteChar, { allowBackslash = true, doubleEscape = false } = {}) {
+  const n = src.length;
+  let i = startIdx + 1;
+  while (i < n) {
+    const ch = src[i];
+    if (allowBackslash && ch === "\\") {
+      i += 2;
+      continue;
+    }
+    if (ch === quoteChar) {
+      if (doubleEscape && src[i + 1] === quoteChar) {
+        i += 2;
+        continue;
+      }
+      return i + 1;
+    }
+    i++;
+  }
+  return n;
+}
+
+function highlightTexMathInner(inner) {
+  const n = inner.length;
+  let out = "";
+  let i = 0;
+  while (i < n) {
+    const ch = inner[i];
+    if (ch === "%") {
+      out += wrapCodeTok("code-cmt", inner.slice(i));
+      break;
+    }
+    if (ch === "\\") {
+      const mCmd = inner.slice(i).match(/^\\[a-zA-Z@]+/);
+      if (mCmd) {
+        out += wrapCodeTok("code-prep", mCmd[0]);
+        i += mCmd[0].length;
+        continue;
+      }
+      if (i + 1 < n) {
+        out += wrapCodeTok("code-prep", inner.slice(i, i + 2));
+        i += 2;
+        continue;
+      }
+    }
+    if (ch >= "0" && ch <= "9" && (i === 0 || !/[A-Za-z_\\]/.test(inner[i - 1]))) {
+      const mNum = inner.slice(i).match(/^\d+(?:\.\d+)?/);
+      if (mNum) {
+        out += wrapCodeTok("code-num", mNum[0]);
+        i += mNum[0].length;
+        continue;
+      }
+    }
+    out += escHtml(ch);
+    i++;
+  }
+  return out;
+}
+
+function findUnescapedTexToken(src, fromIdx, token, stopAtComment = true) {
+  const n = src.length;
+  let i = fromIdx;
+  while (i < n) {
+    if (src[i] === "\\") {
+      if (token.startsWith("\\") && src.startsWith(token, i)) return i;
+      i += 2;
+      continue;
+    }
+    if (stopAtComment && src[i] === "%") return -1;
+    if (src.startsWith(token, i)) return i;
+    i++;
+  }
+  return -1;
+}
+
+function highlightTexLine(src, state) {
+  const n = src.length;
+  let out = "";
+  let i = 0;
+
+  if (state?.texDisplayMath) {
+    const endToken = state.texDisplayMath === "\\[" ? "\\]" : "$$";
+    const closeIdx = findUnescapedTexToken(src, 0, endToken, false);
+    if (closeIdx !== -1) {
+      const endPos = closeIdx + endToken.length;
+      out += `<span class="code-math">${highlightTexMathInner(src.slice(0, endPos))}</span>`;
+      state.texDisplayMath = false;
+      i = endPos;
+    } else {
+      return `<span class="code-math">${highlightTexMathInner(src)}</span>`;
+    }
+  }
+
+  while (i < n) {
+    const ch = src[i];
+    // Comment % (unescaped)
+    if (ch === "%") {
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    // Display math $$...$$
+    if (ch === "$" && src[i + 1] === "$") {
+      const closeIdx = findUnescapedTexToken(src, i + 2, "$$", false);
+      if (closeIdx !== -1) {
+        out += `<span class="code-math">${highlightTexMathInner(src.slice(i, closeIdx + 2))}</span>`;
+        i = closeIdx + 2;
+        continue;
+      }
+      if (state) {
+        state.texDisplayMath = "$$";
+        out += `<span class="code-math">${highlightTexMathInner(src.slice(i))}</span>`;
+        break;
+      }
+      out += wrapCodeTok("code-math", "$$");
+      i += 2;
+      continue;
+    }
+    // Inline math $...$
+    if (ch === "$") {
+      const closeIdx = findUnescapedTexToken(src, i + 1, "$", true);
+      if (closeIdx !== -1) {
+        out += `<span class="code-math">${highlightTexMathInner(src.slice(i, closeIdx + 1))}</span>`;
+        i = closeIdx + 1;
+        continue;
+      }
+      out += escHtml(ch);
+      i++;
+      continue;
+    }
+    // Backslash commands & \(...\) / \[...\] math
+    if (ch === "\\") {
+      if (src[i + 1] === "(") {
+        const closeIdx = findUnescapedTexToken(src, i + 2, "\\)", true);
+        if (closeIdx !== -1) {
+          out += `<span class="code-math">${highlightTexMathInner(src.slice(i, closeIdx + 2))}</span>`;
+          i = closeIdx + 2;
+          continue;
+        }
+      }
+      if (src[i + 1] === "[") {
+        const closeIdx = findUnescapedTexToken(src, i + 2, "\\]", false);
+        if (closeIdx !== -1) {
+          out += `<span class="code-math">${highlightTexMathInner(src.slice(i, closeIdx + 2))}</span>`;
+          i = closeIdx + 2;
+          continue;
+        }
+        if (state) {
+          state.texDisplayMath = "\\[";
+          out += `<span class="code-math">${highlightTexMathInner(src.slice(i))}</span>`;
+          break;
+        }
+      }
+      const mCmd = src.slice(i).match(/^\\([a-zA-Z@]+)(\*?)/);
+      if (mCmd) {
+        const fullCmd = mCmd[0];
+        const baseName = mCmd[1];
+        const isKw = TEX_KW_CMDS.has(baseName);
+        out += wrapCodeTok(isKw ? "code-kw" : "code-prep", fullCmd);
+        i += fullCmd.length;
+        if ((baseName === "begin" || baseName === "end") && src[i] === "{") {
+          const closeBrace = src.indexOf("}", i + 1);
+          if (closeBrace !== -1) {
+            out += escHtml("{") + wrapCodeTok("code-fn", src.slice(i + 1, closeBrace)) + escHtml("}");
+            i = closeBrace + 1;
+          }
+        }
+        continue;
+      }
+      if (i + 1 < n) {
+        out += wrapCodeTok("code-prep", src.slice(i, i + 2));
+        i += 2;
+        continue;
+      }
+    }
+    // Standalone numbers
+    if (ch >= "0" && ch <= "9" && (i === 0 || !/[A-Za-z_]/.test(src[i - 1]))) {
+      const mNum = src.slice(i).match(/^\d+(?:\.\d+)?/);
+      if (mNum) {
+        out += wrapCodeTok("code-num", mNum[0]);
+        i += mNum[0].length;
+        continue;
+      }
+    }
+    out += escHtml(ch);
+    i++;
+  }
+  return out;
+}
+
+function highlightHtmlLine(src, state) {
+  const n = src.length;
+  let out = "";
+  let i = 0;
+
+  if (state?.blockComment === "<!--") {
+    const closeIdx = src.indexOf("-->");
+    if (closeIdx !== -1) {
+      out += wrapCodeTok("code-cmt", src.slice(0, closeIdx + 3));
+      state.blockComment = null;
+      i = closeIdx + 3;
+    } else {
+      return wrapCodeTok("code-cmt", src);
+    }
+  }
+
+  while (i < n) {
+    if (src.startsWith("<!--", i)) {
+      const closeIdx = src.indexOf("-->", i + 4);
+      if (closeIdx !== -1) {
+        out += wrapCodeTok("code-cmt", src.slice(i, closeIdx + 3));
+        i = closeIdx + 3;
+        continue;
+      }
+      if (state) state.blockComment = "<!--";
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    if (src[i] === "<") {
+      if (src.slice(i).match(/^<!DOCTYPE\b[^>]*>?/i)) {
+        const mDoc = src.slice(i).match(/^<!DOCTYPE\b[^>]*>?/i);
+        out += wrapCodeTok("code-prep", mDoc[0]);
+        i += mDoc[0].length;
+        continue;
+      }
+      const mTagOpen = src.slice(i).match(/^(<\/?)([A-Za-z][\w:-]*)/);
+      if (mTagOpen) {
+        out += escHtml(mTagOpen[1]) + wrapCodeTok("code-kw", mTagOpen[2]);
+        i += mTagOpen[0].length;
+        while (i < n) {
+          if (src.startsWith("/>", i)) {
+            out += escHtml("/>");
+            i += 2;
+            break;
+          }
+          if (src[i] === ">") {
+            out += escHtml(">");
+            i += 1;
+            break;
+          }
+          if (src[i] === '"' || src[i] === "'") {
+            const endIdx = scanQuotedString(src, i, src[i], { allowBackslash: false });
+            out += wrapCodeTok("code-str", src.slice(i, endIdx));
+            i = endIdx;
+            continue;
+          }
+          const mAttr = src.slice(i).match(/^[A-Za-z_:][\w:.-]*/);
+          if (mAttr) {
+            out += wrapCodeTok("code-fn", mAttr[0]);
+            i += mAttr[0].length;
+            continue;
+          }
+          out += escHtml(src[i]);
+          i++;
+        }
+        continue;
+      }
+    }
+    out += escHtml(src[i]);
+    i++;
+  }
+  return out;
+}
+
+function highlightJsonLine(src) {
+  const n = src.length;
+  let out = "";
+  let i = 0;
+  while (i < n) {
+    const ch = src[i];
+    if (ch === '"') {
+      const endIdx = scanQuotedString(src, i, '"');
+      const token = src.slice(i, endIdx);
+      let j = endIdx;
+      while (j < n && (src[j] === " " || src[j] === "\t")) j++;
+      out += wrapCodeTok(src[j] === ":" ? "code-kw" : "code-str", token);
+      i = endIdx;
+      continue;
+    }
+    if (ch === "-" || (ch >= "0" && ch <= "9")) {
+      const mNum = src.slice(i).match(/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/);
+      if (mNum && (i === 0 || !/[A-Za-z0-9_]/.test(src[i - 1]))) {
+        out += wrapCodeTok("code-num", mNum[0]);
+        i += mNum[0].length;
+        continue;
+      }
+    }
+    const mLit = src.slice(i).match(/^(?:true|false|null)\b/);
+    if (mLit && (i === 0 || !/[A-Za-z0-9_]/.test(src[i - 1]))) {
+      out += wrapCodeTok("code-kw", mLit[0]);
+      i += mLit[0].length;
+      continue;
+    }
+    out += escHtml(ch);
+    i++;
+  }
+  return out;
+}
+
+function highlightCssLine(src, state) {
+  const n = src.length;
+  let out = "";
+  let i = 0;
+
+  if (state?.blockComment === "/*") {
+    const closeIdx = src.indexOf("*/");
+    if (closeIdx !== -1) {
+      out += wrapCodeTok("code-cmt", src.slice(0, closeIdx + 2));
+      state.blockComment = null;
+      i = closeIdx + 2;
+    } else {
+      return wrapCodeTok("code-cmt", src);
+    }
+  }
+
+  while (i < n) {
+    const ch = src[i];
+    if (src.startsWith("/*", i)) {
+      const closeIdx = src.indexOf("*/", i + 2);
+      if (closeIdx !== -1) {
+        out += wrapCodeTok("code-cmt", src.slice(i, closeIdx + 2));
+        i = closeIdx + 2;
+        continue;
+      }
+      if (state) state.blockComment = "/*";
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    if (ch === '"' || ch === "'") {
+      const endIdx = scanQuotedString(src, i, ch);
+      out += wrapCodeTok("code-str", src.slice(i, endIdx));
+      i = endIdx;
+      continue;
+    }
+    if (ch === "@") {
+      const mAt = src.slice(i).match(/^@[A-Za-z_-][\w-]*/);
+      if (mAt) {
+        out += wrapCodeTok("code-prep", mAt[0]);
+        i += mAt[0].length;
+        continue;
+      }
+    }
+    if (ch === "!" && src.slice(i).match(/^!important\b/i)) {
+      out += wrapCodeTok("code-kw", src.slice(i, i + 10));
+      i += 10;
+      continue;
+    }
+    if (ch === "#") {
+      const mHex = src.slice(i).match(/^#[0-9a-fA-F]{3,8}\b/);
+      if (mHex) {
+        out += wrapCodeTok("code-num", mHex[0]);
+        i += mHex[0].length;
+        continue;
+      }
+    }
+    if ((ch >= "0" && ch <= "9") || (ch === "." && src[i + 1] >= "0" && src[i + 1] <= "9")) {
+      if (i === 0 || !/[A-Za-z0-9_-]/.test(src[i - 1])) {
+        const mNum = src.slice(i).match(/^(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%|vh|vw|dvh|fr|deg|rad|ms|s)?/i);
+        if (mNum) {
+          out += wrapCodeTok("code-num", mNum[0]);
+          i += mNum[0].length;
+          continue;
+        }
+      }
+    }
+    if (/[A-Za-z_-]/.test(ch)) {
+      const mIdent = src.slice(i).match(/^(?:--[A-Za-z0-9_-]+|[A-Za-z_-][A-Za-z0-9_-]*)/);
+      if (mIdent) {
+        const tok = mIdent[0];
+        const after = i + tok.length;
+        let j = after;
+        while (j < n && (src[j] === " " || src[j] === "\t")) j++;
+        if (src[after] === "(") {
+          out += wrapCodeTok("code-fn", tok);
+        } else if (src[j] === ":" && src[j + 1] !== ":" && (i === 0 || src[i - 1] !== ":")) {
+          out += wrapCodeTok("code-kw", tok);
+        } else {
+          out += escHtml(tok);
+        }
+        i = after;
+        continue;
+      }
+    }
+    out += escHtml(ch);
+    i++;
+  }
+  return out;
+}
+
+function highlightConfigLine(src) {
+  const n = src.length;
+  let out = "";
+  let i = 0;
+
+  const mSec = src.match(/^([ \t]*)(\[[^\]]+\])(.*)$/);
+  if (mSec) {
+    return escHtml(mSec[1]) + wrapCodeTok("code-prep", mSec[2]) + highlightConfigLine(mSec[3]);
+  }
+
+  while (i < n) {
+    const ch = src[i];
+    if ((ch === "#" || ch === ";") && (i === 0 || /\s/.test(src[i - 1]))) {
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    if (ch === '"' || ch === "'") {
+      const endIdx = scanQuotedString(src, i, ch);
+      out += wrapCodeTok("code-str", src.slice(i, endIdx));
+      i = endIdx;
+      continue;
+    }
+    if (i === 0 || /^[ \t-]+$/.test(src.slice(0, i))) {
+      const mKey = src.slice(i).match(/^([A-Za-z0-9_.-]+)([ \t]*[:=])/);
+      if (mKey) {
+        out += wrapCodeTok("code-kw", mKey[1]) + escHtml(mKey[2]);
+        i += mKey[0].length;
+        continue;
+      }
+    }
+    if (ch >= "0" && ch <= "9" && (i === 0 || !/[A-Za-z0-9_]/.test(src[i - 1]))) {
+      const mNum = src.slice(i).match(/^\d+(?:\.\d+)?/);
+      if (mNum) {
+        out += wrapCodeTok("code-num", mNum[0]);
+        i += mNum[0].length;
+        continue;
+      }
+    }
+    const mBool = src.slice(i).match(/^(?:true|false|null|yes|no)\b/i);
+    if (mBool && (i === 0 || !/[A-Za-z0-9_]/.test(src[i - 1]))) {
+      out += wrapCodeTok("code-kw", mBool[0]);
+      i += mBool[0].length;
+      continue;
+    }
+    out += escHtml(ch);
+    i++;
+  }
+  return out;
+}
+
+export function highlightCodeLine(line, ext, state = null) {
+  const src = String(line ?? "");
+  if (!src) return "";
+  if (src.length > 20000) return escHtml(src);
+
+  const lang = normalizeCodeLang(ext);
+  if (lang === "plain") return escHtml(src);
+  if (lang === "tex") return highlightTexLine(src, state);
+  if (lang === "html") return highlightHtmlLine(src, state);
+  if (lang === "json") return highlightJsonLine(src);
+  if (lang === "css") return highlightCssLine(src, state);
+  if (lang === "config") return highlightConfigLine(src);
+
+  const kwMap = {
+    c: CODE_KW_C,
+    py: CODE_KW_PY,
+    js: CODE_KW_JS,
+    java: CODE_KW_JAVA,
+    sql: CODE_KW_SQL,
+    matlab: CODE_KW_MATLAB,
+    verilog: CODE_KW_VERILOG,
+    sh: CODE_KW_SH,
+    rs: CODE_KW_EXTRA.rs,
+    go: CODE_KW_EXTRA.go,
+    rb: CODE_KW_EXTRA.rb,
+    php: CODE_KW_EXTRA.php,
+  };
+  const kwSet = kwMap[lang] || CODE_KW_C;
+  const hasSlashSlash = lang === "c" || lang === "js" || lang === "java" || lang === "verilog" || lang === "rs" || lang === "go" || lang === "php";
+  const hasBlockSlashStar = hasSlashSlash || lang === "sql";
+  const hasHashComment = lang === "py" || lang === "rb" || lang === "sh" || lang === "sql" || lang === "php";
+  const hasPercentComment = lang === "matlab";
+  const hasDashDashComment = lang === "sql";
+
+  const n = src.length;
+  let out = "";
+  let i = 0;
+
+  // Continue multi-line block comment
+  if (state?.blockComment === "/*" || state?.blockComment === "%{") {
+    const endTok = state.blockComment === "%{" ? "%}" : "*/";
+    const closeIdx = src.indexOf(endTok);
+    if (closeIdx !== -1) {
+      out += wrapCodeTok("code-cmt", src.slice(0, closeIdx + endTok.length));
+      state.blockComment = null;
+      i = closeIdx + endTok.length;
+    } else {
+      return wrapCodeTok("code-cmt", src);
+    }
+  }
+
+  // Continue multi-line string (Python """/''' or JS backtick)
+  if (state?.multiQuote) {
+    const q = state.multiQuote;
+    let j = 0;
+    let found = -1;
+    while (j < n) {
+      if (src[j] === "\\") {
+        j += 2;
+        continue;
+      }
+      if (src.startsWith(q, j)) {
+        found = j + q.length;
+        break;
+      }
+      j++;
+    }
+    if (found !== -1) {
+      out += wrapCodeTok("code-str", src.slice(0, found));
+      state.multiQuote = null;
+      i = found;
+    } else {
+      return wrapCodeTok("code-str", src);
+    }
+  }
+
+  // Shell shebang at start of line
+  if (lang === "sh" && i === 0 && src.startsWith("#!")) {
+    return wrapCodeTok("code-prep", src);
+  }
+
+  // Leading C/C++ preprocessor directive (#include, #define, #ifdef, ...)
+  if (lang === "c" && i === 0) {
+    const mPrep = src.match(/^([ \t]*)(#\s*[A-Za-z_]\w*)/);
+    if (mPrep) {
+      out += escHtml(mPrep[1]) + wrapCodeTok("code-prep", mPrep[2]);
+      i = mPrep[0].length;
+      if (/^#\s*include\b/.test(mPrep[2])) {
+        const mAngle = src.slice(i).match(/^([ \t]*)(<[^>\r\n]+>)/);
+        if (mAngle) {
+          out += escHtml(mAngle[1]) + wrapCodeTok("code-str", mAngle[2]);
+          i += mAngle[0].length;
+        }
+      }
+    }
+  }
+
+  while (i < n) {
+    const ch = src[i];
+
+    // Comments
+    if (hasSlashSlash && ch === "/" && src[i + 1] === "/") {
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    if (hasBlockSlashStar && ch === "/" && src[i + 1] === "*") {
+      const closeIdx = src.indexOf("*/", i + 2);
+      if (closeIdx !== -1) {
+        out += wrapCodeTok("code-cmt", src.slice(i, closeIdx + 2));
+        i = closeIdx + 2;
+        continue;
+      }
+      if (state) state.blockComment = "/*";
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    if (hasDashDashComment && ch === "-" && src[i + 1] === "-") {
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    if (hasPercentComment && ch === "%") {
+      if (src.slice(i).trim() === "%{") {
+        if (state) state.blockComment = "%{";
+      }
+      out += wrapCodeTok("code-cmt", src.slice(i));
+      break;
+    }
+    if (hasHashComment && ch === "#") {
+      if (lang !== "sh" || i === 0 || /[\s;|&(]/.test(src[i - 1])) {
+        out += wrapCodeTok("code-cmt", src.slice(i));
+        break;
+      }
+    }
+
+    // Decorators / annotations (@decorator)
+    if (ch === "@" && (lang === "py" || lang === "js" || lang === "java")) {
+      const mDec = src.slice(i).match(/^@[A-Za-z_][\w.]*/);
+      if (mDec) {
+        out += wrapCodeTok("code-prep", mDec[0]);
+        i += mDec[0].length;
+        continue;
+      }
+    }
+
+    // Verilog compiler directives (`define, `timescale, `include) & system tasks ($display)
+    if (lang === "verilog") {
+      if (ch === "`") {
+        const mDir = src.slice(i).match(/^`[A-Za-z_]\w*/);
+        if (mDir) {
+          out += wrapCodeTok("code-prep", mDir[0]);
+          i += mDir[0].length;
+          continue;
+        }
+      }
+      if (ch === "$") {
+        const mSys = src.slice(i).match(/^\$[A-Za-z_]\w*/);
+        if (mSys) {
+          out += wrapCodeTok("code-fn", mSys[0]);
+          i += mSys[0].length;
+          continue;
+        }
+      }
+    }
+
+    // Shell / PHP variables ($VAR, ${VAR})
+    if ((lang === "sh" || lang === "php") && ch === "$") {
+      const mVar = src.slice(i).match(/^\$(?:\{[^}\r\n]*\}|[A-Za-z_]\w*|[0-9@*#?$!])/);
+      if (mVar) {
+        out += wrapCodeTok("code-prep", mVar[0]);
+        i += mVar[0].length;
+        continue;
+      }
+    }
+
+    // Python triple-quoted or prefixed strings (r"...", f'...', """...""")
+    if (lang === "py") {
+      const mPyStr = src.slice(i).match(/^(?:[rRbBuUfF]{1,2})?("""|'''|"|')/);
+      if (mPyStr && (i === 0 || !/[A-Za-z0-9_]/.test(src[i - 1]))) {
+        const delim = mPyStr[1];
+        const prefixLen = mPyStr[0].length - delim.length;
+        if (delim.length === 3) {
+          let j = i + mPyStr[0].length;
+          let found = -1;
+          while (j < n) {
+            if (src[j] === "\\") {
+              j += 2;
+              continue;
+            }
+            if (src.startsWith(delim, j)) {
+              found = j + 3;
+              break;
+            }
+            j++;
+          }
+          if (found !== -1) {
+            out += wrapCodeTok("code-str", src.slice(i, found));
+            i = found;
+            continue;
+          }
+          if (state) state.multiQuote = delim;
+          out += wrapCodeTok("code-str", src.slice(i));
+          break;
+        } else {
+          const endIdx = scanQuotedString(src, i + prefixLen, delim);
+          out += wrapCodeTok("code-str", src.slice(i, endIdx));
+          i = endIdx;
+          continue;
+        }
+      }
+    }
+
+    // JS/TS template strings (`...`)
+    if (lang === "js" && ch === "`") {
+      let j = i + 1;
+      let found = -1;
+      while (j < n) {
+        if (src[j] === "\\") {
+          j += 2;
+          continue;
+        }
+        if (src[j] === "`") {
+          found = j + 1;
+          break;
+        }
+        j++;
+      }
+      if (found !== -1) {
+        out += wrapCodeTok("code-str", src.slice(i, found));
+        i = found;
+        continue;
+      }
+      if (state) state.multiQuote = "`";
+      out += wrapCodeTok("code-str", src.slice(i));
+      break;
+    }
+
+    // Double-quoted strings
+    if (ch === '"') {
+      const endIdx = scanQuotedString(src, i, '"', {
+        allowBackslash: lang !== "sql",
+        doubleEscape: lang === "sql",
+      });
+      out += wrapCodeTok("code-str", src.slice(i, endIdx));
+      i = endIdx;
+      continue;
+    }
+
+    // Single-quoted strings (skip Verilog sized literals like 8'hFF; guard MATLAB transpose A')
+    if (ch === "'" && lang !== "verilog") {
+      const isMatlabTranspose = lang === "matlab" && i > 0 && /[A-Za-z0-9_)\]}]/.test(src[i - 1]);
+      if (!isMatlabTranspose) {
+        const endIdx = scanQuotedString(src, i, "'", {
+          allowBackslash: lang !== "sql" && lang !== "sh" && lang !== "matlab",
+          doubleEscape: lang === "sql" || lang === "matlab",
+        });
+        out += wrapCodeTok("code-str", src.slice(i, endIdx));
+        i = endIdx;
+        continue;
+      }
+    }
+
+    // Numbers (Verilog sized/based literals + standard hex/bin/oct/int/float)
+    if (lang === "verilog" && (ch === "'" || (ch >= "0" && ch <= "9"))) {
+      const mVNum = src.slice(i).match(/^\d*'[sS]?[bBoOdDhH][0-9a-fA-F_xXzZ?]+/);
+      if (mVNum && (i === 0 || !/[A-Za-z_]/.test(src[i - 1]))) {
+        out += wrapCodeTok("code-num", mVNum[0]);
+        i += mVNum[0].length;
+        continue;
+      }
+    }
+    if ((ch >= "0" && ch <= "9") || (ch === "." && src[i + 1] >= "0" && src[i + 1] <= "9")) {
+      if (i === 0 || !/[A-Za-z0-9_$]/.test(src[i - 1])) {
+        const mNum = src
+          .slice(i)
+          .match(/^(?:0[xX][0-9a-fA-F_']+|0[bB][01_']+|0[oO][0-7_']+|\d[\d_']*(?:\.[\d_']+)?(?:[eE][+-]?\d[\d_']*)?(?:[uUlLfFdDnNjJiI]{0,3})|\.\d[\d_']*(?:[eE][+-]?\d[\d_']*)?[fFlLdDjJ]?)/);
+        if (mNum) {
+          out += wrapCodeTok("code-num", mNum[0]);
+          i += mNum[0].length;
+          continue;
+        }
+      }
+    }
+
+    // Identifiers -> Keywords (.code-kw) or Function Calls (.code-fn)
+    if ((ch >= "A" && ch <= "Z") || (ch >= "a" && ch <= "z") || ch === "_" || (lang === "js" && ch === "$")) {
+      const identRe = lang === "js" ? /^[A-Za-z_$][A-Za-z0-9_$]*/ : /^[A-Za-z_][A-Za-z0-9_]*/;
+      const mIdent = src.slice(i).match(identRe);
+      if (mIdent) {
+        const word = mIdent[0];
+        const after = i + word.length;
+        const isKw = lang === "sql" ? kwSet.has(word.toUpperCase()) : kwSet.has(word);
+        if (isKw) {
+          out += wrapCodeTok("code-kw", word);
+        } else {
+          let j = after;
+          while (j < n && (src[j] === " " || src[j] === "\t")) j++;
+          if (src[j] === "(") {
+            out += wrapCodeTok("code-fn", word);
+          } else {
+            out += escHtml(word);
+          }
+        }
+        i = after;
+        continue;
+      }
+    }
+
+    out += escHtml(ch);
+    i++;
+  }
+  return out;
 }
 
 function fmtSize(bytes) {
@@ -1555,8 +2511,10 @@ export function createReader({
       })
       .join("");
 
-    // Scroll active sibling into view softly
-    railList.querySelector(".reader-rail-item.is-active")?.scrollIntoView({ block: "nearest" });
+    // Scroll active sibling smoothly to the center of the rail list
+    railList
+      .querySelector(".reader-rail-item.is-active")
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
   function renderFallbackCard(host, file, headline, desc) {
@@ -2752,7 +3710,7 @@ export function createReader({
     }
   }
 
-  async function openCodeText(file, ext, token) {
+  async function openCode(file, ext, token) {
     const host = $("#readerCanvasHost");
     if (!host) return;
     setLoading(true, "正在加载文本 / 代码内容…");
@@ -2765,26 +3723,44 @@ export function createReader({
       if (token !== renderSeq) return;
 
       const lines = rawText.replace(/\r\n/g, "\n").split("\n");
+      const lexState = { blockComment: null, multiQuote: null, texDisplayMath: false };
       const lineRows = lines
-        .map(
-          (line, idx) =>
-            `<div class="code-line"><span class="code-line-num">${idx + 1}</span><span class="code-line-text">${escHtml(line) || " "}</span></div>`
-        )
+        .map((line, idx) => {
+          const highlighted = highlightCodeLine(line, ext, lexState);
+          return `<tr><td class="code-line-num">${idx + 1}</td><td class="code-line">${highlighted || " "}</td></tr>`;
+        })
         .join("");
 
       setLoading(false);
       host.innerHTML = `
         <div class="reader-doc-bar">
           <span class="chip chip-neutral">${escHtml((ext || "TEXT").toUpperCase())} · ${lines.length} 行</span>
-          <button type="button" class="btn-soft btn-xs" id="readerCopyCodeBtn">复制全部内容</button>
+          <div class="reader-code-actions">
+            <button type="button" class="btn-soft btn-xs" id="readerCodeWrapBtn" aria-pressed="false" title="切换代码自动换行">自动换行</button>
+            <button type="button" class="btn-soft btn-xs" id="readerCopyCodeBtn" title="复制全部代码源码">复制代码</button>
+          </div>
         </div>
-        <div class="reader-code-view">${lineRows}</div>`;
+        <div class="reader-code-view">
+          <table class="reader-code-table" aria-label="${escHtml(file.name || "代码预览")}">
+            <tbody>${lineRows}</tbody>
+          </table>
+        </div>`;
+
+      const wrapBtn = $("#readerCodeWrapBtn");
+      const codeTable = host.querySelector(".reader-code-table");
+      wrapBtn?.addEventListener("click", () => {
+        if (!codeTable) return;
+        const wrapped = codeTable.classList.toggle("is-wrap");
+        wrapBtn.classList.toggle("is-active", wrapped);
+        wrapBtn.setAttribute("aria-pressed", String(wrapped));
+        wrapBtn.textContent = wrapped ? "取消换行" : "自动换行";
+      });
 
       $("#readerCopyCodeBtn")?.addEventListener("click", () => {
-        copyText?.(rawText, "已复制文件内容");
+        copyText?.(rawText, "已复制代码内容");
       });
     } catch (err) {
-      if (token !== renderSeq) return;
+      if (token !== renderSeq || isRenderCancelledError(err)) return;
       console.warn("[AIAADC Reader] Code load error:", err);
       setLoading(false);
       renderFallbackCard(host, file, "文本文件加载失败", "请直接下载原文件或在 GitHub 中打开查看。");
@@ -3329,7 +4305,7 @@ export function createReader({
       host?.classList.remove("is-office-mode");
       syncPdfModeButtons(false);
       onDocumentOpen?.(file, false);
-      await openCodeText(file, ext, token);
+      await openCode(file, ext, token);
     } else if (IMAGE_EXTS.has(ext)) {
       host?.classList.remove("is-office-mode");
       syncPdfModeButtons(false);
@@ -3424,7 +4400,7 @@ export function createReader({
   });
 
   let isJumping = false;
-  $("#pdfPrevBtn")?.addEventListener("click", () => {
+  function goPrevPdfPage() {
     if (!pdfDoc || pdfCurrentPage <= 1 || isJumping) return;
     const prevPg = pdfCurrentPage - 1;
     const token = renderSeq;
@@ -3440,9 +4416,9 @@ export function createReader({
     window.setTimeout(() => {
       if (token === renderSeq && pendingJumpPage === prevPg) pendingJumpPage = 0;
     }, 920);
-  });
+  }
 
-  $("#pdfNextBtn")?.addEventListener("click", async () => {
+  async function goNextPdfPage() {
     if (!pdfDoc || pdfCurrentPage >= pdfTotalPages || isJumping) return;
     const nextPg = pdfCurrentPage + 1;
     const token = renderSeq;
@@ -3479,7 +4455,49 @@ export function createReader({
     } finally {
       isJumping = false;
     }
-  });
+  }
+
+  async function zoomOutPdf() {
+    if (!pdfDoc) return;
+    pdfScale = Math.max(0.42, Number((pdfScale - 0.15).toFixed(2)));
+    updatePdfToolbar();
+    const zoomToken = ++renderSeq;
+    try {
+      await rebuildPdfCanvas(zoomToken);
+    } catch (err) {
+      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Zoom out failed:", err);
+    }
+  }
+
+  async function zoomInPdf() {
+    if (!pdfDoc) return;
+    pdfScale = Math.min(2.2, Number((pdfScale + 0.15).toFixed(2)));
+    updatePdfToolbar();
+    const zoomToken = ++renderSeq;
+    try {
+      await rebuildPdfCanvas(zoomToken);
+    } catch (err) {
+      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Zoom in failed:", err);
+    }
+  }
+
+  async function fitWidthPdf() {
+    if (!pdfDoc) return;
+    const startSeq = renderSeq;
+    try {
+      const nextScale = await computeFitScale();
+      if (startSeq !== renderSeq || !pdfDoc) return;
+      pdfScale = nextScale;
+      updatePdfToolbar();
+      const zoomToken = ++renderSeq;
+      await rebuildPdfCanvas(zoomToken);
+    } catch (err) {
+      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Fit width failed:", err);
+    }
+  }
+
+  $("#pdfPrevBtn")?.addEventListener("click", goPrevPdfPage);
+  $("#pdfNextBtn")?.addEventListener("click", goNextPdfPage);
 
   const pdfPageInfoEl = $("#pdfPageInfo");
   if (pdfPageInfoEl) {
@@ -3516,42 +4534,105 @@ export function createReader({
     });
   }
 
-  $("#pdfZoomOutBtn")?.addEventListener("click", async () => {
-    if (!pdfDoc) return;
-    pdfScale = Math.max(0.42, Number((pdfScale - 0.15).toFixed(2)));
-    updatePdfToolbar();
-    const zoomToken = ++renderSeq;
-    try {
-      await rebuildPdfCanvas(zoomToken);
-    } catch (err) {
-      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Zoom out failed:", err);
-    }
-  });
+  $("#pdfZoomOutBtn")?.addEventListener("click", zoomOutPdf);
+  $("#pdfZoomInBtn")?.addEventListener("click", zoomInPdf);
+  $("#pdfFitBtn")?.addEventListener("click", fitWidthPdf);
 
-  $("#pdfZoomInBtn")?.addEventListener("click", async () => {
-    if (!pdfDoc) return;
-    pdfScale = Math.min(2.2, Number((pdfScale + 0.15).toFixed(2)));
-    updatePdfToolbar();
-    const zoomToken = ++renderSeq;
-    try {
-      await rebuildPdfCanvas(zoomToken);
-    } catch (err) {
-      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Zoom in failed:", err);
-    }
-  });
+  function isEditableReaderTarget(el) {
+    if (!el || typeof el !== "object") return false;
+    const tag = String(el.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (el.isContentEditable) return true;
+    if (typeof el.closest === "function" && el.closest("[contenteditable='true']")) return true;
+    return false;
+  }
 
-  $("#pdfFitBtn")?.addEventListener("click", async () => {
-    if (!pdfDoc) return;
-    const startSeq = renderSeq;
-    try {
-      const nextScale = await computeFitScale();
-      if (startSeq !== renderSeq || !pdfDoc) return;
-      pdfScale = nextScale;
-      updatePdfToolbar();
-      const zoomToken = ++renderSeq;
-      await rebuildPdfCanvas(zoomToken);
-    } catch (err) {
-      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Fit width failed:", err);
+  function isReaderModalBlocking() {
+    const selectors = [
+      "#authModal",
+      "#noteModal",
+      "#wbEditorModal",
+      "#wbShareModal",
+      "#wbLightbox",
+      "#wbReviewModal",
+      "#shortcutsModal",
+      "#annoExitModal",
+      "#annoPinDialog",
+      "#mobileReaderSheet",
+      "#searchPopover",
+    ];
+    for (const sel of selectors) {
+      const el = $(sel);
+      if (el && !el.hidden) return true;
+    }
+    if ($("#appSidebar")?.classList.contains("is-open")) return true;
+    return false;
+  }
+
+  function hasReaderTextSelection() {
+    if (typeof window === "undefined" || typeof window.getSelection !== "function") return false;
+    const sel = window.getSelection();
+    return Boolean(sel && !sel.isCollapsed && String(sel.toString() || "").trim().length > 0);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (!document.body?.classList?.contains("is-reader-active")) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isEditingPageJump || twinIsEditingPageJump) return;
+    if (isEditableReaderTarget(e.target) || isEditableReaderTarget(document.activeElement)) return;
+    if (isReaderModalBlocking()) return;
+    if (hasReaderTextSelection()) return;
+
+    const targetEl = e.target && typeof e.target.closest === "function" ? e.target : null;
+    if (targetEl && targetEl.closest("#readerTwinPane input, #readerTwinPane textarea, #readerTwinPane select")) {
+      return;
+    }
+
+    const key = e.key;
+    const code = e.code;
+
+    if (pdfDoc) {
+      if ((key === "ArrowLeft" || key === "PageUp") && !e.shiftKey) {
+        e.preventDefault();
+        goPrevPdfPage();
+        return;
+      }
+      if ((key === "ArrowRight" || key === "PageDown") && !e.shiftKey) {
+        e.preventDefault();
+        goNextPdfPage();
+        return;
+      }
+      if (key === "+" || key === "=" || code === "NumpadAdd") {
+        e.preventDefault();
+        zoomInPdf();
+        return;
+      }
+      if ((key === "-" || code === "NumpadSubtract") && !e.shiftKey) {
+        e.preventDefault();
+        zoomOutPdf();
+        return;
+      }
+      if ((key === "0" || code === "Numpad0") && !e.shiftKey) {
+        e.preventDefault();
+        fitWidthPdf();
+        return;
+      }
+    } else if ($("#readerImageEl")) {
+      if (key === "+" || key === "=" || code === "NumpadAdd") {
+        e.preventDefault();
+        $("#imgZoomInBtn")?.click();
+        return;
+      }
+      if ((key === "-" || code === "NumpadSubtract") && !e.shiftKey) {
+        e.preventDefault();
+        $("#imgZoomOutBtn")?.click();
+        return;
+      }
+      if ((key === "0" || code === "Numpad0") && !e.shiftKey) {
+        e.preventDefault();
+        $("#imgZoomResetBtn")?.click();
+        return;
+      }
     }
   });
 

@@ -650,21 +650,39 @@ html[data-theme="dark"] .popover-footer {
   font-weight: 600;
 }
 
-/* Line-Numbered Code / TeX Viewer */
+/* Line-Numbered Code / TeX Viewer & Dual-Theme Syntax Highlighting */
+.reader-doc-bar-actions,
+.reader-code-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.reader-wrap-btn.is-active,
+#readerWrapCodeBtn.is-active,
+#readerCodeWrapBtn.is-active {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--on-purple);
+}
+
 .reader-code-view {
   width: 100%;
   border-radius: var(--radius-sm);
-  background: var(--bg-tint);
+  background: #F8F5FD;
   border: 1px solid var(--line);
-  padding: 12px 0;
+  padding: 10px 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   font-family: var(--font-mono);
   font-size: 12.5px;
-  line-height: 1.65;
+  line-height: 1.66;
 }
 
 html[data-theme="dark"] .reader-code-view {
-  background: rgba(11, 8, 20, 0.85);
+  background: #0E0A1A;
+  border-color: rgba(198, 166, 250, 0.16);
 }
 
 .code-line {
@@ -688,6 +706,154 @@ html[data-theme="dark"] .reader-code-view {
 .code-line-text {
   white-space: pre;
   color: var(--ink);
+  tab-size: 4;
+}
+
+.reader-code-view.is-wrap .code-line-text,
+.reader-code-table.is-wrap .code-line-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* Table-Based Highlighted Code Viewer (.reader-code-table) */
+.reader-code-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.66;
+  color: var(--ink);
+  background: transparent;
+}
+
+.reader-code-table tr:hover td {
+  background: var(--purple-soft);
+}
+
+.reader-code-table td.code-ln,
+.reader-code-table td.code-line-num {
+  display: table-cell;
+  width: 52px;
+  min-width: 44px;
+  padding: 0 12px 0 10px;
+  text-align: right;
+  vertical-align: top;
+  color: var(--faint);
+  user-select: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  border-right: 1px solid var(--line);
+}
+
+.reader-code-table td.code-line {
+  display: table-cell;
+  padding: 0 16px 0 14px;
+  vertical-align: top;
+  white-space: pre;
+  color: var(--ink);
+  tab-size: 4;
+}
+
+.reader-code-table.is-wrap {
+  table-layout: fixed;
+}
+
+.reader-code-table.is-wrap td.code-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* Dual-Theme Syntax Highlight Palette (Royal Purple + Champagne Gold, WCAG >= 5.4:1 Light / >= 7.4:1 Dark) */
+.code-kw {
+  color: #5B21B6;
+  font-weight: 600;
+}
+
+.code-str {
+  color: #0B6241;
+}
+
+.code-cmt {
+  color: #504769;
+  font-style: italic;
+}
+
+.code-num {
+  color: #8C4403;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-prep {
+  color: #96144A;
+  font-weight: 600;
+}
+
+.code-fn {
+  color: #1A46B8;
+}
+
+.code-math {
+  color: #6F4603;
+  background: rgba(188, 147, 67, 0.14);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+html[data-theme="dark"] .code-kw {
+  color: #D8B8FF;
+}
+
+html[data-theme="dark"] .code-str {
+  color: #6EE7B7;
+}
+
+html[data-theme="dark"] .code-cmt {
+  color: #A89EC8;
+}
+
+html[data-theme="dark"] .code-num {
+  color: #F7C96B;
+}
+
+html[data-theme="dark"] .code-prep {
+  color: #F9A8D4;
+}
+
+html[data-theme="dark"] .code-fn {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .code-math {
+  color: #FDE68A;
+  background: rgba(236, 208, 152, 0.14);
+}
+
+@media (max-width: 767px) {
+  .reader-code-view,
+  .reader-code-table {
+    font-size: 11.5px;
+    line-height: 1.58;
+  }
+
+  .code-line {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+    padding: 0 10px 0 6px;
+  }
+
+  .reader-code-table td.code-ln,
+  .reader-code-table td.code-line-num {
+    width: 38px;
+    min-width: 34px;
+    padding: 0 8px 0 6px;
+  }
+
+  .reader-code-table td.code-line {
+    padding: 0 10px;
+  }
 }
 
 /* Zoomable Image Viewer */
@@ -2362,6 +2528,58 @@ html[data-theme="dark"] .btn-ai {
   display: none !important;
 }
 
+/* Compact Single-Row Annotation Ribbon on Laptop Widescreen (VIS-11) */
+@media (min-width: 960px) and (max-width: 1440px) {
+  .anno-ribbon {
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    gap: 4px 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .anno-ribbon::-webkit-scrollbar {
+    display: none;
+  }
+
+  .anno-ribbon .anno-ribbon-group {
+    gap: 3px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .anno-ribbon .anno-ribbon-right {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .anno-ribbon .anno-tool-btn,
+  .anno-ribbon .anno-flag-btn {
+    padding: 3px 7px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .anno-ribbon .anno-color-dot {
+    width: 17px;
+    height: 17px;
+  }
+
+  .anno-ribbon .reader-sep {
+    height: 15px;
+    margin: 0 1px;
+    flex-shrink: 0;
+  }
+
+  .anno-ribbon .btn-xs {
+    padding: 3px 8px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+}
+
 .anno-ribbon-group {
   display: inline-flex;
   align-items: center;
@@ -3266,21 +3484,36 @@ html[data-theme="dark"] .btn-danger-ghost {
     gap: 8px;
   }
 
-  /* Keep multi-chip filter groups scrollable on one slim row on phones */
-  .pill-group {
+  /* Keep multi-chip filter groups scrollable on one slim row on phones with right-edge fade hint (VIS-12) */
+  .pill-group,
+  .pill-row,
+  .explorer-cat-bar,
+  .quick-hot-bar,
+  .exam-status-pills {
     flex-wrap: nowrap !important;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     max-width: 100%;
     padding-bottom: 2px;
+    padding-right: 26px;
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
   }
 
-  .pill-group::-webkit-scrollbar {
+  .pill-group::-webkit-scrollbar,
+  .pill-row::-webkit-scrollbar,
+  .explorer-cat-bar::-webkit-scrollbar,
+  .quick-hot-bar::-webkit-scrollbar,
+  .exam-status-pills::-webkit-scrollbar {
     display: none;
   }
 
-  .pill-group .pill {
+  .pill-group .pill,
+  .pill-row .pill,
+  .explorer-cat-bar .pill,
+  .quick-hot-bar .hot-chip,
+  .exam-status-pills .pill {
     flex-shrink: 0;
   }
 }
@@ -4861,26 +5094,45 @@ html[data-theme="dark"] #adminPendingBadge {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 12px;
 }
 
 .exam-countdown-head > div {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 8px;
+  gap: 3px 10px;
   min-width: 0;
 }
 
 .exam-countdown-head strong {
   font-size: 14.5px;
   color: var(--ink);
+  line-height: 1.4;
 }
 
-@media (max-width: 520px) {
+.exam-countdown-head > div .muted-small {
+  line-height: 1.55;
+}
+
+@media (max-width: 767px) {
+  .exam-countdown-head {
+    align-items: flex-start;
+    gap: 8px 12px;
+  }
+
+  .exam-countdown-head > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    flex: 1 1 100%;
+  }
+
   .exam-countdown-head > div .muted-small {
     margin-left: 0 !important;
     display: block;
+    font-size: 12px;
+    line-height: 1.55;
   }
 }
 
@@ -5020,6 +5272,511 @@ html[data-theme="dark"] #adminPendingBadge {
 
 #readerFavBtn.is-active svg path {
   fill: currentColor;
+}
+
+/* ==========================================================================
+   v27 Flagship Upgrades:
+   1. 77-Set Exam Check-In Progress Card & 3-State Status Buttons
+   2. Global Files Quick Hot-Search Chip Strip (.quick-hot-bar / .hot-chip)
+   3. Global Keyboard Shortcuts Cheat-Sheet Modal (#shortcutsModal)
+   ========================================================================== */
+
+/* ---------- 1. Exam 77-Set Progress Card & 3-State Check-in Buttons ---------- */
+.exam-progress-card {
+  position: relative;
+  margin-top: 14px;
+  margin-bottom: 14px;
+  padding: 15px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-card-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.exam-progress-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 2.5px;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(90deg, var(--purple) 0%, var(--purple-bright) 52%, var(--gold) 100%);
+  opacity: 0.86;
+}
+
+.exam-progress-head,
+.exam-progress-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.exam-progress-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.exam-progress-head strong,
+.exam-progress-top strong {
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.exam-progress-summary {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--purple);
+}
+
+html[data-theme="dark"] .exam-progress-summary {
+  color: #ECD098;
+}
+
+.exam-progress-pct {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="dark"] .exam-progress-pct {
+  background: rgba(236, 208, 152, 0.16);
+  border-color: rgba(236, 208, 152, 0.42);
+  color: #F6DFAA;
+}
+
+.exam-progress-track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .exam-progress-track {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(198, 166, 250, 0.20);
+}
+
+.exam-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  min-width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5A2D9C 0%, #8B5CF6 54%, #D4A44C 100%);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.34);
+  transition: width 360ms var(--ease-out);
+}
+
+html[data-theme="dark"] .exam-progress-fill {
+  background: linear-gradient(90deg, #9D74F7 0%, #C6A6FA 48%, #F2D388 100%);
+  box-shadow: 0 0 14px rgba(236, 208, 152, 0.36);
+}
+
+.exam-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.exam-status-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: #453A61;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) ease;
+}
+
+.exam-status-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-xs);
+}
+
+.exam-status-btn.is-todo {
+  background: rgba(90, 45, 156, 0.08);
+  border-color: rgba(90, 45, 156, 0.24);
+  color: #453A61;
+}
+
+.exam-status-btn.is-todo:hover {
+  border-color: var(--purple-border);
+  background: var(--purple-soft);
+  color: var(--purple);
+}
+
+.exam-status-btn.is-doing {
+  background: #FEF4DA;
+  border-color: #D99B2E;
+  color: #783B04;
+}
+
+.exam-status-btn.is-doing:hover {
+  background: #FDE9B8;
+  border-color: #B45309;
+}
+
+.exam-status-btn.is-done {
+  background: #E5F8F0;
+  border-color: #10B981;
+  color: #0E4F36;
+}
+
+.exam-status-btn.is-done:hover {
+  background: #D1F2E4;
+  border-color: #059669;
+}
+
+html[data-theme="dark"] .exam-status-btn,
+html[data-theme="dark"] .exam-status-btn.is-todo {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(198, 166, 250, 0.26);
+  color: #E0D7F5;
+}
+
+html[data-theme="dark"] .exam-status-btn.is-todo:hover {
+  background: rgba(198, 166, 250, 0.18);
+  border-color: rgba(198, 166, 250, 0.44);
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .exam-status-btn.is-doing {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.50);
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .exam-status-btn.is-doing:hover {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: #FCD34D;
+}
+
+html[data-theme="dark"] .exam-status-btn.is-done {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(110, 231, 183, 0.48);
+  color: #86EFCA;
+}
+
+html[data-theme="dark"] .exam-status-btn.is-done:hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #6EE7B7;
+}
+
+/* ---------- 2. Quick Hot-Search Chips Strip (.quick-hot-bar / .hot-chip) ---------- */
+.quick-hot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 7px;
+  margin-top: 10px;
+  padding: 9px 13px;
+  border-radius: var(--radius);
+  background: var(--glass-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-xs);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.quick-hot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+.hot-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--purple-border);
+  background: var(--surface);
+  color: #4B228C;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) ease;
+}
+
+.hot-chip:hover,
+.hot-chip.is-active {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--on-purple);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px -5px rgba(90, 45, 156, 0.44);
+}
+
+html[data-theme="dark"] .hot-chip {
+  background: rgba(198, 166, 250, 0.12);
+  border-color: rgba(198, 166, 250, 0.30);
+  color: #EDE2FF;
+}
+
+html[data-theme="dark"] .hot-chip:hover,
+html[data-theme="dark"] .hot-chip.is-active {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--on-purple);
+  box-shadow: 0 5px 16px -5px rgba(198, 166, 250, 0.45);
+}
+
+/* ---------- 3. Global Keyboard Shortcuts Modal (#shortcutsModal) ---------- */
+#shortcutsModal[hidden],
+#shortcutsBackdrop[hidden],
+#shortcutsModalBackdrop[hidden] {
+  display: none !important;
+}
+
+.footer-shortcuts-btn {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+#shortcutsModal:not(.modal-shell) {
+  position: fixed;
+  inset: 0;
+  z-index: 106;
+  padding: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--backdrop-bg);
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
+}
+
+#shortcutsModal .modal-card,
+#shortcutsModal .shortcuts-card,
+#shortcutsModal .shortcuts-modal-card {
+  position: relative;
+  pointer-events: auto;
+  width: min(680px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: var(--radius-xl);
+  background: var(--glass-popover);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-theme="dark"] #shortcutsModal .modal-card,
+html[data-theme="dark"] #shortcutsModal .shortcuts-card,
+html[data-theme="dark"] #shortcutsModal .shortcuts-modal-card {
+  background: linear-gradient(160deg, rgba(28, 18, 50, 0.98) 0%, rgba(18, 11, 34, 0.99) 100%);
+  border-color: rgba(198, 166, 250, 0.24);
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.shortcuts-section-title {
+  grid-column: 1 / -1;
+  margin: 4px 0 -2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+
+html[data-theme="dark"] .shortcuts-section-title {
+  color: #ECD098;
+}
+
+.shortcut-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  min-width: 0;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.shortcut-row:hover {
+  border-color: var(--purple-border);
+  background: var(--purple-soft);
+}
+
+html[data-theme="dark"] .shortcut-row {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(198, 166, 250, 0.16);
+}
+
+html[data-theme="dark"] .shortcut-row:hover {
+  background: rgba(198, 166, 250, 0.12);
+  border-color: rgba(198, 166, 250, 0.34);
+}
+
+.shortcut-desc {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.4;
+  min-width: 0;
+  text-align: right;
+}
+
+.shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+kbd.kbd-key,
+.kbd-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: #2D1654;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F1EBFC 100%);
+  border: 1px solid rgba(90, 45, 156, 0.28);
+  border-bottom-width: 2.5px;
+  border-bottom-color: rgba(90, 45, 156, 0.44);
+  box-shadow:
+    0 1px 2px rgba(24, 12, 52, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+html[data-theme="dark"] kbd.kbd-key,
+html[data-theme="dark"] .kbd-key {
+  color: #F6E6BC;
+  background: linear-gradient(180deg, #2D214D 0%, #1E1536 100%);
+  border-color: rgba(198, 166, 250, 0.34);
+  border-bottom-color: rgba(236, 208, 152, 0.46);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 959px) {
+  .exam-status-btn,
+  .hot-chip {
+    min-height: 39px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+
+  .explorer-cat-bar {
+    padding-right: 26px;
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+  }
+}
+
+@media (max-width: 640px) {
+  .exam-progress-card {
+    padding: 13px 14px;
+    gap: 9px;
+  }
+
+  .quick-hot-bar {
+    padding: 8px 26px 8px 11px;
+  }
+
+  #shortcutsModal,
+  #shortcutsModal:not(.modal-shell) {
+    padding: 10px;
+  }
+
+  #shortcutsModal .modal-card,
+  #shortcutsModal .shortcuts-card {
+    max-height: calc(100dvh - 20px);
+    border-radius: var(--radius-lg);
+  }
+
+  .shortcuts-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .shortcut-row {
+    padding: 9px 11px;
+  }
 }
 
 

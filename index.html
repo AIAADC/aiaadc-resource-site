@@ -37,12 +37,12 @@
     <link rel="icon" href="./assets/brand/favicon.png" type="image/png" />
 
     <!-- Strict 5-Layer v4 Stylesheet Order -->
-    <link rel="stylesheet" href="./styles/tokens.css?v=26" />
-    <link rel="stylesheet" href="./styles/base.css?v=26" />
-    <link rel="stylesheet" href="./styles/motion.css?v=26" />
-    <link rel="stylesheet" href="./styles/layout.css?v=26" />
-    <link rel="stylesheet" href="./styles/components.css?v=26" />
-    <link rel="stylesheet" href="./styles/wrongbook.css?v=26" />
+    <link rel="stylesheet" href="./styles/tokens.css?v=27" />
+    <link rel="stylesheet" href="./styles/base.css?v=27" />
+    <link rel="stylesheet" href="./styles/motion.css?v=27" />
+    <link rel="stylesheet" href="./styles/layout.css?v=27" />
+    <link rel="stylesheet" href="./styles/components.css?v=27" />
+    <link rel="stylesheet" href="./styles/wrongbook.css?v=27" />
   </head>
   <body>
     <!-- Ambient Living Aurora & Interactive Constellation Layer -->
@@ -1102,6 +1102,8 @@
               <span class="status-pill" id="examUpdatedBadge">77 套已上线</span>
             </div>
 
+            <div id="examProgressBar" class="exam-progress-card glass-surface" aria-label="77 套双卷刷题进度打卡"></div>
+
             <div id="examCountdownHost"></div>
 
             <div class="exam-batches-grid reveal-stagger" id="examBatchesGrid"></div>
@@ -1125,7 +1127,7 @@
             </div>
 
             <div class="exam-pair-grid reveal-stagger" id="examCompletedGrid"></div>
-            <div class="empty-card" id="examEmptyState" hidden><p>未找到匹配的试卷，换个关键词或切换年级试试。</p></div>
+            <div class="empty-card" id="examEmptyState" hidden><p>未找到匹配的试卷，换个关键词、年级或刷题状态试试。</p></div>
           </section>
 
           <!-- VIEW 5: Global All-Files Lookup -->
@@ -1202,7 +1204,23 @@
                 <button class="pill" type="button" data-ext="tex">TeX</button>
                 <button class="pill" type="button" data-ext="md">Markdown</button>
                 <button class="pill" type="button" data-ext="project">项目</button>
+                <button class="pill" type="button" data-ext="other">其他/压缩</button>
               </div>
+            </div>
+
+            <div class="quick-hot-bar" id="filesQuickHotBar" role="group" aria-label="热门淘题直达">
+              <span class="quick-hot-label">热门淘题</span>
+              <button class="hot-chip" type="button" data-hot-query="2025">2025</button>
+              <button class="hot-chip" type="button" data-hot-query="微积分">微积分</button>
+              <button class="hot-chip" type="button" data-hot-query="线性代数">线性代数</button>
+              <button class="hot-chip" type="button" data-hot-query="电路理论">电路理论</button>
+              <button class="hot-chip" type="button" data-hot-query="数电">数电</button>
+              <button class="hot-chip" type="button" data-hot-query="模电">模电</button>
+              <button class="hot-chip" type="button" data-hot-query="自控">自控</button>
+              <button class="hot-chip" type="button" data-hot-query="数据结构">数据结构</button>
+              <button class="hot-chip" type="button" data-hot-query="计网">计网</button>
+              <button class="hot-chip" type="button" data-hot-query="单片机">单片机</button>
+              <button class="hot-chip" type="button" data-hot-query="AI导论">AI导论</button>
             </div>
 
             <div class="result-meta-bar">
@@ -1926,6 +1944,7 @@
             </div>
 
             <nav class="footer-links" aria-label="页脚链接">
+              <button id="openShortcutsBtn" class="link-btn footer-shortcuts-btn" type="button" title="查看全站快捷键速查（按 ? 键打开）">快捷键 (?)</button>
               <a href="https://github.com/AIAADC" target="_blank" rel="noreferrer">GitHub 组织</a>
               <a href="https://github.com/AIAADC/.github/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">贡献指南</a>
               <a href="https://github.com/AIAADC/.github/blob/main/COPYRIGHT.md" target="_blank" rel="noreferrer">版权与下架</a>
@@ -2641,9 +2660,83 @@
       <p id="wbLightboxCaption" class="wb-lightbox-caption"></p>
     </div>
 
+    <!-- Keyboard Shortcuts Cheatsheet Modal -->
+    <div id="shortcutsModalBackdrop" class="modal-backdrop" hidden></div>
+    <div
+      id="shortcutsModal"
+      class="modal-shell"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shortcutsModalTitle"
+      hidden
+    >
+      <div class="modal-card glass-surface-strong shortcuts-modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="view-kicker" style="font-size:10.5px">KEYBOARD SHORTCUTS</span>
+            <h3 id="shortcutsModalTitle">全站快捷键速查</h3>
+          </div>
+          <button id="shortcutsCloseBtn" class="icon-btn" type="button" aria-label="关闭快捷键速查">
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="shortcuts-grid">
+            <div class="shortcuts-section-title">全局搜索与弹窗</div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">聚焦全局搜索</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">/</kbd><kbd class="kbd-key">Ctrl</kbd>+<kbd class="kbd-key">K</kbd></span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">选择搜索结果</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">↑</kbd><kbd class="kbd-key">↓</kbd><kbd class="kbd-key">Enter</kbd></span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">打开 / 关闭速查</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">?</kbd></span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">关闭当前弹窗</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">Esc</kbd></span>
+            </div>
+
+            <div class="shortcuts-section-title">阅读器与错题复盘</div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">PDF 上下翻页</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">←</kbd><kbd class="kbd-key">→</kbd></span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">缩放与恢复适宽</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">+</kbd><kbd class="kbd-key">-</kbd><kbd class="kbd-key">0</kbd></span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">批注撤销与重做</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">Ctrl</kbd>+<kbd class="kbd-key">Z</kbd><kbd class="kbd-key">Ctrl</kbd>+<kbd class="kbd-key">Y</kbd></span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">错题闪卡翻转</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">Space</kbd></span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-desc">快速保存错题</span>
+              <span class="shortcut-keys"><kbd class="kbd-key">Ctrl</kbd>+<kbd class="kbd-key">Enter</kbd></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot" style="justify-content:space-between">
+          <span class="muted-small">任意非输入页面按 <kbd class="kbd-key">?</kbd> 均可随时呼出</span>
+          <button id="shortcutsOkBtn" class="btn-soft btn-sm" type="button">知道了</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Live Status Toast -->
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-    <script src="./app.js?v=26" type="module"></script>
+    <script src="./app.js?v=27" type="module"></script>
   </body>
 </html>

@@ -1420,6 +1420,109 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   height: auto;
 }
 
+/* Compact Laptop Widescreen Reader Chrome (VIS-11: reclaims ~90–120px vertical viewport on 1280x800) */
+@media (min-width: 960px) and (max-width: 1440px) {
+  body.is-reader-active {
+    --commandbar-h: 54px;
+  }
+
+  body.is-reader-active .command-bar {
+    min-height: 54px;
+    padding: 5px 18px;
+    gap: 12px;
+  }
+
+  body.is-reader-active .cmd-search-bar {
+    height: 36px;
+  }
+
+  body.is-reader-active .workspace-stage {
+    padding: 6px 12px 8px;
+  }
+
+  body.is-reader-active #readerToolbar,
+  .reader-toolbar {
+    padding: 8px 12px;
+    gap: 6px 10px;
+    margin-bottom: 6px;
+    border-radius: var(--radius);
+  }
+
+  .reader-toolbar-left {
+    flex: 1 1 100%;
+    gap: 8px;
+    min-height: 28px;
+  }
+
+  .reader-file-info {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .reader-file-info strong {
+    font-size: 13.5px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .reader-file-info span {
+    font-size: 11.5px;
+    flex: 0 10 auto;
+    min-width: 0;
+  }
+
+  .reader-toolbar-right {
+    width: 100%;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .reader-pdf-controls {
+    gap: 3px;
+  }
+
+  .reader-tool-btn {
+    width: 27px;
+    height: 27px;
+  }
+
+  .reader-pill {
+    font-size: 11.5px;
+    padding: 0 4px;
+  }
+
+  .reader-sep {
+    height: 15px;
+    margin: 0 1px;
+  }
+
+  .reader-toolbar-left .btn-sm,
+  .reader-toolbar-right .btn-sm,
+  .reader-toolbar-right .btn-ai {
+    padding: 4px 7px;
+    font-size: 11.5px;
+    gap: 3px;
+    min-height: 27px;
+  }
+
+  .reader-toolbar-right .btn-xs {
+    padding: 3px 7px;
+    font-size: 11.5px;
+    min-height: 27px;
+  }
+
+  .reader-toolbar-right .icon-xs {
+    width: 12px;
+    height: 12px;
+  }
+
+  body.is-reader-active .reader-stage {
+    padding: 12px 16px;
+  }
+}
+
 @media (max-width: 959px) {
   body.is-reader-active .workspace-stage {
     height: calc(100dvh - var(--commandbar-h) - var(--mobile-dock-h) - env(safe-area-inset-bottom, 0px));

@@ -12,10 +12,251 @@ import {
   WB_DIFFICULTY_LABELS,
   blobToCompressedDataUrl,
   escapeHtml,
+  sortWeakPriorityEntries,
 } from "./wrongbook.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* ---------- On-Demand KaTeX Math Detection & Safe Loader ---------- */
+
+export const KATEX_CDN_BASE = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/";
+const KATEX_CSS_URL = `${KATEX_CDN_BASE}katex.min.css`;
+const KATEX_JS_URL = `${KATEX_CDN_BASE}katex.min.js`;
+const KATEX_AUTORENDER_URL = `${KATEX_CDN_BASE}contrib/auto-render.min.js`;
+const KATEX_LOAD_TIMEOUT_MS = 5000;
+
+export const KATEX_SAFE_OPTIONS = Object.freeze({
+  delimiters: Object.freeze([
+    Object.freeze({ left: "$$", right: "$$", display: true }),
+    Object.freeze({ left: "$", right: "$", display: false }),
+  ]),
+  throwOnError: false,
+  strict: "ignore",
+  trust: false,
+  ignoredTags: Object.freeze(["script", "noscript", "style", "textarea", "pre", "code", "option"]),
+});
+
+const WB_MATH_TARGET_SELECTOR =
+  ".wb-card-title, .wb-note-block p, .wb-ai-body, .wb-review-title, .wb-review-note-body, .wb-review-ai-body";
+
+const BLOCK_MATH_RE = /\$\$[\s\S]*?\S[\s\S]*?\$\$/;
+const INLINE_MATH_RE = /(?:^|[^\\$])\$(?!\s)(?:[^$\n]*?[^\s\\$]|[^\s\\$])\$(?!\$)/;
+
+export function hasLatexMath(text) {
+  if (typeof text !== "string" || text.indexOf("$") === -1) return false;
+  return BLOCK_MATH_RE.test(text) || INLINE_MATH_RE.test(text);
+}
+
+export function buildReviewDeck(entries) {
+  return sortWeakPriorityEntries(entries);
+}
+
+export function computeReviewSummary(deck, initialMasteryById = new Map(), ratedById = new Map()) {
+  const list = Array.isArray(deck) ? deck : [];
+  let newlyMastered = 0;
+  let remainingWeak = 0;
+  let ratedHardCount = 0;
+  let ratedMidCount = 0;
+  let ratedEasyCount = 0;
+  const weakEntries = [];
+  const courseSet = new Set();
+
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const before = initialMasteryById.has(item.id)
+      ? Number(initialMasteryById.get(item.id))
+      : Number(item.mastery || 2);
+    const hasRated = ratedById.has(item.id);
+    const after = hasRated ? Number(ratedById.get(item.id)) : Number(item.mastery || 2);
+
+    courseSet.add(item.courseRepo || item.courseTitle || "未分类课程");
+    if (before < 4 && after >= 4) {
+      newlyMastered += 1;
+    }
+    if (after <= 2) {
+      remainingWeak += 1;
+      weakEntries.push({ ...item, mastery: after });
+    }
+    if (hasRated) {
+      if (after <= 2) ratedHardCount += 1;
+      else if (after === 3) ratedMidCount += 1;
+      else ratedEasyCount += 1;
+    }
+  }
+
+  return {
+    totalReviewed: list.length,
+    newlyMastered,
+    remainingWeak,
+    ratedHardCount,
+    ratedMidCount,
+    ratedEasyCount,
+    weakEntries,
+    courseCount: courseSet.size,
+  };
+}
+
+const wbScriptPromises = new Map();
+let wbKatexLoadPromise = null;
+
+function withTimeout(promise, ms, label = "Operation") {
+  let timer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    timer?.unref?.();
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer != null) clearTimeout(timer);
+  });
+}
+
+function ensureStylesheetOnce(href) {
+  if (typeof document === "undefined" || !document.head) return;
+  try {
+    if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.crossOrigin = "anonymous";
+    document.head.appendChild(link);
+  } catch {
+    // Offline or minimal DOM environment
+  }
+}
+
+function loadScriptOnce(src, timeoutMs = KATEX_LOAD_TIMEOUT_MS, readyCheck = null) {
+  if (typeof readyCheck === "function" && readyCheck()) {
+    return Promise.resolve();
+  }
+  if (wbScriptPromises.has(src)) return wbScriptPromises.get(src);
+  if (typeof document === "undefined" || !document.head) {
+    return Promise.reject(new Error("DOM unavailable for script loading"));
+  }
+  const p = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      if (existing.dataset?.loaded === "1" || (typeof readyCheck === "function" && readyCheck())) {
+        resolve();
+        return;
+      }
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error(`Failed to load ${src}`)), { once: true });
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    s.addEventListener(
+      "load",
+      () => {
+        if (s.dataset) s.dataset.loaded = "1";
+        resolve();
+      },
+      { once: true }
+    );
+    s.addEventListener(
+      "error",
+      () => {
+        wbScriptPromises.delete(src);
+        try {
+          s.remove?.();
+        } catch {
+          // ignore
+        }
+        reject(new Error(`Failed to load ${src}`));
+      },
+      { once: true }
+    );
+    document.head.appendChild(s);
+  });
+  const tracked =
+    timeoutMs > 0
+      ? withTimeout(p, timeoutMs, `Script ${src}`).catch((err) => {
+          wbScriptPromises.delete(src);
+          throw err;
+        })
+      : p;
+  wbScriptPromises.set(src, tracked);
+  return tracked;
+}
+
+export async function ensureWrongbookKatex() {
+  if (typeof window === "undefined") return null;
+  ensureStylesheetOnce(KATEX_CSS_URL);
+  if (typeof window.renderMathInElement === "function") {
+    return window.renderMathInElement;
+  }
+  if (wbKatexLoadPromise) return wbKatexLoadPromise;
+  wbKatexLoadPromise = withTimeout(
+    (async () => {
+      await loadScriptOnce(KATEX_JS_URL, KATEX_LOAD_TIMEOUT_MS, () => Boolean(window.katex));
+      await loadScriptOnce(
+        KATEX_AUTORENDER_URL,
+        KATEX_LOAD_TIMEOUT_MS,
+        () => typeof window.renderMathInElement === "function"
+      );
+      if (typeof window.renderMathInElement !== "function") {
+        throw new Error("KaTeX auto-render failed to initialize");
+      }
+      return window.renderMathInElement;
+    })(),
+    KATEX_LOAD_TIMEOUT_MS,
+    "KaTeX load"
+  ).catch(() => {
+    wbKatexLoadPromise = null;
+    return null;
+  });
+  return wbKatexLoadPromise;
+}
+
+function buildKatexRuntimeOptions() {
+  return {
+    delimiters: KATEX_SAFE_OPTIONS.delimiters.map((d) => ({ ...d })),
+    throwOnError: false,
+    strict: "ignore",
+    trust: false,
+    ignoredTags: [...KATEX_SAFE_OPTIONS.ignoredTags],
+  };
+}
+
+export function renderSafeMathInContainer(container, { getToken, expectedToken } = {}) {
+  if (!container || typeof container.querySelectorAll !== "function") return Promise.resolve(0);
+  const candidates = Array.from(container.querySelectorAll(WB_MATH_TARGET_SELECTOR)).filter(
+    (el) => el && el.dataset?.wbMathRendered !== "1" && hasLatexMath(el.textContent || "")
+  );
+  if (!candidates.length) return Promise.resolve(0);
+
+  const applyRender = (renderMathInElement) => {
+    if (typeof renderMathInElement !== "function") return 0;
+    if (typeof getToken === "function" && getToken() !== expectedToken) return 0;
+    let rendered = 0;
+    for (const el of candidates) {
+      if (el.isConnected === false) continue;
+      if (el.dataset?.wbMathRendered === "1") continue;
+      try {
+        renderMathInElement(el, buildKatexRuntimeOptions());
+        if (el.dataset) el.dataset.wbMathRendered = "1";
+        rendered += 1;
+      } catch {
+        // Safe offline/syntax fallback: preserve escaped text cleanly
+      }
+    }
+    return rendered;
+  };
+
+  if (typeof window !== "undefined" && typeof window.renderMathInElement === "function") {
+    ensureStylesheetOnce(KATEX_CSS_URL);
+    return Promise.resolve(applyRender(window.renderMathInElement));
+  }
+
+  return ensureWrongbookKatex()
+    .then((renderMathInElement) => applyRender(renderMathInElement))
+    .catch(() => 0);
+}
 
 function fmtShortTime(iso) {
   if (!iso) return "";
@@ -63,6 +304,22 @@ export function createWrongbookUI({
     edDifficulty: 3,
     edTags: new Set(),
   };
+
+  const reviewState = {
+    open: false,
+    readOnly: false,
+    deck: [],
+    initialMasteryById: new Map(),
+    ratedById: new Map(),
+    index: 0,
+    flipped: false,
+    done: false,
+    busy: false,
+  };
+
+  let editorSaving = false;
+  let gridMathToken = 0;
+  let reviewMathToken = 0;
 
   function updateSidebarBadge() {
     const badge = $("#badgeWrongbook");
@@ -330,6 +587,8 @@ export function createWrongbookUI({
     renderFilterControls(stats);
 
     const list = getFilteredList();
+    syncReviewStartButtons(list.length, src.length);
+
     const grid = $("#wbGrid");
     const empty = $("#wbEmpty");
     if (!grid) return;
@@ -353,6 +612,546 @@ export function createWrongbookUI({
 
     if (empty) empty.hidden = true;
     grid.innerHTML = list.map((e) => renderCardHtml(e, uiState.sharedMode)).join("");
+    const mathToken = ++gridMathToken;
+    void renderSafeMathInContainer(grid, {
+      getToken: () => gridMathToken,
+      expectedToken: mathToken,
+    });
+  }
+
+  /* ---------- Active-Recall Flashcard Review Mode ---------- */
+  function syncSingleReviewStartBtn(container, id, insertAfterSelector, filteredCount, sourceCount) {
+    if (!container) return;
+    let btn = container.querySelector(`#${id}`);
+    if (!btn && typeof document !== "undefined") {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = id;
+      btn.className = "wb-review-start-btn";
+      btn.dataset.wbStartReview = "1";
+      btn.addEventListener("click", () => openReview());
+      const anchor = insertAfterSelector ? container.querySelector(insertAfterSelector) : null;
+      if (anchor && anchor.parentNode === container) {
+        anchor.insertAdjacentElement("afterend", btn);
+      } else {
+        container.appendChild(btn);
+      }
+    }
+    if (!btn) return;
+    if (filteredCount > 0) {
+      btn.textContent = `✦ 闪卡刷题复习 (${filteredCount} 题)`;
+      btn.disabled = false;
+      btn.title = "优先按掌握度从低到高刷当前错题（支持 Space / 1 / 2 / 3 / ← / → 快捷键）";
+    } else if (sourceCount > 0) {
+      btn.textContent = `✦ 闪卡刷题复习 (全部 ${sourceCount} 题)`;
+      btn.disabled = false;
+      btn.title = "当前筛选为 0 题，点击将复习全部错题（薄弱题优先）";
+    } else {
+      btn.textContent = "✦ 闪卡刷题复习 (0 题)";
+      btn.disabled = true;
+      btn.title = "先收录错题即可开启闪卡刷题复习";
+    }
+  }
+
+  function syncReviewStartButtons(filteredCount, sourceCount) {
+    const heroActions = $("#view-wrongbook .wb-hero-actions") || $(".wb-hero-actions");
+    const sharedActions = $("#view-wrongbook .wb-shared-actions") || $(".wb-shared-actions");
+    syncSingleReviewStartBtn(heroActions, "wbStartReviewBtn", "#wbNewBtn", filteredCount, sourceCount);
+    syncSingleReviewStartBtn(sharedActions, "wbSharedReviewBtn", "#wbCloneShareBtn", filteredCount, sourceCount);
+  }
+
+  function isReviewOpen() {
+    const modal = $("#wbReviewModal");
+    return Boolean(reviewState.open && modal && !modal.hidden);
+  }
+
+  function isLightboxOpen() {
+    const lb = $("#wbLightbox");
+    return Boolean(lb && !lb.hidden);
+  }
+
+  function isModalAboveReviewOpen() {
+    if (isLightboxOpen()) return true;
+    const shortcuts = $("#shortcutsModal");
+    if (shortcuts && !shortcuts.hidden) return true;
+    return false;
+  }
+
+  function ensureReviewModalDom() {
+    if (typeof document === "undefined" || !document.body) {
+      return { backdrop: null, modal: null };
+    }
+    let backdrop = $("#wbReviewBackdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "wbReviewBackdrop";
+      backdrop.className = "modal-backdrop wb-backdrop wb-review-backdrop";
+      backdrop.hidden = true;
+      backdrop.addEventListener("click", () => closeReview());
+      document.body.appendChild(backdrop);
+    }
+
+    let modal = $("#wbReviewModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "wbReviewModal";
+      modal.className = "modal-shell wb-modal-shell wb-review-modal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-labelledby", "wbReviewModalTitle");
+      modal.hidden = true;
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          closeReview();
+          return;
+        }
+        const closeBtn = e.target.closest?.("#wbReviewCloseBtn, [data-wb-review-close]");
+        if (closeBtn) {
+          closeReview();
+          return;
+        }
+        const flipBtn = e.target.closest?.("[data-wb-review-flip]");
+        if (flipBtn) {
+          toggleReviewFlip();
+          return;
+        }
+        const rateBtn = e.target.closest?.("[data-wb-review-rate]");
+        if (rateBtn) {
+          const val = Number(rateBtn.dataset.wbReviewRate);
+          if (val >= 1 && val <= 5) void rateCurrentCard(val);
+          return;
+        }
+        const prevBtn = e.target.closest?.("[data-wb-review-prev]");
+        if (prevBtn) {
+          goPrevReviewCard();
+          return;
+        }
+        const nextBtn = e.target.closest?.("[data-wb-review-next]");
+        if (nextBtn) {
+          goNextReviewCard();
+          return;
+        }
+        const zoomBtn = e.target.closest?.("[data-wb-review-zoom]");
+        if (zoomBtn) {
+          const current = reviewState.deck[reviewState.index];
+          if (current?.snipDataUrl) openLightbox(current.snipDataUrl, current.title || "");
+          return;
+        }
+        const retryWeakBtn = e.target.closest?.("[data-wb-review-retry-weak]");
+        if (retryWeakBtn) {
+          const summary = computeReviewSummary(
+            reviewState.deck,
+            reviewState.initialMasteryById,
+            reviewState.ratedById
+          );
+          if (summary.weakEntries.length) {
+            openReview({ entries: summary.weakEntries, readOnly: reviewState.readOnly });
+          } else {
+            onToast?.("当前已没有薄弱题啦！");
+          }
+          return;
+        }
+        const restartBtn = e.target.closest?.("[data-wb-review-restart]");
+        if (restartBtn) {
+          const refreshed = reviewState.deck.map((item) => {
+            if (!reviewState.readOnly) {
+              const latest = wb.getEntry?.(item.id);
+              if (latest) return latest;
+            }
+            const rated = reviewState.ratedById.get(item.id);
+            return rated ? { ...item, mastery: rated } : item;
+          });
+          openReview({ entries: refreshed, readOnly: reviewState.readOnly });
+        }
+      });
+      document.body.appendChild(modal);
+    }
+
+    return { backdrop, modal };
+  }
+
+  function renderReviewModal() {
+    const modal = $("#wbReviewModal");
+    if (!modal || !reviewState.open) return;
+
+    const total = reviewState.deck.length;
+    if (!total) {
+      closeReview();
+      return;
+    }
+
+    const isDone = reviewState.done || reviewState.index >= total;
+    const progressPct = isDone ? 100 : Math.max(4, Math.round(((reviewState.index + 1) / total) * 100));
+    const headProgressText = isDone
+      ? `复习战报 · 共 ${total} 题`
+      : `第 ${reviewState.index + 1} / ${total} 题`;
+
+    let bodyHtml = "";
+    let footHtml = "";
+
+    if (isDone) {
+      const summary = computeReviewSummary(
+        reviewState.deck,
+        reviewState.initialMasteryById,
+        reviewState.ratedById
+      );
+      const allCleared = !reviewState.readOnly && summary.remainingWeak === 0;
+      const ratedTotal = summary.ratedHardCount + summary.ratedMidCount + summary.ratedEasyCount;
+
+      bodyHtml = `
+        <div class="wb-review-done">
+          <div class="wb-review-done-icon" aria-hidden="true">${allCleared ? "★" : "✦"}</div>
+          <h3>${
+            reviewState.readOnly
+              ? "本轮公享错题自测完成！"
+              : allCleared
+                ? "太棒了！本轮薄弱错题已全部攻克！"
+                : "本轮闪卡刷题复习完成！"
+          }</h3>
+          <p>${
+            reviewState.readOnly
+              ? "可将这套优质错题一键克隆到你的个人错题本，随时追踪掌握度。"
+              : ratedTotal > 0
+                ? `本轮评估：还没会 ${summary.ratedHardCount} 题 · 有点印象 ${summary.ratedMidCount} 题 · 彻底吃透 ${summary.ratedEasyCount} 题`
+                : "主动回忆能显著提升考场检索速度，建议考前重点回刷薄弱题。"
+          }</p>
+          <div class="wb-review-done-stats">
+            <div class="wb-review-stat">
+              <strong>${summary.totalReviewed}</strong>
+              <span>共复习（题）</span>
+            </div>
+            <div class="wb-review-stat wb-review-stat--easy">
+              <strong>${reviewState.readOnly ? summary.courseCount : summary.newlyMastered}</strong>
+              <span>${reviewState.readOnly ? "涉及课程（门）" : "新吃透（题）"}</span>
+            </div>
+            <div class="wb-review-stat wb-review-stat--weak">
+              <strong>${summary.remainingWeak}</strong>
+              <span>剩余薄弱题（≤2★）</span>
+            </div>
+          </div>
+          <div class="wb-review-done-actions">
+            ${
+              !reviewState.readOnly && summary.weakEntries.length > 0
+                ? `<button type="button" class="btn-primary" data-wb-review-retry-weak="1">再刷一遍薄弱题 (${summary.weakEntries.length} 题)</button>`
+                : ""
+            }
+            <button type="button" class="${
+              !reviewState.readOnly && summary.weakEntries.length > 0 ? "btn-soft" : "btn-primary"
+            }" data-wb-review-restart="1">${reviewState.readOnly ? "再看一遍" : "再刷一遍本组"}</button>
+            <button type="button" class="btn-soft" data-wb-review-close="1">${
+              reviewState.readOnly ? "返回错题集" : "返回错题本"
+            }</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const e = reviewState.deck[reviewState.index];
+      const curMastery = reviewState.ratedById.has(e.id) ? reviewState.ratedById.get(e.id) : e.mastery;
+      const levelClass = curMastery <= 2 ? "is-weak" : curMastery === 3 ? "is-mid" : "is-strong";
+      const masteryLabel = WB_MASTERY_LABELS[curMastery] || `${curMastery} 星`;
+      const diffLabel = WB_DIFFICULTY_LABELS[e.difficulty] || `难度 ${e.difficulty}`;
+      const tagsHtml = (e.errorTags || [])
+        .map((t) => `<span class="wb-tag" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`)
+        .join("");
+      const hasNotes = Boolean(e.thinking || e.summary || e.reflection || e.aiExplanation);
+
+      const backBlocks = [];
+      if (e.thinking) {
+        backBlocks.push(
+          `<div class="wb-review-note"><span class="wb-review-note-label">解题思路</span><div class="wb-review-note-body">${escapeHtml(e.thinking)}</div></div>`
+        );
+      }
+      if (e.summary) {
+        backBlocks.push(
+          `<div class="wb-review-note wb-review-note--sum"><span class="wb-review-note-label">方法总结</span><div class="wb-review-note-body">${escapeHtml(e.summary)}</div></div>`
+        );
+      }
+      if (e.reflection) {
+        backBlocks.push(
+          `<div class="wb-review-note wb-review-note--ref"><span class="wb-review-note-label">避坑感悟</span><div class="wb-review-note-body">${escapeHtml(e.reflection)}</div></div>`
+        );
+      }
+      if (e.aiExplanation) {
+        backBlocks.push(
+          `<div class="wb-review-note wb-review-note--ai"><span class="wb-review-note-label">AI 助教精讲留存</span><div class="wb-review-ai-body">${escapeHtml(e.aiExplanation)}</div></div>`
+        );
+      }
+
+      const backHtml = reviewState.flipped
+        ? `
+          <div class="wb-review-back is-revealed">
+            ${
+              hasNotes
+                ? backBlocks.join("")
+                : `<p class="wb-card-notes-empty muted-small">本题暂未填写思路、总结与感悟${
+                    reviewState.readOnly ? "。" : "，复习完后可回错题本点「精修编辑」补充。"
+                  }</p>`
+            }
+          </div>
+        `
+        : "";
+
+      bodyHtml = `
+        <div class="wb-review-front">
+          <div class="wb-review-meta">
+            <div class="wb-review-badges">
+              <span class="wb-course-badge">${escapeHtml(e.courseTitle || e.courseRepo || "通用课程")}</span>
+              ${
+                e.docName
+                  ? `<span class="wb-source-plain">${escapeHtml(e.docName)}${e.docPage ? ` · P${e.docPage}` : ""}</span>`
+                  : ""
+              }
+            </div>
+            <div class="wb-review-stars" title="当前掌握度：${escapeHtml(masteryLabel)}">
+              <span aria-hidden="true">${"★".repeat(curMastery)}${"☆".repeat(5 - curMastery)}</span>
+              <span class="wb-mastery-chip ${levelClass}">${curMastery}★ ${escapeHtml(masteryLabel)}</span>
+            </div>
+          </div>
+
+          <h3 class="wb-review-title">${escapeHtml(e.title || "未命名错题")}</h3>
+
+          ${
+            e.snipDataUrl
+              ? `<button type="button" class="wb-card-snip wb-review-snip wb-review-img-wrap" data-wb-review-zoom="1" title="点击放大查看高清原题">
+                  <img class="wb-review-img" src="${e.snipDataUrl}" alt="${escapeHtml(e.title || "错题截图")}" />
+                  <span class="wb-snip-zoom-hint">点击放大查看高清原题</span>
+                </button>`
+              : ""
+          }
+
+          <div class="wb-card-meta">
+            <span class="wb-diff-badge" data-diff="${e.difficulty}">难度 · ${escapeHtml(diffLabel)}</span>
+            ${tagsHtml}
+          </div>
+
+          ${
+            !reviewState.flipped
+              ? `<button type="button" class="wb-review-flip-btn" id="wbReviewFlipBtn" data-wb-review-flip="1">
+                  <span>显示思路、总结与感悟（Space）</span>
+                </button>`
+              : ""
+          }
+        </div>
+        ${backHtml}
+      `;
+
+      if (reviewState.readOnly) {
+        footHtml = `
+          <div class="wb-review-rate-bar is-readonly" role="group" aria-label="公享错题切换">
+            <button type="button" data-wb-review-prev="1"${reviewState.index === 0 ? " disabled" : ""}>
+              <span>← 上一题</span>
+              <small>按 ←</small>
+            </button>
+            <button type="button" data-wb-review-next="1">
+              <span>${reviewState.index + 1 >= total ? "完成自测 ✓" : "下一题 →"}</span>
+              <small>按 →</small>
+            </button>
+          </div>
+          <div class="wb-review-kbd-hint">快捷键：Space 显示/收起解析 · ← / → 切题 · Esc 关闭</div>
+        `;
+      } else if (reviewState.flipped) {
+        const disabledAttr = reviewState.busy ? " disabled" : "";
+        footHtml = `
+          <div class="wb-review-rate-bar" role="group" aria-label="评估本题掌握程度">
+            <button type="button" class="wb-rate-hard" data-wb-review-rate="1"${disabledAttr}>
+              <span>还没会 (1★)</span>
+              <small>重点二刷 · 按 1</small>
+            </button>
+            <button type="button" class="wb-rate-mid" data-wb-review-rate="3"${disabledAttr}>
+              <span>有点印象 (3★)</span>
+              <small>继续巩固 · 按 2</small>
+            </button>
+            <button type="button" class="wb-rate-easy" data-wb-review-rate="5"${disabledAttr}>
+              <span>彻底吃透 (5★)</span>
+              <small>已掌握 · 按 3</small>
+            </button>
+          </div>
+          <div class="wb-review-kbd-hint">快捷键：Space 收起 · 1 / 2 / 3 立即评分并切下一题 · ← / → 切题 · Esc 关闭</div>
+        `;
+      } else {
+        footHtml = `
+          <div class="wb-review-rate-bar wb-review-rate-bar--nav" role="group" aria-label="题目切换">
+            <button type="button" data-wb-review-prev="1"${reviewState.index === 0 ? " disabled" : ""}>
+              <span>← 上一题</span>
+              <small>按 ←</small>
+            </button>
+            <button type="button" data-wb-review-next="1">
+              <span>${reviewState.index + 1 >= total ? "结束本轮 →" : "跳过此题 →"}</span>
+              <small>按 →</small>
+            </button>
+          </div>
+          <div class="wb-review-kbd-hint">先尝试独立回忆，按 Space 显示思路与总结 · ← / → 切题 · Esc 关闭</div>
+        `;
+      }
+    }
+
+    modal.innerHTML = `
+      <div class="modal-card wb-review-card${reviewState.flipped ? " is-flipped" : ""}${isDone ? " is-done" : ""}" tabindex="-1">
+        <div class="wb-review-head">
+          <div class="wb-review-head-left">
+            <h3 id="wbReviewModalTitle">${reviewState.readOnly ? "公享错题集 · 闪卡自测" : "闪卡刷题复习"}</h3>
+            <span class="wb-review-counter">${escapeHtml(headProgressText)}</span>
+          </div>
+          <button type="button" id="wbReviewCloseBtn" class="wb-modal-close" aria-label="关闭闪卡复习">×</button>
+        </div>
+
+        <div class="wb-review-progress" role="progressbar" aria-label="复习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressPct}">
+          <div class="wb-review-bar" style="width:${progressPct}%"></div>
+        </div>
+
+        <div class="wb-review-body">
+          ${bodyHtml}
+        </div>
+        ${footHtml}
+      </div>
+    `;
+
+    const token = ++reviewMathToken;
+    void renderSafeMathInContainer(modal, {
+      getToken: () => reviewMathToken,
+      expectedToken: token,
+    });
+  }
+
+  function openReview(entriesOrOpts = null) {
+    let candidates = null;
+    let isReadOnly = Boolean(uiState.sharedMode);
+
+    if (Array.isArray(entriesOrOpts)) {
+      candidates = entriesOrOpts;
+    } else if (entriesOrOpts && typeof entriesOrOpts === "object") {
+      if (Array.isArray(entriesOrOpts.entries)) candidates = entriesOrOpts.entries;
+      if (typeof entriesOrOpts.readOnly === "boolean") isReadOnly = entriesOrOpts.readOnly;
+    }
+
+    if (!candidates) {
+      const filtered = getFilteredList();
+      candidates = filtered.length ? filtered : activeSourceList();
+    }
+
+    const deck = buildReviewDeck(candidates);
+    if (!deck.length) {
+      onToast?.(
+        isReadOnly
+          ? "该分享错题集暂无可复习的题目"
+          : "错题本暂无可复习题目，先收录几道错题吧"
+      );
+      return false;
+    }
+
+    const { backdrop, modal } = ensureReviewModalDom();
+    if (!modal) return false;
+
+    reviewState.open = true;
+    reviewState.readOnly = isReadOnly;
+    reviewState.deck = deck;
+    reviewState.initialMasteryById = new Map(deck.map((e) => [e.id, e.mastery]));
+    reviewState.ratedById = new Map();
+    reviewState.index = 0;
+    reviewState.flipped = false;
+    reviewState.done = false;
+    reviewState.busy = false;
+
+    modal.hidden = false;
+    if (backdrop) backdrop.hidden = false;
+    onSyncBodyLock?.();
+    if (typeof document !== "undefined" && document.body) {
+      document.body.style.overflow = "hidden";
+    }
+
+    renderReviewModal();
+    const card = modal.querySelector?.(".wb-review-card");
+    card?.focus?.();
+    return true;
+  }
+
+  function closeReview() {
+    if (!reviewState.open && (!$("#wbReviewModal") || $("#wbReviewModal").hidden)) return false;
+    reviewState.open = false;
+    reviewState.busy = false;
+    const modal = $("#wbReviewModal");
+    const backdrop = $("#wbReviewBackdrop");
+    if (modal) modal.hidden = true;
+    if (backdrop) backdrop.hidden = true;
+    onSyncBodyLock?.();
+    return true;
+  }
+
+  function toggleReviewFlip() {
+    if (!isReviewOpen() || reviewState.done) return;
+    reviewState.flipped = !reviewState.flipped;
+    renderReviewModal();
+    if (reviewState.flipped) {
+      const back = $("#wbReviewModal")?.querySelector?.(".wb-review-back");
+      back?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function goPrevReviewCard() {
+    if (!isReviewOpen() || reviewState.busy) return;
+    if (reviewState.done) {
+      reviewState.done = false;
+      reviewState.index = Math.max(0, reviewState.deck.length - 1);
+      reviewState.flipped = false;
+      renderReviewModal();
+      return;
+    }
+    if (reviewState.index <= 0) return;
+    reviewState.index -= 1;
+    reviewState.flipped = false;
+    renderReviewModal();
+    const body = $("#wbReviewModal")?.querySelector?.(".wb-review-body");
+    if (body) body.scrollTop = 0;
+  }
+
+  function goNextReviewCard() {
+    if (!isReviewOpen() || reviewState.busy || reviewState.done) return;
+    if (reviewState.index + 1 >= reviewState.deck.length) {
+      reviewState.done = true;
+      reviewState.flipped = false;
+      renderReviewModal();
+      return;
+    }
+    reviewState.index += 1;
+    reviewState.flipped = false;
+    renderReviewModal();
+    const body = $("#wbReviewModal")?.querySelector?.(".wb-review-body");
+    if (body) body.scrollTop = 0;
+  }
+
+  async function rateCurrentCard(mastery) {
+    if (!isReviewOpen() || reviewState.readOnly || reviewState.done || reviewState.busy) return false;
+    const entry = reviewState.deck[reviewState.index];
+    if (!entry) return false;
+
+    const cleanMastery = Math.max(1, Math.min(5, Math.round(Number(mastery) || 3)));
+    reviewState.busy = true;
+    renderReviewModal();
+    try {
+      await wb.updateEntry(entry.id, { mastery: cleanMastery });
+      reviewState.ratedById.set(entry.id, cleanMastery);
+      entry.mastery = cleanMastery;
+      onToast?.(`已标记「${WB_MASTERY_LABELS[cleanMastery] || `${cleanMastery}★`}」(${cleanMastery}★)`);
+
+      if (reviewState.index + 1 >= reviewState.deck.length) {
+        reviewState.done = true;
+        reviewState.flipped = false;
+      } else {
+        reviewState.index += 1;
+        reviewState.flipped = false;
+      }
+      return true;
+    } catch (err) {
+      onToast?.(`更新掌握度失败：${err.message}`);
+      return false;
+    } finally {
+      reviewState.busy = false;
+      if (isReviewOpen()) {
+        renderReviewModal();
+        const body = $("#wbReviewModal")?.querySelector?.(".wb-review-body");
+        if (body) body.scrollTop = 0;
+      }
+    }
   }
 
   /* ---------- Editor Modal ---------- */
@@ -460,6 +1259,11 @@ export function createWrongbookUI({
     syncEditorImagePreview();
     renderEditorRaters();
     renderEditorTags();
+
+    const saveBtn = $("#wbEditorSaveBtn");
+    if (saveBtn) {
+      saveBtn.title = "快捷键：Ctrl+Enter / Cmd+Enter 快速保存";
+    }
 
     modal.hidden = false;
     if (backdrop) backdrop.hidden = false;
@@ -607,10 +1411,14 @@ export function createWrongbookUI({
     const lb = $("#wbLightbox");
     if (lb) lb.hidden = true;
     onSyncBodyLock?.();
+    if (isReviewOpen() && typeof document !== "undefined" && document.body) {
+      document.body.style.overflow = "hidden";
+    }
   }
 
   /* ---------- Shared Public View Loader ---------- */
   async function openSharedWrongbook(shareId) {
+    closeReview();
     const id = String(shareId || "").trim();
     if (!id) {
       exitSharedMode();
@@ -635,6 +1443,7 @@ export function createWrongbookUI({
   }
 
   function exitSharedMode() {
+    closeReview();
     uiState.sharedMode = false;
     uiState.sharedId = "";
     uiState.sharedData = null;
@@ -951,15 +1760,17 @@ export function createWrongbookUI({
 
     $("#wbAiDraftBtn")?.addEventListener("click", runAiDraftForEditor);
 
-    $("#wbEditorForm")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    async function handleEditorSubmit(e) {
+      e?.preventDefault?.();
+      if (editorSaving) return false;
       const title = $("#wbEdTitle")?.value.trim() || "";
       if (!title) {
         onToast?.("请填写题目标题或核心考点");
-        $("#wbEdTitle")?.focus();
-        return;
+        $("#wbEdTitle")?.focus?.();
+        return false;
       }
       const saveBtn = $("#wbEditorSaveBtn");
+      editorSaving = true;
       if (saveBtn) saveBtn.disabled = true;
       try {
         const payload = {
@@ -988,12 +1799,31 @@ export function createWrongbookUI({
         }
         closeEditor();
         render();
+        return true;
       } catch (err) {
         onToast?.(`保存失败：${err.message}`);
+        return false;
       } finally {
+        editorSaving = false;
         if (saveBtn) saveBtn.disabled = false;
       }
-    });
+    }
+
+    $("#wbEditorForm")?.addEventListener("submit", handleEditorSubmit);
+
+    // Editor Ctrl+Enter / Cmd+Enter Quick-Save Shortcut
+    const onEditorKeydown = (e) => {
+      const editorModal = $("#wbEditorModal");
+      if (!editorModal || editorModal.hidden) return;
+      const isSaveHotkey =
+        (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "Enter" || e.code === "Enter");
+      if (!isSaveHotkey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void handleEditorSubmit();
+    };
+    $("#wbEditorForm")?.addEventListener("keydown", onEditorKeydown);
+    $("#wbEditorModal")?.addEventListener("keydown", onEditorKeydown);
 
     // Share & Export Modal Events
     $("#wbShareCloseBtn")?.addEventListener("click", closeShareModal);
@@ -1120,11 +1950,110 @@ export function createWrongbookUI({
     $("#wbLightbox")?.addEventListener("click", (e) => {
       if (e.target === $("#wbLightbox")) closeLightbox();
     });
+
+    // Global Keyboard Shortcuts for Flashcard Review & Editor Quick-Save
+    document.addEventListener("keydown", (e) => {
+      const editorModal = $("#wbEditorModal");
+      if (editorModal && !editorModal.hidden) {
+        const isSaveHotkey =
+          (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "Enter" || e.code === "Enter");
+        if (isSaveHotkey) {
+          e.preventDefault();
+          e.stopPropagation();
+          void handleEditorSubmit();
+          return;
+        }
+      }
+
+      if (!isReviewOpen() || isModalAboveReviewOpen()) return;
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation?.();
+        e.stopPropagation();
+        closeReview();
+        return;
+      }
+
+      const activeEl = document.activeElement;
+      const activeTag = activeEl?.tagName || "";
+      const isEditable =
+        /INPUT|TEXTAREA|SELECT/.test(activeTag) || Boolean(activeEl?.isContentEditable);
+      if (isEditable) return;
+
+      // Prevent global search shortcuts from leaking behind the active review modal
+      const isSlash = !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "/" || (e.code === "Slash" && !e.shiftKey));
+      const isCmdK = (e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || "").toLowerCase() === "k";
+      if (isSlash || isCmdK) {
+        e.preventDefault();
+        e.stopImmediatePropagation?.();
+        e.stopPropagation();
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (reviewState.done) {
+        if (e.key === " " || e.code === "Space" || e.key === "Spacebar") {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (e.key === " " || e.code === "Space" || e.key === "Spacebar") {
+        e.preventDefault();
+        e.stopImmediatePropagation?.();
+        e.stopPropagation();
+        toggleReviewFlip();
+        return;
+      }
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopImmediatePropagation?.();
+        e.stopPropagation();
+        goPrevReviewCard();
+        return;
+      }
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopImmediatePropagation?.();
+        e.stopPropagation();
+        goNextReviewCard();
+        return;
+      }
+
+      if (!reviewState.readOnly) {
+        const rateKeyMap = {
+          "1": 1,
+          "2": 3,
+          "3": 5,
+          Digit1: 1,
+          Digit2: 3,
+          Digit3: 5,
+          Numpad1: 1,
+          Numpad2: 3,
+          Numpad3: 5,
+        };
+        const mapped = rateKeyMap[e.key] ?? rateKeyMap[e.code];
+        if (mapped) {
+          e.preventDefault();
+          e.stopImmediatePropagation?.();
+          e.stopPropagation();
+          void rateCurrentCard(mapped);
+        }
+      }
+    });
   }
 
   function closeTopModal() {
     if ($("#wbLightbox") && !$("#wbLightbox").hidden) {
       closeLightbox();
+      return true;
+    }
+    if (isReviewOpen()) {
+      closeReview();
       return true;
     }
     if ($("#wbEditorModal") && !$("#wbEditorModal").hidden) {
@@ -1147,6 +2076,9 @@ export function createWrongbookUI({
     closeEditor,
     openShareModal,
     closeShareModal,
+    openReview,
+    startReview: openReview,
+    closeReview,
     openSharedWrongbook,
     exitSharedMode,
     closeTopModal,
