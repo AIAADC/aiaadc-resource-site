@@ -154,8 +154,22 @@
 
 .popover-item:hover,
 .popover-item.is-highlighted {
-  background: var(--purple-soft);
+  background: var(--purple-soft-solid);
   color: var(--purple);
+  box-shadow: inset 0 0 0 1.5px var(--purple-border);
+}
+
+html[data-theme="dark"] .popover-item:hover,
+html[data-theme="dark"] .popover-item.is-highlighted {
+  background: rgba(139, 92, 246, 0.24);
+  color: #F3ECFF;
+  box-shadow: inset 0 0 0 1.5px rgba(196, 162, 255, 0.45);
+}
+
+.popover-jump-btn.is-highlighted {
+  background: var(--purple-soft-solid);
+  color: var(--purple);
+  box-shadow: inset 0 0 0 1.5px var(--purple-border);
 }
 
 .popover-item-main {
@@ -1876,6 +1890,231 @@ html[data-fx="off"] .toast:not([hidden]) {
   letter-spacing: 0.02em;
 }
 
+/* Office Pre-Rendered PDF Banner */
+.reader-office-pdf-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, rgba(90, 45, 156, 0.09), rgba(188, 147, 67, 0.09));
+  border: 1px solid var(--purple-border);
+  font-size: 12.5px;
+}
+
+.reader-office-pdf-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Clickable Page Jump Pill & Inline Input */
+#pdfPageInfo.is-jumpable {
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+#pdfPageInfo.is-jumpable:hover {
+  background: var(--purple-soft);
+  border-color: var(--purple-border);
+  color: var(--purple);
+}
+
+.reader-page-jump-input {
+  width: 56px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1.5px solid var(--purple);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-align: center;
+  outline: none;
+}
+
+/* Twin-Exam Switch & Side-by-Side Split Compare Stage */
+.reader-twin-btn {
+  border-color: var(--gold-border) !important;
+  background: var(--gold-soft) !important;
+  color: var(--gold-ink) !important;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .reader-twin-btn {
+  color: #F6DFAA !important;
+  background: rgba(188, 147, 67, 0.18) !important;
+  border-color: rgba(236, 208, 152, 0.36) !important;
+}
+
+.reader-split-btn.is-active {
+  background: var(--purple) !important;
+  border-color: var(--purple) !important;
+  color: #FFFFFF !important;
+}
+
+.anno-tool-btn--wb {
+  border-color: rgba(188, 147, 67, 0.42) !important;
+  background: rgba(188, 147, 67, 0.13) !important;
+  color: var(--gold-ink) !important;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .anno-tool-btn--wb {
+  color: #F5DDA5 !important;
+  background: rgba(188, 147, 67, 0.22) !important;
+}
+
+.sb-badge--gold {
+  background: rgba(236, 208, 152, 0.22) !important;
+  color: #F6E0AD !important;
+}
+
+/* Wide-Screen Side-by-Side Dual PDF Comparison */
+#readerLayout.is-split-compare #readerStage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+#readerLayout.is-split-compare #readerCanvasHost {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.reader-twin-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .reader-twin-pane {
+  background: rgba(18, 11, 34, 0.92);
+}
+
+.reader-twin-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(188, 147, 67, 0.12), rgba(90, 45, 156, 0.08));
+  flex: none;
+}
+
+.reader-twin-pane-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.reader-twin-pane-ctrls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.reader-twin-pane-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Global Files View Upgraded Multi-Filter Bar */
+.toolbar-files {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.files-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.files-search-row .search-field {
+  flex: 1 1 260px;
+}
+
+.files-select-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.files-filter-select {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+html[data-theme="dark"] .files-filter-select {
+  background: rgba(255, 255, 255, 0.06);
+  color: #F6F2FE;
+  border-color: rgba(196, 162, 255, 0.24);
+}
+
+html[data-theme="dark"] .files-filter-select option {
+  background: #1B1033;
+  color: #F6F2FE;
+}
+
+.file-year-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  border: 1px solid var(--gold-border);
+}
+
+html[data-theme="dark"] .file-year-badge {
+  color: #F5DDA5;
+  background: rgba(188, 147, 67, 0.18);
+}
+
 .reader-viewer-switch .btn-soft.is-active {
   background: var(--purple);
   border-color: var(--purple);
@@ -2237,6 +2476,19 @@ html[data-theme="dark"] .anno-tool-btn.is-active {
   transform: scale(1.2);
 }
 
+.pdf-page-flag-stack {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
 .pdf-page-flag-badge {
   position: absolute;
   top: 12px;
@@ -2248,8 +2500,15 @@ html[data-theme="dark"] .anno-tool-btn.is-active {
   color: #ffffff;
   font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
   pointer-events: none;
+}
+
+.pdf-page-flag-stack .pdf-page-flag-badge {
+  position: static;
+  top: auto;
+  right: auto;
 }
 
 /* Right Collapsible Notes & AI Side Panel */

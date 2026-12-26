@@ -4,6 +4,8 @@ import { createReader } from "./reader.js";
 import { createAnnotationManager } from "./annotations.js";
 import { createAuthManager } from "./auth.js";
 import { createStudyHub } from "./study-hub.js";
+import { createWrongbookManager } from "./wrongbook.js";
+import { createWrongbookUI } from "./wrongbook-ui.js";
 
 /* ---------- Bespoke Duotone SVG Icon Registry (Zero Emojis / Wireframes) ---------- */
 const ICONS = {
@@ -39,13 +41,14 @@ const VIEW_META = {
   explorer: { title: "课程目录", kicker: "COURSE EXPLORER" },
   reader: { title: "在线阅读", kicker: "ONLINE READER" },
   exams: { title: "真题与解析", kicker: "EXAMS & SOLUTIONS" },
+  wrongbook: { title: "我的错题本", kicker: "WRONGBOOK STUDIO" },
   files: { title: "全库文件", kicker: "ALL FILES INDEX" },
   wall: { title: "留言便签墙", kicker: "CAMPUS NOTE WALL" },
   upload: { title: "上传与审核", kicker: "UPLOAD & REVIEW" },
   contributors: { title: "贡献者名单", kicker: "CONTRIBUTORS" },
 };
 
-const MORE_MOBILE_VIEWS = new Set(["exams", "upload", "contributors"]);
+const MORE_MOBILE_VIEWS = new Set(["exams", "wrongbook", "upload", "contributors"]);
 
 const GRADE_GROUPS = [
   { key: "大一", label: "大一课程", dotClass: "grade-dot--g1" },
@@ -216,8 +219,13 @@ const state = {
   // Global Files Lookup State
   fileQuery: "",
   fileExt: "all",
+  fileGrade: "",
+  fileRepo: "",
+  fileCat: "all",
+  fileSort: "default",
   examOnly: false,
   fileLimit: 24,
+  officePreviews: {},
 
   // Exams Filter State
   examGrade: "全部",
@@ -345,22 +353,55 @@ const CAT_META = {
   other: { label: "教材与其他", badge: "其他" },
 };
 
+function isHiddenTexFile(f, query = "") {
+  if (!f || f.ext !== "tex") return false;
+  return !String(query || "").toLowerCase().includes("tex");
+}
+
+function extractFileYear(f) {
+  const hay = `${f?.name || ""} ${f?.path || ""}`;
+  // 1) Explicit 4-digit academic/calendar year like 2025, 2024, 2021-2022
+  const m4 = hay.match(/(?:^|[^0-9])(20[0-2]\d)(?:[-~～—](20[0-2]\d))?(?:[^0-9]|$)/);
+  if (m4) return Number(m4[2] || m4[1]);
+  // 2) Short academic year pair like 23-24, 21-22, 18-19
+  const m2 = hay.match(/(?:^|[^0-9])([12]\d)[-~～—]([12]\d)(?:[^0-9]|$)/);
+  if (m2) {
+    const a = Number(m2[1]);
+    const b = Number(m2[2]);
+    if (b === a + 1 && a >= 10 && b <= 30) return 2000 + b;
+  }
+  return 0;
+}
+
 function classifyFileCategory(f) {
   const ext = String(f?.ext || "").toLowerCase();
+  const name = String(f?.name || "").toLowerCase();
   const path = String(f?.path || "").toLowerCase();
-  const text = `${f?.name || ""} ${path}`.toLowerCase();
-  if (/(^|\/)(解析|答案|详解|解答)(\/|$)/.test(path) || /(参考答案|详细解析|答案与解析|试题解答|试卷解析|详解|题解|答案|solution|answer|评分标准)/.test(text)) {
-    return "sol";
-  }
-  if (/(^|\/)(真题|试卷|考题)(\/|$)/.test(path) || /(试题打印版|空白卷|真题|试卷|期中|期末|模拟卷|模拟考|考试题|考题|midterm|final|exam|test)/.test(text)) {
+  const text = `${name} ${path}`;
+
+  // 1) Filename takes STRICT priority (fixes *_试题打印版.pdf inside 高清重排与详解/ being mis-tagged as 解析!)
+  if (/(试题打印版|空白打印版|空白卷|试题版|原题卷|考试卷|模拟试题|模拟卷)/.test(name) && !/(解析|答案|详解|解答)/.test(name)) {
     return "exam";
   }
-  if (/(^|\/)(ppt|课件|讲义)(\/|$)/.test(path) || ["ppt", "pptx", "key"].includes(ext) || /(课件|讲义|幻灯片|chapter|lecture|slide|第.+章|复习提纲|知识总结|笔记)/.test(text)) {
+  if (/(参考答案|详细解析|答案与解析|试题解答|试卷解析|解析版|详解|题解|答案|solution|answer|评分标准)/.test(name)) {
+    return "sol";
+  }
+  if (/(真题|试卷|期中|期末|模拟考|考试题|考题|midterm|final|exam|test)/.test(name)) {
+    return "exam";
+  }
+  if (["ppt", "pptx", "key"].includes(ext) || /(课件|讲义|幻灯片|chapter|lecture|slide|第.+章|复习提纲|知识总结|笔记)/.test(name)) {
     return "ppt";
   }
-  if (/(^|\/)(实验|作业|代码|源码)(\/|$)/.test(path) || ["c", "cpp", "py", "m", "v", "sv", "java", "js", "ts", "sql", "project"].includes(ext) || /(实验|作业|lab|homework|hw\d|上机|源码|代码|报告)/.test(text)) {
+  if (["c", "cpp", "py", "m", "v", "sv", "java", "js", "ts", "sql", "project"].includes(ext) || /(实验|作业|lab|homework|hw\d|上机|源码|代码|报告)/.test(name)) {
     return "lab";
   }
+
+  // 2) Fallback to parent directory hints only when filename is ambiguous
+  if (/(^|\/)(解析|答案|详解|解答)(\/|$)/.test(path)) return "sol";
+  if (/(^|\/)(真题|试卷|考题)(\/|$)/.test(path)) return "exam";
+  if (/(^|\/)(ppt|课件|讲义)(\/|$)/.test(path)) return "ppt";
+  if (/(^|\/)(实验|作业|代码|源码)(\/|$)/.test(path)) return "lab";
+  if (/(参考答案|详细解析|答案与解析|详解|题解|答案|solution|answer)/.test(text)) return "sol";
   return "other";
 }
 
@@ -434,12 +475,95 @@ function findSubjectOverlap(repoName, dir = "") {
   })[0];
 }
 
-/* ---------- Initialize Built-in Online Reader & Unified Auth ---------- */
+/* ---------- Initialize Built-in Online Reader, Unified Auth & Wrongbook ---------- */
 let reader = null;
 let annotations = null;
 let auth = null;
 let studyHub = null;
+let wb = null;
+let wbUI = null;
 let bypassLeaveGuard = false;
+
+function resolveOfficePreviewUrl(file) {
+  if (!file || !file.repo || !file.path) return null;
+  const key = `${file.repo}::${file.path}`;
+  const entry = state.officePreviews?.[key];
+  if (!entry || !entry.hash) return null;
+  const h = entry.hash;
+  return {
+    pages: Number(entry.pages || 0),
+    pdfUrls: [
+      `https://cdn.jsdelivr.net/gh/AIAADC/office-previews@main/pdfs/${h}.pdf`,
+      `https://raw.githubusercontent.com/AIAADC/office-previews/main/pdfs/${h}.pdf`,
+    ],
+  };
+}
+
+function resolveTwinPair(file) {
+  if (!file || String(file.ext || "").toLowerCase() !== "pdf") return null;
+  // 1) Exact match against flagship v2.1 exam pairs
+  const completed = state.exams?.completed || [];
+  for (const ex of completed) {
+    if (!ex.printRawUrl || !ex.solRawUrl) continue;
+    const isPrint =
+      (file.rawUrl && file.rawUrl === ex.printRawUrl) ||
+      (file.repo === ex.repo && file.path && ex.printPath && file.path === ex.printPath);
+    const isSol =
+      (file.rawUrl && file.rawUrl === ex.solRawUrl) ||
+      (file.repo === ex.repo && file.path && ex.solPath && file.path === ex.solPath);
+    if (isPrint || isSol) {
+      const repoObj = findRepo(ex.repo);
+      const targetPrint = !isPrint;
+      const counterpart = {
+        name: `${ex.title} · ${targetPrint ? "试题打印版" : "参考答案与详细解析"}.pdf`,
+        path: targetPrint ? ex.printPath : ex.solPath,
+        repo: ex.repo,
+        repoTitle: repoObj?.title || ex.course || ex.repo,
+        grade: ex.grade || file.grade || "",
+        ext: "pdf",
+        size: Number(targetPrint ? ex.printSizeKB : ex.solSizeKB || 0) * 1024,
+        rawUrl: targetPrint ? ex.printRawUrl : ex.solRawUrl,
+        viewUrl: targetPrint ? ex.printUrl : ex.solUrl,
+      };
+      return {
+        kind: isPrint ? "print" : "sol",
+        counterpart,
+        counterpartLabel: targetPrint ? "试题版" : "解析版",
+      };
+    }
+  }
+
+  // 2) Smart sibling match in same folder (e.g. *_试题打印版.pdf <-> *_参考答案与详细解析.pdf or 试题 <-> 答案)
+  if (!file.repo || !file.path) return null;
+  const dir = file.path.includes("/") ? file.path.slice(0, file.path.lastIndexOf("/")) : "";
+  const stemKey = (name) =>
+    String(name || "")
+      .replace(/\.pdf$/i, "")
+      .replace(/[_\-\s·]*(试题打印版|空白打印版|空白卷|试题版|参考答案与详细解析|答案与解析|详细解析|参考答案|解析版|解析|答案|试题|试卷)/g, "")
+      .trim()
+      .toLowerCase();
+
+  const myCat = classifyFileCategory(file);
+  if (myCat !== "exam" && myCat !== "sol") return null;
+  const targetCat = myCat === "exam" ? "sol" : "exam";
+  const myStem = stemKey(file.name);
+  if (myStem.length < 3) return null;
+
+  const hit = state.files.find((cand) => {
+    if (cand.repo !== file.repo || cand.path === file.path || cand.ext !== "pdf") return false;
+    const cDir = cand.path.includes("/") ? cand.path.slice(0, cand.path.lastIndexOf("/")) : "";
+    if (cDir !== dir) return false;
+    if (classifyFileCategory(cand) !== targetCat) return false;
+    return stemKey(cand.name) === myStem;
+  });
+
+  if (!hit) return null;
+  return {
+    kind: myCat === "exam" ? "print" : "sol",
+    counterpart: hit,
+    counterpartLabel: targetCat === "sol" ? "解析版" : "试题版",
+  };
+}
 
 function getReaderLaunchSamples() {
   const samples = [];
@@ -602,7 +726,12 @@ function isMobileViewport() {
 }
 
 function syncBodyScrollLock() {
-  const modalOpen = Boolean($("#noteModal") && !$("#noteModal").hidden);
+  const modalOpen =
+    Boolean($("#noteModal") && !$("#noteModal").hidden) ||
+    Boolean($("#authModal") && !$("#authModal").hidden) ||
+    Boolean($("#wbEditorModal") && !$("#wbEditorModal").hidden) ||
+    Boolean($("#wbShareModal") && !$("#wbShareModal").hidden) ||
+    Boolean($("#wbLightbox") && !$("#wbLightbox").hidden);
   const sidebarOpen = Boolean($("#appSidebar")?.classList.contains("is-open"));
   document.body.style.overflow = modalOpen || sidebarOpen ? "hidden" : "";
 }
@@ -693,10 +822,19 @@ function initSidebarShell() {
 
   $("#sidebarBackdrop")?.addEventListener("click", closeMobileSidebar);
 
+  let wasMobileViewport = isMobileViewport();
   window.addEventListener("resize", () => {
-    if (!isMobileViewport() && $("#appSidebar")?.classList.contains("is-open")) {
+    const nowMobile = isMobileViewport();
+    if (!nowMobile && $("#appSidebar")?.classList.contains("is-open")) {
       closeMobileSidebar();
     }
+    // Shrinking wide screen -> narrow mobile: automatically collapse sidebar & reader rail
+    if (!wasMobileViewport && nowMobile) {
+      closeMobileSidebar();
+      $("#readerLayout")?.classList.add("is-rail-collapsed");
+      $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
+    }
+    wasMobileViewport = nowMobile;
   });
 }
 
@@ -921,7 +1059,10 @@ function navigateTo(
       state.fileLimit = 24;
       if ($("#fileSearchInput")) $("#fileSearchInput").value = state.fileQuery;
     }
+    populateFileRepoOptions();
     renderFiles();
+  } else if (view === "wrongbook") {
+    wbUI?.render?.();
   } else if (view === "wall") {
     renderWall();
     syncPublicWallNotesOnce();
@@ -979,6 +1120,14 @@ function applyHashRoute() {
       return;
     }
     navigateTo("explorer", { repo, updateHash: false });
+    return;
+  }
+
+  if (view === "wrongbook") {
+    const shareId = params.get("share") || "";
+    navigateTo("wrongbook", { updateHash: false });
+    if (shareId) wbUI?.openSharedWrongbook?.(shareId);
+    else wbUI?.exitSharedMode?.();
     return;
   }
 
@@ -1166,6 +1315,7 @@ function renderFileTableAndCards({ tbody, cardList, files, relativeToDir = "", s
       .map((f, idx) => {
         const cat = classifyFileCategory(f);
         const catLabel = CAT_META[cat]?.badge || "";
+        const yr = extractFileYear(f);
         return `
       <tr>
         <td>
@@ -1173,6 +1323,7 @@ function renderFileTableAndCards({ tbody, cardList, files, relativeToDir = "", s
             <button type="button" class="file-name-btn" data-read-idx="${idx}">${esc(f.name)}</button>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
               ${catLabel ? `<span class="file-cat-badge file-cat-badge--${cat}">${catLabel}</span>` : ""}
+              ${yr ? `<span class="file-year-badge tabular-nums">${yr}</span>` : ""}
               ${formatFileDirLabel(f, relativeToDir)}
             </div>
           </div>
@@ -1828,10 +1979,32 @@ function renderExams() {
 /* ---------- VIEW 5: Global All-Files Lookup ---------- */
 let lastGlobalShownFiles = [];
 
+function populateFileRepoOptions() {
+  const sel = $("#fileRepoSelect");
+  if (!sel) return;
+  const prev = state.fileRepo;
+  const list = state.resources.filter(
+    (r) => !state.fileGrade || r.grade === state.fileGrade
+  );
+  sel.innerHTML = [
+    `<option value="">全部课程（${list.length}）</option>`,
+    ...list.map((r) => `<option value="${esc(r.name)}">${esc(r.title)}</option>`),
+  ].join("");
+  if (prev && list.some((r) => r.name === prev)) {
+    sel.value = prev;
+  } else {
+    sel.value = "";
+    state.fileRepo = "";
+  }
+}
+
 function getFilteredGlobalFiles() {
   const q = state.fileQuery.trim().toLowerCase();
-  return state.files.filter((f) => {
-    if (state.fileExt === "all" && f.ext === "tex" && !q.includes("tex")) return false;
+  const list = state.files.filter((f) => {
+    if (state.fileExt === "all" && isHiddenTexFile(f, q)) return false;
+    if (state.fileGrade && f.grade !== state.fileGrade) return false;
+    if (state.fileRepo && f.repo !== state.fileRepo) return false;
+    if (state.fileCat !== "all" && classifyFileCategory(f) !== state.fileCat) return false;
     if (state.examOnly && !f.exam && !f.answered) return false;
     if (state.fileExt === "ppt" && !["ppt", "pptx"].includes(f.ext)) return false;
     else if (state.fileExt === "doc" && !["doc", "docx"].includes(f.ext)) return false;
@@ -1839,6 +2012,24 @@ function getFilteredGlobalFiles() {
     if (!q) return true;
     return matchesMultiWord(`${f.name} ${f.path} ${f.repoTitle} ${f.repo} ${f.grade}`, q);
   });
+
+  if (state.fileSort === "year-desc") {
+    return list.slice().sort((a, b) => (extractFileYear(b) - extractFileYear(a)) || a.name.localeCompare(b.name, "zh-CN"));
+  }
+  if (state.fileSort === "year-asc") {
+    return list.slice().sort((a, b) => {
+      const ya = extractFileYear(a) || 9999;
+      const yb = extractFileYear(b) || 9999;
+      return (ya - yb) || a.name.localeCompare(b.name, "zh-CN");
+    });
+  }
+  if (state.fileSort === "name-asc") {
+    return list.slice().sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+  }
+  if (state.fileSort === "size-desc") {
+    return list.slice().sort((a, b) => Number(b.size || 0) - Number(a.size || 0));
+  }
+  return list;
 }
 
 function renderFiles() {
@@ -1894,6 +2085,7 @@ function searchFilesQuick(query) {
   if (!q) return [];
   const matches = [];
   for (const f of state.files) {
+    if (isHiddenTexFile(f, q)) continue;
     const name = String(f.name || "").toLowerCase();
     const hay = `${f.name} ${f.path} ${f.repoTitle} ${f.repo} ${f.grade}`.toLowerCase();
     if (!matchesMultiWord(hay, q)) continue;
@@ -1996,13 +2188,23 @@ function renderSearchPopover(query) {
   if (input) input.setAttribute("aria-expanded", "true");
 }
 
+function getVisiblePopoverNavItems() {
+  return $$("#searchPopover .popover-item, #searchPopover .popover-jump-btn").filter(
+    (el) => !el.closest("[hidden]")
+  );
+}
+
 function movePopoverHighlight(delta) {
   const pop = $("#searchPopover");
   if (!pop || pop.hidden) return false;
-  const items = $$("#searchPopover .popover-item");
+  const items = getVisiblePopoverNavItems();
   if (!items.length) return false;
 
-  state.popoverIndex = (state.popoverIndex + delta + items.length) % items.length;
+  if (state.popoverIndex < 0) {
+    state.popoverIndex = delta > 0 ? 0 : items.length - 1;
+  } else {
+    state.popoverIndex = (state.popoverIndex + delta + items.length) % items.length;
+  }
   items.forEach((el, idx) => {
     const active = idx === state.popoverIndex;
     el.classList.toggle("is-highlighted", active);
@@ -2250,6 +2452,18 @@ function updateUploadPreview() {
     )}`;
   }
 
+  const checks = $$("#uploadChecklist input[type='checkbox']");
+  const checkLabels = [
+    "不含个人手机号、学号表、密码或 API Key 等隐私信息",
+    "单文件小于 25 MB，常用文档已解压而非整包 .rar/.exe",
+    "非重复副本（已避免 xxx (1).pdf 类重复命名）",
+    "已注明来源或授课教师，仅供校内非商业学习交流",
+  ];
+  const checklistLines = checkLabels.map((lbl, idx) => {
+    const checked = Boolean(checks[idx]?.checked);
+    return `- [${checked ? "x" : " "}] ${lbl}`;
+  });
+
   const prText = [
     "## 本次分享资料",
     `- 目标仓库：AIAADC/${realGhRepo}`,
@@ -2259,9 +2473,7 @@ function updateUploadPreview() {
     ...(fileNames ? [`- 包含文件：${fileNames}`] : []),
     "",
     "## 自查确认",
-    "- [x] 不含个人手机号、学号表、密码或密钥",
-    "- [x] 单文件小于 25 MB，常用文档已解压",
-    "- [x] 非重复副本，仅供校内非商业学习交流",
+    ...checklistLines,
   ].join("\n");
   if ($("#uploadPrPreview")) $("#uploadPrPreview").textContent = prText;
 
@@ -2339,13 +2551,19 @@ function renderMySubmissions() {
   if ($("#adminPendingBadge")) $("#adminPendingBadge").textContent = String(pendingCount);
   if (!list) return;
 
-  const recent = state.submissions.slice(0, 6);
-  if (!recent.length) {
-    list.innerHTML = `<p class="muted-small">还没有投稿记录，选择文件后点「提交至审核队列」即可在此查看进度。</p>`;
+  const authSt = auth?.getState?.();
+  if (!authSt?.session) {
+    list.innerHTML = `<p class="muted-small">请先登录 A 院同学账号，登录后提交的资料审核进度将显示在此处。</p>`;
     return;
   }
 
-  list.innerHTML = recent
+  const mine = state.submissions.filter((s) => !String(s.id || "").startsWith("seed-")).slice(0, 8);
+  if (!mine.length) {
+    list.innerHTML = `<p class="muted-small">你还没有提交过资料，选择文件并点「提交至审核队列」后可在此实时查看审核状态。</p>`;
+    return;
+  }
+
+  list.innerHTML = mine
     .map(
       (s) => `
     <div class="submission-item">
@@ -3091,6 +3309,31 @@ function bindEvents() {
     });
   });
 
+  $("#fileGradeSelect")?.addEventListener("change", (e) => {
+    state.fileGrade = e.target.value || "";
+    state.fileLimit = 24;
+    populateFileRepoOptions();
+    renderFiles();
+  });
+
+  $("#fileRepoSelect")?.addEventListener("change", (e) => {
+    state.fileRepo = e.target.value || "";
+    state.fileLimit = 24;
+    renderFiles();
+  });
+
+  $("#fileCatSelect")?.addEventListener("change", (e) => {
+    state.fileCat = e.target.value || "all";
+    state.fileLimit = 24;
+    renderFiles();
+  });
+
+  $("#fileSortSelect")?.addEventListener("change", (e) => {
+    state.fileSort = e.target.value || "default";
+    state.fileLimit = 24;
+    renderFiles();
+  });
+
   $("#fileLoadMore")?.addEventListener("click", () => {
     state.fileLimit += 36;
     renderFiles();
@@ -3111,7 +3354,7 @@ function bindEvents() {
     } else if (e.key === "ArrowUp") {
       if (movePopoverHighlight(-1)) e.preventDefault();
     } else if (e.key === "Enter" && state.popoverIndex >= 0) {
-      const active = $$("#searchPopover .popover-item")[state.popoverIndex];
+      const active = getVisiblePopoverNavItems()[state.popoverIndex];
       if (active) {
         e.preventDefault();
         active.click();
@@ -3348,6 +3591,7 @@ function bindEvents() {
     $(sel)?.addEventListener("input", updateUploadPreview);
     $(sel)?.addEventListener("change", updateUploadPreview);
   });
+  $("#uploadChecklist")?.addEventListener("change", updateUploadPreview);
 
   $("#copyPrBtn")?.addEventListener("click", () => {
     copyText($("#uploadPrPreview")?.textContent || "", "已复制 PR 说明模板");
@@ -3929,6 +4173,38 @@ function bindEvents() {
     closeMobileReaderSheet();
     annotations?.startSnipTool?.();
   });
+  $("#mSheetWbBtn")?.addEventListener("click", () => {
+    closeMobileReaderSheet();
+    $("#readerWbAddBtn")?.click();
+  });
+  $("#mSheetTwinBtn")?.addEventListener("click", () => {
+    closeMobileReaderSheet();
+    $("#readerTwinSwitchBtn")?.click();
+  });
+  $("#readerWbAddBtn")?.addEventListener("click", () => {
+    const f = state.currentReaderFile || reader?.getCurrentFile?.();
+    if (!f) {
+      wbUI?.openEditor?.({});
+      return;
+    }
+    const isPdf = String(f.ext || "").toLowerCase() === "pdf" || Boolean(resolveOfficePreviewUrl(f));
+    if (isPdf && annotations?.startWrongbookSnip) {
+      annotations.startWrongbookSnip();
+    } else {
+      wbUI?.openEditor?.({
+        title: `${f.name} · 重点/错题`,
+        docName: f.name,
+        docPath: f.path || "",
+        courseRepo: f.repo || "",
+        courseTitle: f.repoTitle || f.repo || "",
+        docPage: reader?.getCurrentPage?.() || 1,
+        sourceType: ["ppt", "pptx", "doc", "docx"].includes(String(f.ext || "").toLowerCase()) ? "office" : "manual",
+      });
+    }
+  });
+  $("#annoWbSnipBtn")?.addEventListener("click", () => {
+    annotations?.startWrongbookSnip?.();
+  });
   $("#mSheetRailBtn")?.addEventListener("click", () => {
     closeMobileReaderSheet();
     annotations?.closePanel?.();
@@ -3985,6 +4261,7 @@ function bindEvents() {
   // Global Keyboard Shortcuts
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (wbUI?.closeTopModal?.()) return;
       if ($("#annoPinDialog")) {
         $("#annoPinDialog").remove();
         return;
@@ -4021,14 +4298,23 @@ function bindEvents() {
     const isEditable =
       /INPUT|TEXTAREA|SELECT/.test(activeTag) || document.activeElement?.isContentEditable;
 
-    if (
-      (e.key === "/" && !isEditable) ||
-      ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")
-    ) {
+    const isSlashShortcut =
+      (e.key === "/" || (e.code === "Slash" && !e.shiftKey)) &&
+      !isEditable &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey;
+    const isCmdK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+
+    if (isSlashShortcut || isCmdK) {
       if (!searchInput) return;
       e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
+      e.stopPropagation();
+      // Focus on next frame so the Slash key never leaks into the input box under any IME/browser
+      window.requestAnimationFrame(() => {
+        searchInput.focus();
+        searchInput.select();
+      });
     }
   });
 
@@ -4066,15 +4352,45 @@ async function boot() {
     onChange: () => {
       syncAccountButton();
       renderUploadLoginGate();
+      renderMySubmissions();
       renderHomeStudyHub();
       annotations?.refreshScope?.();
+      wb?.refreshScope?.();
       if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
-      if (state.view === "upload" && state.uploadTab === "admin" && !auth.getState().isAdmin) renderAdminWorkbench();
+      if (state.activeView === "upload" && state.uploadTab === "admin" && !auth.getState().isAdmin) renderAdminWorkbench();
     },
   });
   studyHub = createStudyHub({ getScopeId: () => auth?.getActiveScopeId?.() || "" });
+  wb = createWrongbookManager({
+    auth,
+    siteConfig: SITE_CONFIG,
+    onChange: () => wbUI?.render?.(),
+  });
+  wbUI = createWrongbookUI({
+    wb,
+    auth,
+    studyHub,
+    getCourses: () => state.resources,
+    onToast: showToast,
+    onCopy: copyText,
+    onJumpToDoc: (repo, path, page) => {
+      const matched = state.files.find((f) => f.repo === repo && f.path === path);
+      if (matched) {
+        openInReader(matched, null, { view: "wrongbook" }, { initialPage: page || 1 });
+      } else if (repo) {
+        navigateTo("explorer", { repo, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" });
+      }
+    },
+    onNavigate: (v) => navigateTo(v),
+    onRequestLogin: (tab) => openAuthModal(tab || "student"),
+    onSyncBodyLock: syncBodyScrollLock,
+  });
   syncAccountButton();
   renderUploadLoginGate();
+
+  const handleAddToWrongbook = (payload) => {
+    wbUI?.openEditor?.(payload || {});
+  };
 
   annotations = createAnnotationManager({
     siteConfig: SITE_CONFIG,
@@ -4083,6 +4399,7 @@ async function boot() {
     onToast: showToast,
     onCopy: copyText,
     onJumpToPage: (pg) => reader?.jumpToPage(pg),
+    onAddToWrongbook: handleAddToWrongbook,
     getCurrentPage: () => reader?.getCurrentPage() || 1,
     getPdfBytes: () => reader?.getPdfBytes(),
     getPageCanvas: (pg) => reader?.getPageCanvas(pg),
@@ -4116,8 +4433,15 @@ async function boot() {
     },
     onToast: showToast,
     copyText,
+    onAddToWrongbook: handleAddToWrongbook,
+    resolveTwinPair,
+    resolveOfficePreviewUrl,
     onAttachPdfPage: (sheet, pageNum) => annotations?.attachPageOverlay(sheet, pageNum),
-    onDocumentOpen: (file, isPdfDoc) => annotations?.setDocument(file, isPdfDoc),
+    onDocumentOpen: (file, isPdfDoc) => {
+      if (file) state.currentReaderFile = file;
+      annotations?.setDocument(file, isPdfDoc);
+      syncReaderFavBtn();
+    },
     onPageChange: (pg) => {
       annotations?.updateBadges();
       if (state.currentReaderFile) studyHub?.updateRecentPage?.(state.currentReaderFile, pg);
@@ -4133,7 +4457,7 @@ async function boot() {
   }
 
   try {
-    const [resJson, filesJson, contribJson, examsJson, aliasesJson, schedJson] = await Promise.all([
+    const [resJson, filesJson, contribJson, examsJson, aliasesJson, schedJson, officePrevJson] = await Promise.all([
       fetch("./data/resources.json", { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error(`resources.json HTTP ${r.status}`);
         return r.json();
@@ -4156,6 +4480,9 @@ async function boot() {
       fetch("./data/exam-schedule.json", { cache: "no-cache" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
+      fetch("./data/office-previews.json", { cache: "no-cache" })
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({})),
     ]);
 
     state.resources = resJson.resources || [];
@@ -4166,12 +4493,12 @@ async function boot() {
       ? aliasesJson
       : aliasesJson?.subjects || aliasesJson?.groups || [];
     if (schedJson) state.examSchedule = schedJson;
+    state.officePreviews = officePrevJson?.map || officePrevJson || {};
 
     if (resJson.stats) {
       const repoCountStr = String(state.resources.length || resJson.stats.courseEntries || resJson.stats.repos);
-      const docCountStr = Number(
-        filesJson.count || resJson.stats.indexedDocs || state.files.length
-      ).toLocaleString("zh-CN");
+      const visibleFilesCount = state.files.filter((f) => !isHiddenTexFile(f, "")).length;
+      const docCountStr = visibleFilesCount.toLocaleString("zh-CN");
       const contribStr = `${resJson.stats.contributors}+`;
 
       if ($("#statRepos")) $("#statRepos").textContent = repoCountStr;
@@ -4184,6 +4511,7 @@ async function boot() {
     }
 
     populateUploadReposForGrade($("#uploadGradeSelect")?.value || "大一");
+    populateFileRepoOptions();
     renderHeroSpotlight();
     renderHomeStudyHub();
     renderExams();
@@ -4193,6 +4521,7 @@ async function boot() {
     renderAdminWorkbench();
     renderContributors();
     renderSidebarTree();
+    wbUI?.render?.();
 
     applyHashRoute();
   } catch (err) {

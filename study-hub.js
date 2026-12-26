@@ -144,8 +144,11 @@ export function createStudyHub({ getScopeId }) {
 
       const items = [];
       for (const [pg, flag] of Object.entries(doc.marks || {})) {
-        if (!flag || flag === "done") continue;
-        items.push({ kind: flag, page: Number(pg), text: `整页标记：${KIND_LABELS[flag] || flag}` });
+        const flags = Array.isArray(flag) ? flag : flag ? [flag] : [];
+        for (const fl of flags) {
+          if (!fl || fl === "done") continue;
+          items.push({ kind: fl, page: Number(pg), text: `整页标记：${KIND_LABELS[fl] || fl}` });
+        }
       }
       for (const p of doc.pins || []) {
         if (p.kind === "done") continue;

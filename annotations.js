@@ -85,6 +85,7 @@ function emptyDocData(file) {
   return {
     docKey: makeDocKey(file),
     docName: file?.name || "未命名文档",
+    docPath: file?.path || "",
     repo: file?.repo || "",
     course: file?.repoTitle || "",
     updatedAt: 0,
@@ -103,7 +104,13 @@ function loadDocData(file) {
     const raw = localStorage.getItem(STORE_PREFIX + key);
     if (!raw) return emptyDocData(file);
     const parsed = JSON.parse(raw);
-    return { ...emptyDocData(file), ...parsed, docKey: key, docName: file?.name || parsed.docName };
+    return {
+      ...emptyDocData(file),
+      ...parsed,
+      docKey: key,
+      docName: file?.name || parsed.docName,
+      docPath: file?.path || parsed.docPath || "",
+    };
   } catch {
     return emptyDocData(file);
   }
@@ -118,9 +125,60 @@ function saveDocData(data) {
   }
 }
 
+const MARK_ORDER = ["hard", "key", "done", "err"];
+
+function ensureAnnoUxStyles() {
+  if (typeof document === "undefined" || !document.head) return;
+  if (document.getElementById("annoUxProStyle")) return;
+  const style = document.createElement("style");
+  style.id = "annoUxProStyle";
+  style.textContent = `
+:where(.pdf-page-flag-stack) {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+:where(.pdf-page-flag-stack .pdf-page-flag-badge) {
+  position: static;
+  top: auto;
+  right: auto;
+}
+`;
+  document.head.appendChild(style);
+}
+
+function normalizePageMarks(raw) {
+  const set = new Set();
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === "string" && item.trim()) set.add(item.trim());
+    }
+  } else if (typeof raw === "string" && raw.trim()) {
+    set.add(raw.trim());
+  }
+  return set;
+}
+
+function isEditableEventTarget(target) {
+  if (!target || typeof target !== "object") return false;
+  const tag = String(target.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (target.isContentEditable) return true;
+  if (typeof target.closest === "function" && target.closest("[contenteditable='true']")) return true;
+  return false;
+}
+
 function countItems(data) {
   if (!data) return 0;
-  const markCnt = Object.values(data.marks || {}).filter(Boolean).length;
+  let markCnt = 0;
+  for (const raw of Object.values(data.marks || {})) {
+    markCnt += normalizePageMarks(raw).size;
+  }
   const pinCnt = (data.pins || []).length;
   const noteCnt = (data.notes || []).length;
   const strokePages = Object.values(data.strokes || {}).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
@@ -129,7 +187,12 @@ function countItems(data) {
 
 function countHardAndKey(data) {
   if (!data) return 0;
-  const m = Object.values(data.marks || {}).filter((v) => v === "hard" || v === "key").length;
+  let m = 0;
+  for (const raw of Object.values(data.marks || {})) {
+    for (const fl of normalizePageMarks(raw)) {
+      if (fl === "hard" || fl === "key") m += 1;
+    }
+  }
   const p = (data.pins || []).filter((x) => x.kind === "hard" || x.kind === "key").length;
   const n = (data.notes || []).filter((x) => x.kind === "hard" || x.kind === "key").length;
   return m + p + n;
@@ -201,13 +264,23 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onToast, onCopy, onJumpToPage, getCurrentPage, getPdfBytes, getPageCanvas }) {
+function inferSourceType(file, pdfFlag) {
+  if (pdfFlag) return "pdf";
+  const ext = String(file?.ext || file?.name?.split(".").pop() || "").toLowerCase().replace(/^\./, "");
+  if (["ppt", "pptx", "doc", "docx", "xls", "xlsx"].includes(ext)) return "office";
+  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"].includes(ext)) return "image";
+  return "manual";
+}
+
+export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onToast, onCopy, onJumpToPage, getCurrentPage, getPdfBytes, getPageCanvas, onAddToWrongbook }) {
   const $ = (s) => document.querySelector(s);
+  ensureAnnoUxStyles();
 
   let currentFile = null;
   let isPdf = false;
   let data = null;
   let activeTool = "cursor"; // cursor | hl | pen | pin | eraser | snip
+  let snipIntent = "ai"; // "ai" | "wrongbook"
   let activeColor = "#FACC15";
   let activeNoteKind = "hard";
   let panelOpen = false;
@@ -215,10 +288,98 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
   let noteFilter = "all";
   let ribbonOpen = false;
   let undoStack = []; // [{ page, stroke }]
+  const redoStacks = new Map(); // pageKey -> [stroke, ...]
   let aiHistory = [];
   let aiBusy = false;
   let pendingSnip = null; // { page, dataUrl, width, height, ts }
   let activeScope = auth?.getActiveScopeId?.() || "";
+
+  function getPageMarks(page) {
+    return normalizePageMarks(data?.marks?.[String(page)]);
+  }
+
+  function setPageMarks(page, markSet) {
+    if (!data) return;
+    if (!data.marks || typeof data.marks !== "object") data.marks = {};
+    const key = String(page);
+    const ordered = Array.from(markSet).filter((x) => typeof x === "string" && x.trim());
+    ordered.sort((a, b) => {
+      const ia = MARK_ORDER.indexOf(a);
+      const ib = MARK_ORDER.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    if (ordered.length === 0) {
+      delete data.marks[key];
+    } else {
+      data.marks[key] = ordered;
+    }
+  }
+
+  function togglePageMark(page, kind) {
+    if (!data) return false;
+    const marks = getPageMarks(page);
+    let added = false;
+    if (marks.has(kind)) {
+      marks.delete(kind);
+      added = false;
+    } else {
+      marks.add(kind);
+      added = true;
+    }
+    setPageMarks(page, marks);
+    return added;
+  }
+
+  function clearPageRedo(page) {
+    redoStacks.delete(String(page));
+  }
+
+  function undoLastStroke() {
+    if (!undoStack.length || !data) return false;
+    const curPg = String(getCurrentPage?.() || 1);
+    let pickIdx = -1;
+    for (let i = undoStack.length - 1; i >= 0; i--) {
+      if (undoStack[i].page === curPg) {
+        pickIdx = i;
+        break;
+      }
+    }
+    if (pickIdx === -1) pickIdx = undoStack.length - 1;
+    const [last] = undoStack.splice(pickIdx, 1);
+    const arr = data.strokes?.[last.page] || [];
+    const idx = arr.indexOf(last.stroke);
+    if (idx !== -1) arr.splice(idx, 1);
+
+    let stack = redoStacks.get(last.page);
+    if (!stack) {
+      stack = [];
+      redoStacks.set(last.page, stack);
+    }
+    stack.push(last.stroke);
+    if (stack.length > 50) stack.shift();
+
+    refreshAllOverlays();
+    touch();
+    return true;
+  }
+
+  function redoLastStroke() {
+    if (!data) return false;
+    const curPg = String(getCurrentPage?.() || 1);
+    const stack = redoStacks.get(curPg);
+    if (!stack || !stack.length) return false;
+    const stroke = stack.pop();
+    if (stack.length === 0) redoStacks.delete(curPg);
+    if (!data.strokes || typeof data.strokes !== "object") data.strokes = {};
+    if (!Array.isArray(data.strokes[curPg])) data.strokes[curPg] = [];
+    data.strokes[curPg].push(stroke);
+    undoStack.push({ page: curPg, stroke });
+    if (undoStack.length > 50) undoStack.shift();
+
+    refreshAllOverlays();
+    touch();
+    return true;
+  }
 
   function scopedDocKey(file) {
     const base = makeDocKey(file);
@@ -233,7 +394,13 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       const raw = localStorage.getItem(STORE_PREFIX + key);
       if (!raw) return { ...emptyDocData(file), docKey: key };
       const parsed = JSON.parse(raw);
-      return { ...emptyDocData(file), ...parsed, docKey: key, docName: file?.name || parsed.docName };
+      return {
+        ...emptyDocData(file),
+        ...parsed,
+        docKey: key,
+        docName: file?.name || parsed.docName,
+        docPath: file?.path || parsed.docPath || "",
+      };
     } catch {
       return { ...emptyDocData(file), docKey: key };
     }
@@ -273,15 +440,24 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     const mDirtyDot = $("#mAnnoDirtyDot");
     if (mDirtyDot) mDirtyDot.hidden = !isDirty();
     const curPage = getCurrentPage?.() || 1;
-    const curFlag = data?.marks?.[String(curPage)] || "";
-    $("#annoMarkHardBtn")?.classList.toggle("is-active", curFlag === "hard");
-    $("#annoMarkKeyBtn")?.classList.toggle("is-active", curFlag === "key");
+    const curMarks = getPageMarks(curPage);
+    const hardBtn = $("#annoMarkHardBtn");
+    const keyBtn = $("#annoMarkKeyBtn");
+    hardBtn?.classList.toggle("is-active", curMarks.has("hard"));
+    hardBtn?.setAttribute("aria-pressed", String(curMarks.has("hard")));
+    keyBtn?.classList.toggle("is-active", curMarks.has("key"));
+    keyBtn?.setAttribute("aria-pressed", String(curMarks.has("key")));
     const undoBtn = $("#annoUndoBtn");
     if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+    const redoBtn = $("#annoRedoBtn");
+    if (redoBtn) redoBtn.disabled = (redoStacks.get(String(curPage))?.length || 0) === 0;
   }
 
   function setTool(tool) {
-    if (tool === "snip") {
+    if (tool !== "snip") {
+      snipIntent = "ai";
+    }
+    if (tool === "snip" && snipIntent !== "wrongbook") {
       const rt = auth?.getAiRuntime?.();
       if (rt?.requireLoginForAi && !auth?.getState?.().session && !rt?.hasPersonalKey) {
         onToast?.("请先登录或注册 A 院同学账号后再使用框选问 AI");
@@ -296,13 +472,19 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     const host = $("#readerCanvasHost");
     if (host) {
       host.dataset.annoTool = tool;
+      host.dataset.snipIntent = tool === "snip" ? snipIntent : "";
     }
     document.querySelectorAll(".pdf-anno-layer").forEach((c) => {
       c.classList.toggle("is-drawing", tool !== "cursor");
       c.classList.toggle("is-snipping", tool === "snip");
+      c.dataset.snipIntent = tool === "snip" ? snipIntent : "";
     });
     if (tool === "snip" && !isPdf) {
-      onToast?.("框选截图适用于 PDF；其他格式可直接在右侧输入问题");
+      onToast?.(
+        snipIntent === "wrongbook"
+          ? "框选截图适用于 PDF；其他格式可打开错题本粘贴截图"
+          : "框选截图适用于 PDF；其他格式可直接在右侧输入问题"
+      );
     } else if (tool !== "cursor" && !isPdf) {
       onToast?.("画笔与荧光笔适用于 PDF；其他格式可在右侧直接记录文字笔记");
     }
@@ -331,7 +513,12 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     panelTab = tab;
     panelOpen = true;
     document.body.classList.remove("is-reader-zen");
-    $("#readerLayout")?.classList.add("is-anno-open");
+    const layout = $("#readerLayout");
+    layout?.classList.add("is-anno-open");
+    if (typeof window !== "undefined" && window.innerWidth < 1280) {
+      layout?.classList.add("is-rail-collapsed");
+      $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
+    }
     const panel = $("#readerSidePanel");
     if (panel) panel.hidden = false;
     $("#readerNotesToggleBtn")?.classList.toggle("is-active", tab === "notes");
@@ -392,6 +579,8 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     if (oldPins) oldPins.remove();
     const oldBadge = wrap.querySelector(".pdf-page-flag-badge");
     if (oldBadge) oldBadge.remove();
+    const oldBadgeStack = wrap.querySelector(".pdf-page-flag-stack");
+    if (oldBadgeStack) oldBadgeStack.remove();
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = parseFloat(pdfCanvas.style.width) || pdfCanvas.clientWidth || 600;
@@ -455,7 +644,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         snipStart = [nx, ny];
         snipBoxEl = document.createElement("div");
         snipBoxEl.className = "pdf-snip-box";
-        snipBoxEl.innerHTML = `<span class="pdf-snip-size">拖动框选题目</span>`;
+        snipBoxEl.innerHTML = `<span class="pdf-snip-size">${snipIntent === "wrongbook" ? "拖动框选题目入错题本" : "拖动框选题目"}</span>`;
         wrap.appendChild(snipBoxEl);
         return;
       }
@@ -467,17 +656,26 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       if (activeTool === "eraser") {
         const key = String(pageNum);
         const list = data.strokes[key] || [];
-        const before = list.length;
-        data.strokes[key] = list.filter((st) => {
+        const removed = new Set();
+        const kept = list.filter((st) => {
           const pts = st.pts || [];
           const hitTol = st.tool === "hl" ? 0.032 : 0.02;
           for (let i = 0; i < pts.length; i++) {
-            if (Math.hypot(nx - pts[i][0], ny - pts[i][1]) < hitTol) return false;
-            if (i > 0 && distToSegment(nx, ny, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) < hitTol) return false;
+            if (Math.hypot(nx - pts[i][0], ny - pts[i][1]) < hitTol) {
+              removed.add(st);
+              return false;
+            }
+            if (i > 0 && distToSegment(nx, ny, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) < hitTol) {
+              removed.add(st);
+              return false;
+            }
           }
           return true;
         });
-        if (data.strokes[key].length !== before) {
+        if (removed.size > 0) {
+          data.strokes[key] = kept;
+          undoStack = undoStack.filter((item) => !(item.page === key && removed.has(item.stroke)));
+          clearPageRedo(key);
           redrawLayer();
           touch();
           onToast?.("已擦除一笔批注");
@@ -510,7 +708,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         const pxW = Math.round(rw * pdfCanvas.width);
         const pxH = Math.round(rh * pdfCanvas.height);
         const sizeEl = snipBoxEl.querySelector(".pdf-snip-size");
-        if (sizeEl) sizeEl.textContent = `${pxW} × ${pxH} px · 松开发给 AI`;
+        if (sizeEl) sizeEl.textContent = `${pxW} × ${pxH} px · ${snipIntent === "wrongbook" ? "松开加入错题本" : "松开发给 AI"}`;
         return;
       }
       if (!drawing) return;
@@ -564,9 +762,28 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
           out.width,
           out.height
         );
+        const dataUrl = out.toDataURL("image/png");
+        if (snipIntent === "wrongbook") {
+          snipIntent = "ai";
+          setTool("cursor");
+          onAddToWrongbook?.({
+            title: `${data.docName} · 第 ${pageNum} 页错题`,
+            snipDataUrl: dataUrl,
+            docName: data.docName,
+            docPath: data.docPath || currentFile?.path || "",
+            repo: data.repo || currentFile?.repo || "",
+            courseTitle: data.course || currentFile?.repoTitle || "",
+            page: pageNum,
+            aiExplanation: "",
+            thinking: "",
+            sourceType: "pdf",
+          });
+          onToast?.(`已截取第 ${pageNum} 页题目（${out.width}×${out.height}），正在打开错题本编辑器`);
+          return;
+        }
         pendingSnip = {
           page: pageNum,
-          dataUrl: out.toDataURL("image/png"),
+          dataUrl,
           width: out.width,
           height: out.height,
           ts: Date.now(),
@@ -582,6 +799,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       data.strokes[key].push(drawing);
       undoStack.push({ page: key, stroke: drawing });
       if (undoStack.length > 50) undoStack.shift();
+      clearPageRedo(key);
       drawing = null;
       redrawLayer();
       touch();
@@ -597,15 +815,30 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
   }
 
   function renderPageFlagBadge(wrap, pageNum) {
+    wrap.querySelector(".pdf-page-flag-stack")?.remove();
     wrap.querySelector(".pdf-page-flag-badge")?.remove();
-    const flag = data?.marks?.[String(pageNum)];
-    if (!flag || !ANNO_KINDS[flag]) return;
-    const k = ANNO_KINDS[flag];
-    const badge = document.createElement("span");
-    badge.className = "pdf-page-flag-badge";
-    badge.style.background = k.color;
-    badge.textContent = k.label;
-    wrap.appendChild(badge);
+    const flags = Array.from(getPageMarks(pageNum)).filter((f) => Boolean(ANNO_KINDS[f]));
+    if (!flags.length) return;
+    if (flags.length === 1) {
+      const k = ANNO_KINDS[flags[0]];
+      const badge = document.createElement("span");
+      badge.className = "pdf-page-flag-badge";
+      badge.style.background = k.color;
+      badge.textContent = k.label;
+      wrap.appendChild(badge);
+      return;
+    }
+    const stack = document.createElement("div");
+    stack.className = "pdf-page-flag-stack";
+    for (const fl of flags) {
+      const k = ANNO_KINDS[fl];
+      const badge = document.createElement("span");
+      badge.className = "pdf-page-flag-badge";
+      badge.style.background = k.color;
+      badge.textContent = k.label;
+      stack.appendChild(badge);
+    }
+    wrap.appendChild(stack);
   }
 
   function renderPagePins(pinsLayer, pageNum) {
@@ -720,11 +953,15 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       "",
     ];
 
-    const markEntries = Object.entries(data.marks || {}).filter(([, v]) => Boolean(v)).sort((a, b) => Number(a[0]) - Number(b[0]));
+    const markEntries = Object.entries(data.marks || {})
+      .map(([pg, raw]) => [pg, Array.from(normalizePageMarks(raw))])
+      .filter(([, flags]) => flags.length > 0)
+      .sort((a, b) => Number(a[0]) - Number(b[0]));
     if (markEntries.length) {
       lines.push("## 一、页面标记");
-      for (const [pg, flag] of markEntries) {
-        lines.push(`- **第 ${pg} 页**：【${ANNO_KINDS[flag]?.label || flag}】`);
+      for (const [pg, flags] of markEntries) {
+        const labels = flags.map((fl) => `【${ANNO_KINDS[fl]?.label || fl}】`).join(" ");
+        lines.push(`- **第 ${pg} 页**：${labels}`);
       }
       lines.push("");
     }
@@ -758,7 +995,10 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     if (!data) return "";
     const curPg = getCurrentPage?.() || 1;
     const hardPages = Object.entries(data.marks || {})
-      .filter(([, v]) => v === "hard")
+      .filter(([, raw]) => normalizePageMarks(raw).has("hard"))
+      .map(([p]) => `第 ${p} 页`);
+    const keyPages = Object.entries(data.marks || {})
+      .filter(([, raw]) => normalizePageMarks(raw).has("key"))
       .map(([p]) => `第 ${p} 页`);
     const notesList = [
       ...(data.pins || []),
@@ -770,6 +1010,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     const parts = [
       `我正在华中科技大学人工智能与自动化学院（AIAADC）资源库复习《${data.course || "课程资料"}》的「${data.docName}」（当前看到第 ${curPg} 页）。`,
       hardPages.length ? `\n我标记为「不会 / 疑问」的页面：${hardPages.join("、")}。` : "",
+      keyPages.length ? `\n我标记为「重点必背」的页面：${keyPages.join("、")}。` : "",
       notesList.length ? `\n我的批注与疑问记录如下：\n${notesList.join("\n")}` : "",
       question.trim() ? `\n我想重点问你：\n${question.trim()}` : "\n请你帮我：\n1. 逐条梳理这些疑问背后的核心知识点与易错点；\n2. 给出清晰的解题思路/推导框架；\n3. 推荐 2 道巩固练习方向。",
     ];
@@ -781,9 +1022,18 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     const aiBody = $("#readerAiTabBody");
 
     if (notesBody) {
-      const marks = Object.entries(data?.marks || {})
-        .filter(([, v]) => Boolean(v))
-        .map(([pg, flag]) => ({ type: "mark", id: `mark-${pg}`, page: Number(pg), kind: flag, text: `已将第 ${pg} 页标为「${ANNO_KINDS[flag]?.label || flag}」` }));
+      const marks = [];
+      for (const [pg, raw] of Object.entries(data?.marks || {})) {
+        for (const flag of normalizePageMarks(raw)) {
+          marks.push({
+            type: "mark",
+            id: `mark-${pg}-${flag}`,
+            page: Number(pg),
+            kind: flag,
+            text: `已将第 ${pg} 页标为「${ANNO_KINDS[flag]?.label || flag}」`,
+          });
+        }
+      }
       const pins = (data?.pins || []).map((p) => ({ type: "pin", ...p }));
       const notes = (data?.notes || []).map((n) => ({ type: "note", ...n }));
       const strokes = Object.entries(data?.strokes || {})
@@ -831,7 +1081,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
                   <div class="anno-item-top">
                     <span class="anno-item-tag">${esc(it.badgeLabel || k.short)}</span>
                     ${it.page && isPdf ? `<button type="button" class="anno-page-jump" data-jump-page="${it.page}">第 ${it.page} 页 →</button>` : `<span class="anno-item-src">${it.type === "note" ? "文档笔记" : "标记"}</span>`}
-                    <button type="button" class="anno-del-btn" data-del-type="${it.type}" data-del-id="${esc(it.id)}" data-del-page="${it.page || ""}" title="删除">×</button>
+                    <button type="button" class="anno-del-btn" data-del-type="${it.type}" data-del-id="${esc(it.id)}" data-del-page="${it.page || ""}" data-del-kind="${esc(it.kind || "")}" title="删除">×</button>
                   </div>
                   <p>${esc(it.text)}</p>
                 </article>`;
@@ -881,10 +1131,24 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
           const t = b.dataset.delType;
           const id = b.dataset.delId;
           const pg = b.dataset.delPage;
-          if (t === "mark") delete data.marks[pg];
-          else if (t === "pin") data.pins = data.pins.filter((x) => x.id !== id);
-          else if (t === "note") data.notes = data.notes.filter((x) => x.id !== id);
-          else if (t === "stroke") delete data.strokes[pg];
+          const kind = b.dataset.delKind;
+          if (t === "mark") {
+            if (kind) {
+              const s = getPageMarks(pg);
+              s.delete(kind);
+              setPageMarks(pg, s);
+            } else {
+              delete data.marks[pg];
+            }
+          } else if (t === "pin") {
+            data.pins = data.pins.filter((x) => x.id !== id);
+          } else if (t === "note") {
+            data.notes = data.notes.filter((x) => x.id !== id);
+          } else if (t === "stroke") {
+            delete data.strokes[pg];
+            undoStack = undoStack.filter((item) => item.page !== String(pg));
+            clearPageRedo(pg);
+          }
           refreshAllOverlays();
           touch();
         });
@@ -947,6 +1211,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
                 <div class="anno-snip-meta">
                   <span>第 ${pendingSnip.page} 页 · ${pendingSnip.width}×${pendingSnip.height}</span>
                   <div class="anno-snip-actions">
+                    <button type="button" class="wb-snip-save-btn" id="aiSaveSnipWbBtn">加入错题本</button>
                     <button type="button" class="link-btn" id="aiCopySnipImgBtn">复制图</button>
                     <button type="button" class="link-btn" id="aiDlSnipImgBtn">下载</button>
                     <button type="button" class="link-btn anno-snip-remove" id="aiClearSnipBtn">移除</button>
@@ -973,7 +1238,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
             aiHistory.length
               ? aiHistory
                   .map(
-                    (m) => `<div class="anno-ai-msg is-${m.role}"><strong>${m.role === "user" ? "我" : "AI 助教"}</strong>${m.imageDataUrl ? `<img class="anno-ai-msg-img" src="${m.imageDataUrl}" alt="提问截图" />` : ""}<p>${esc(m.content)}</p></div>`
+                    (m, idx) => `<div class="anno-ai-msg is-${m.role}"><strong>${m.role === "user" ? "我" : "AI 助教"}</strong>${m.imageDataUrl ? `<img class="anno-ai-msg-img" src="${m.imageDataUrl}" alt="提问截图" />` : ""}<p>${esc(m.content)}</p>${m.role === "assistant" && !m.isError ? `<div class="anno-ai-msg-actions"><button type="button" class="wb-snip-save-btn" data-ai-save-wb="${idx}">连同此解析收入错题本</button></div>` : ""}</div>`
                   )
                   .join("")
               : `<div class="anno-empty">点击上方「框选试卷题目发给 AI」，在卷面上按住拖动圈出任意题目，截图就会自动送到这里！<br/><br/>管理员统一配置接口后可直接对话讲题；当前也可一键复制截图和提问词发给任意 AI。</div>`
@@ -1003,6 +1268,53 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       aiBody.querySelector("#aiClearSnipBtn")?.addEventListener("click", () => {
         pendingSnip = null;
         renderPanel();
+      });
+      aiBody.querySelector("#aiSaveSnipWbBtn")?.addEventListener("click", () => {
+        if (!pendingSnip?.dataUrl || !data) return;
+        const pg = pendingSnip.page || getCurrentPage?.() || 1;
+        const draftQ = aiBody.querySelector("#aiQuestionInput")?.value?.trim() || "";
+        onAddToWrongbook?.({
+          title: `${data.docName} · 第 ${pg} 页错题`,
+          snipDataUrl: pendingSnip.dataUrl,
+          docName: data.docName,
+          docPath: data.docPath || currentFile?.path || "",
+          repo: data.repo || currentFile?.repo || "",
+          courseTitle: data.course || currentFile?.repoTitle || "",
+          page: pg,
+          aiExplanation: "",
+          thinking: draftQ,
+          sourceType: "pdf",
+        });
+      });
+      aiBody.querySelectorAll("[data-ai-save-wb]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!data) return;
+          const idx = Number(btn.dataset.aiSaveWb);
+          const msg = aiHistory[idx];
+          if (!msg || msg.role !== "assistant") return;
+          let prevUser = null;
+          for (let i = idx - 1; i >= 0; i--) {
+            if (aiHistory[i]?.role === "user") {
+              prevUser = aiHistory[i];
+              break;
+            }
+          }
+          const pg = msg.page || prevUser?.page || pendingSnip?.page || getCurrentPage?.() || 1;
+          const snipDataUrl = prevUser?.imageDataUrl || pendingSnip?.dataUrl || "";
+          const sourceType = inferSourceType(currentFile, isPdf);
+          onAddToWrongbook?.({
+            title: isPdf ? `${data.docName} · 第 ${pg} 页错题` : `${data.docName} · 重点/错题`,
+            snipDataUrl,
+            docName: data.docName,
+            docPath: data.docPath || currentFile?.path || "",
+            repo: data.repo || currentFile?.repo || "",
+            courseTitle: data.course || currentFile?.repoTitle || "",
+            page: isPdf ? pg : 1,
+            aiExplanation: msg.content || "",
+            thinking: prevUser?.content || "",
+            sourceType,
+          });
+        });
       });
       aiBody.querySelector("#aiDlSnipImgBtn")?.addEventListener("click", () => {
         if (!pendingSnip?.dataUrl) return;
@@ -1080,10 +1392,12 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     }
     const prompt = buildAiPrompt(q || (snip ? `请详细讲解我框选的这道题（来自第 ${snip.page} 页），先讲知识点和思路，再给出分步推导与易错点。` : ""));
     if (auth?.chatWithAi) {
+      const msgPage = snip?.page || getCurrentPage?.() || 1;
       aiHistory.push({
         role: "user",
         content: q || (snip ? `讲解第 ${snip.page} 页框选的这道题` : "请结合我的全部标记与疑问笔记，给我做一次复盘讲解。"),
         imageDataUrl: snip?.dataUrl || "",
+        page: msgPage,
       });
       aiBusy = true;
       renderPanel();
@@ -1092,9 +1406,9 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
           prompt,
           imageDataUrl: snip?.dataUrl || "",
           docName: data?.docName || "",
-          page: snip?.page || getCurrentPage?.() || 1,
+          page: msgPage,
         });
-        aiHistory.push({ role: "assistant", content: reply });
+        aiHistory.push({ role: "assistant", content: reply, page: msgPage });
         pendingSnip = null;
       } catch (err) {
         aiHistory.pop();
@@ -1104,7 +1418,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         } else if (err.code === "NO_LIVE_AI") {
           onCopy?.(prompt, snip ? "尚未连接在线 AI，已自动复制提问词！可点「复制图/下载」把截图一并发给大模型" : "尚未配置在线 AI，已自动复制结构化提问词！");
         } else {
-          aiHistory.push({ role: "assistant", content: `调用失败：${err.message}` });
+          aiHistory.push({ role: "assistant", content: `调用失败：${err.message}`, isError: true });
         }
       } finally {
         aiBusy = false;
@@ -1116,6 +1430,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
   }
 
   function startSnipTool() {
+    snipIntent = "ai";
     const rt = auth?.getAiRuntime?.();
     if (rt?.requireLoginForAi && !auth?.getState?.().session && !rt?.hasPersonalKey) {
       onToast?.("请先登录或注册 A 院同学账号后再使用框选问 AI");
@@ -1133,6 +1448,124 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     toggleRibbon(true);
     setTool("snip");
     onToast?.("在试卷上按住拖动框选任意题目，松开即自动发给 AI 助教");
+  }
+
+  function startWrongbookSnip() {
+    if (!isPdf) {
+      if (data && onAddToWrongbook) {
+        onAddToWrongbook({
+          title: `${data.docName} · 重点/错题`,
+          snipDataUrl: "",
+          docName: data.docName,
+          docPath: data.docPath || currentFile?.path || "",
+          repo: data.repo || currentFile?.repo || "",
+          courseTitle: data.course || currentFile?.repoTitle || "",
+          page: 1,
+          aiExplanation: "",
+          thinking: window.getSelection?.()?.toString?.().trim() || "",
+          sourceType: inferSourceType(currentFile, false),
+        });
+        onToast?.("当前非 PDF 文档，已打开错题本编辑器，可 Ctrl+V 粘贴截图");
+      } else {
+        onToast?.("框选截图适用于 PDF；其他格式可直接在错题本中粘贴截图");
+      }
+      return;
+    }
+    if (window.matchMedia("(max-width: 959px)").matches) {
+      closePanel();
+    }
+    toggleRibbon(true);
+    snipIntent = "wrongbook";
+    setTool("snip");
+    onToast?.("拖动框选试卷题目区域，松手即打开错题本编辑器");
+  }
+
+  function captureCurrentPageToWrongbook({ useSnip = true } = {}) {
+    if (!data) {
+      onToast?.("请先打开一篇文档");
+      return false;
+    }
+    if (!isPdf) {
+      let imgDataUrl = "";
+      const imgEl = $("#readerImageEl");
+      if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+        try {
+          const scale = Math.min(1, 1440 / imgEl.naturalWidth, 1800 / imgEl.naturalHeight);
+          const out = document.createElement("canvas");
+          out.width = Math.max(1, Math.round(imgEl.naturalWidth * scale));
+          out.height = Math.max(1, Math.round(imgEl.naturalHeight * scale));
+          const octx = out.getContext("2d");
+          if (octx) {
+            octx.fillStyle = "#FFFFFF";
+            octx.fillRect(0, 0, out.width, out.height);
+            octx.drawImage(imgEl, 0, 0, out.width, out.height);
+            imgDataUrl = out.toDataURL("image/png");
+          }
+        } catch {
+          imgDataUrl = "";
+        }
+      }
+      onAddToWrongbook?.({
+        title: `${data.docName} · 重点/错题`,
+        snipDataUrl: imgDataUrl,
+        docName: data.docName,
+        docPath: data.docPath || currentFile?.path || "",
+        repo: data.repo || currentFile?.repo || "",
+        courseTitle: data.course || currentFile?.repoTitle || "",
+        page: 1,
+        aiExplanation: "",
+        thinking: window.getSelection?.()?.toString?.().trim() || "",
+        sourceType: inferSourceType(currentFile, false),
+      });
+      return true;
+    }
+
+    const pg = getCurrentPage?.() || 1;
+    let snipDataUrl = "";
+    if (useSnip && pendingSnip?.dataUrl && Number(pendingSnip.page) === Number(pg)) {
+      snipDataUrl = pendingSnip.dataUrl;
+    } else {
+      const baseCanvas = getPageCanvas?.(pg);
+      if (!baseCanvas) {
+        if (useSnip && pendingSnip?.dataUrl) {
+          snipDataUrl = pendingSnip.dataUrl;
+        } else {
+          onToast?.("当前页尚未渲染完成");
+          return false;
+        }
+      } else {
+        const scale = Math.min(1, 1440 / Math.max(1, baseCanvas.width));
+        const out = document.createElement("canvas");
+        out.width = Math.max(1, Math.round(baseCanvas.width * scale));
+        out.height = Math.max(1, Math.round(baseCanvas.height * scale));
+        const octx = out.getContext("2d");
+        octx.fillStyle = "#FFFFFF";
+        octx.fillRect(0, 0, out.width, out.height);
+        octx.drawImage(baseCanvas, 0, 0, out.width, out.height);
+        drawStrokesToCtx(octx, data?.strokes?.[String(pg)] || [], out.width, out.height);
+        drawPinMarkersToCtx(
+          octx,
+          (data?.pins || []).filter((x) => Number(x.page) === Number(pg)),
+          out.width,
+          out.height
+        );
+        snipDataUrl = out.toDataURL("image/png");
+      }
+    }
+
+    onAddToWrongbook?.({
+      title: `${data.docName} · 第 ${pg} 页错题`,
+      snipDataUrl,
+      docName: data.docName,
+      docPath: data.docPath || currentFile?.path || "",
+      repo: data.repo || currentFile?.repo || "",
+      courseTitle: data.course || currentFile?.repoTitle || "",
+      page: pg,
+      aiExplanation: "",
+      thinking: "",
+      sourceType: "pdf",
+    });
+    return true;
   }
 
   /* ---------- Export Engines: Annotated PDF / Markdown / JSON / Page PNG ---------- */
@@ -1201,8 +1634,8 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         const key = String(pgNum);
         const strokes = data.strokes?.[key] || [];
         const pins = (data.pins || []).filter((x) => Number(x.page) === pgNum);
-        const flag = data.marks?.[key];
-        if (!strokes.length && !pins.length && !flag) continue;
+        const flags = Array.from(normalizePageMarks(data.marks?.[key])).filter((fl) => Boolean(ANNO_KINDS[fl]));
+        if (!strokes.length && !pins.length && !flags.length) continue;
 
         const pg = pages[i];
         const { width, height } = pg.getSize();
@@ -1213,19 +1646,24 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         const ctx = overlay.getContext("2d");
         drawStrokesToCtx(ctx, strokes, overlay.width, overlay.height);
         drawPinMarkersToCtx(ctx, pins, overlay.width, overlay.height);
-        if (flag && ANNO_KINDS[flag]) {
-          // Crisp corner marker tag on the exported PDF
-          ctx.save();
-          ctx.fillStyle = ANNO_KINDS[flag].color;
+        if (flags.length) {
+          // Crisp corner marker tags placed side-by-side from right to left on exported PDF
           const bw = 112 * scale * 0.5;
           const bh = 22 * scale;
-          ctx.fillRect(overlay.width - bw - 14 * scale, 12 * scale, bw, bh);
-          ctx.fillStyle = "#FFFFFF";
-          ctx.font = `bold ${11 * scale}px sans-serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(ANNO_KINDS[flag].short, overlay.width - bw / 2 - 14 * scale, 12 * scale + bh / 2);
-          ctx.restore();
+          const gap = 6 * scale;
+          flags.forEach((flag, idx) => {
+            const x = overlay.width - bw - 14 * scale - idx * (bw + gap);
+            const y = 12 * scale;
+            ctx.save();
+            ctx.fillStyle = ANNO_KINDS[flag].color;
+            ctx.fillRect(x, y, bw, bh);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = `bold ${11 * scale}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(ANNO_KINDS[flag].short, x + bw / 2, y + bh / 2);
+            ctx.restore();
+          });
         }
         const pngData = overlay.toDataURL("image/png");
         const pngImg = await pdfDoc.embedPng(pngData);
@@ -1288,6 +1726,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
           } catch {}
           data = emptyDocData(currentFile);
           undoStack = [];
+          redoStacks.clear();
           refreshAllOverlays();
           updateBadges();
           if (panelOpen) renderPanel();
@@ -1325,7 +1764,10 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     });
 
     document.querySelectorAll("#annoRibbon [data-anno-tool]").forEach((b) => {
-      b.addEventListener("click", () => setTool(b.dataset.annoTool));
+      b.addEventListener("click", () => {
+        if (b.dataset.annoTool === "snip") snipIntent = "ai";
+        setTool(b.dataset.annoTool);
+      });
     });
     document.querySelectorAll("#annoRibbon [data-anno-color]").forEach((b) => {
       b.addEventListener("click", () => setColor(b.dataset.annoColor));
@@ -1334,31 +1776,39 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     $("#annoMarkHardBtn")?.addEventListener("click", () => {
       if (!data) return;
       const pg = String(getCurrentPage?.() || 1);
-      if (data.marks[pg] === "hard") delete data.marks[pg];
-      else data.marks[pg] = "hard";
+      const added = togglePageMark(pg, "hard");
       refreshAllOverlays();
       touch();
-      onToast?.(data.marks[pg] ? `已将第 ${pg} 页标为「不会 / 疑问」` : `已取消第 ${pg} 页标记`);
+      onToast?.(added ? `已将第 ${pg} 页标为「不会 / 疑问」` : `已取消第 ${pg} 页「不会 / 疑问」标记`);
     });
 
     $("#annoMarkKeyBtn")?.addEventListener("click", () => {
       if (!data) return;
       const pg = String(getCurrentPage?.() || 1);
-      if (data.marks[pg] === "key") delete data.marks[pg];
-      else data.marks[pg] = "key";
+      const added = togglePageMark(pg, "key");
       refreshAllOverlays();
       touch();
-      onToast?.(data.marks[pg] ? `已将第 ${pg} 页标为「重点必背」` : `已取消第 ${pg} 页标记`);
+      onToast?.(added ? `已将第 ${pg} 页标为「重点必背」` : `已取消第 ${pg} 页「重点必背」标记`);
     });
 
-    $("#annoUndoBtn")?.addEventListener("click", () => {
-      if (!undoStack.length || !data) return;
-      const last = undoStack.pop();
-      const arr = data.strokes[last.page] || [];
-      const idx = arr.indexOf(last.stroke);
-      if (idx !== -1) arr.splice(idx, 1);
-      refreshAllOverlays();
-      touch();
+    const undoBtn = $("#annoUndoBtn");
+    undoBtn?.addEventListener("click", () => {
+      undoLastStroke();
+    });
+
+    let redoBtn = $("#annoRedoBtn");
+    if (!redoBtn && undoBtn && undoBtn.parentNode) {
+      redoBtn = document.createElement("button");
+      redoBtn.type = "button";
+      redoBtn.className = "anno-tool-btn";
+      redoBtn.id = "annoRedoBtn";
+      redoBtn.disabled = true;
+      redoBtn.title = "重做上一笔 (Ctrl+Y / Ctrl+Shift+Z)";
+      redoBtn.textContent = "重做";
+      undoBtn.parentNode.insertBefore(redoBtn, undoBtn.nextSibling);
+    }
+    redoBtn?.addEventListener("click", () => {
+      redoLastStroke();
     });
 
     $("#annoClearPageBtn")?.addEventListener("click", () => {
@@ -1367,6 +1817,8 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       delete data.strokes[pg];
       data.pins = (data.pins || []).filter((p) => String(p.page) !== pg);
       delete data.marks[pg];
+      undoStack = undoStack.filter((item) => item.page !== pg);
+      clearPageRedo(pg);
       refreshAllOverlays();
       touch();
       onToast?.(`已清空第 ${pg} 页批注`);
@@ -1374,6 +1826,32 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
 
     $("#annoRibbonExportPdfBtn")?.addEventListener("click", () => exportAnnotatedPdf());
     $("#annoRibbonExportMdBtn")?.addEventListener("click", () => exportMarkdown());
+
+    document.addEventListener("keydown", (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod || e.altKey) return;
+      if (!isPdf || !data) return;
+      const readerActive =
+        document.body?.classList?.contains("is-reader-active") ||
+        $("#view-reader")?.classList?.contains("is-active");
+      if (!readerActive) return;
+      if (isEditableEventTarget(e.target)) return;
+      if ($("#annoPinDialog") || $("#annoExitModal")) return;
+
+      const key = String(e.key || "").toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          undoLastStroke();
+        }
+      } else if (key === "y" || (key === "z" && e.shiftKey)) {
+        const curPg = String(getCurrentPage?.() || 1);
+        if ((redoStacks.get(curPg)?.length || 0) > 0) {
+          e.preventDefault();
+          redoLastStroke();
+        }
+      }
+    });
 
     window.addEventListener("beforeunload", (e) => {
       if (document.body.classList.contains("is-reader-active") && isDirty()) {
@@ -1390,7 +1868,12 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     isPdf = Boolean(pdfMode);
     activeScope = auth?.getActiveScopeId?.() || "";
     data = file ? loadScopedDoc(file) : null;
+    if (data && file) {
+      data.docPath = file.path || data.docPath || "";
+    }
+    snipIntent = "ai";
     undoStack = [];
+    redoStacks.clear();
     aiHistory = [];
     pendingSnip = null;
     if (!isPdf && ribbonOpen) toggleRibbon(false);
@@ -1410,6 +1893,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     if (currentFile) {
       data = loadScopedDoc(currentFile);
       undoStack = [];
+      redoStacks.clear();
       refreshAllOverlays();
       updateBadges();
       if (panelOpen) renderPanel();
@@ -1425,10 +1909,16 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     toggleRibbon,
     openPanel,
     closePanel,
+    isPanelOpen: () => panelOpen,
     updateBadges,
+    getPageMarks,
+    undoLastStroke,
+    redoLastStroke,
     exportAnnotatedPdf,
     exportMarkdown,
     startSnipTool,
+    startWrongbookSnip,
+    captureCurrentPageToWrongbook,
     getActiveTool: () => activeTool,
     rerenderAi: () => {
       if (panelOpen && panelTab === "ai") renderPanel();
