@@ -3,6 +3,7 @@ import { initFX } from "./fx.js";
 import { createReader } from "./reader.js";
 import { createAnnotationManager } from "./annotations.js";
 import { createAuthManager } from "./auth.js";
+import { createStudyHub } from "./study-hub.js";
 
 /* ---------- Bespoke Duotone SVG Icon Registry (Zero Emojis / Wireframes) ---------- */
 const ICONS = {
@@ -241,6 +242,7 @@ const state = {
   adminSectionTab: "review",
   rosterQuery: "",
   authModalTab: "student",
+  studyHubTab: "recent",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -436,6 +438,7 @@ function findSubjectOverlap(repoName, dir = "") {
 let reader = null;
 let annotations = null;
 let auth = null;
+let studyHub = null;
 let bypassLeaveGuard = false;
 
 function getReaderLaunchSamples() {
@@ -499,7 +502,7 @@ function showReaderLaunchpad() {
   });
 }
 
-function openInReader(file, siblings = null, returnContext = null) {
+function openInReader(file, siblings = null, returnContext = null, { initialPage } = {}) {
   if (!file || !reader) return;
   if (returnContext) {
     state.readerReturn = returnContext;
@@ -527,7 +530,16 @@ function openInReader(file, siblings = null, returnContext = null) {
     siblingList = sameDir.length ? sameDir : getRepoFiles(file.repo).slice(0, 40);
   }
 
+  let startPage = initialPage;
+  if (!startPage && file.repo && file.path && studyHub) {
+    const prev = studyHub.getRecent().find((x) => x.repo === file.repo && x.path === file.path);
+    if (prev?.page > 1) startPage = prev.page;
+  }
+  startPage = Math.max(1, Number(startPage) || 1);
+
   state.currentReaderFile = file;
+  studyHub?.recordRecent?.(file, startPage);
+  syncReaderFavBtn();
 
   const backLabelMap = { files: "返回文件", exams: "返回真题", overview: "返回首页", upload: "返回审核" };
   const backSpan = $("#readerBackBtn span");
@@ -539,7 +551,16 @@ function openInReader(file, siblings = null, returnContext = null) {
     scrollTop: true,
   });
 
-  reader.openFile(file, siblingList || [file]);
+  reader.openFile(file, siblingList || [file], { initialPage: startPage });
+}
+
+function syncReaderFavBtn() {
+  const btn = $("#readerFavBtn");
+  if (!btn || !studyHub) return;
+  const fav = Boolean(state.currentReaderFile && studyHub.isFavorite(state.currentReaderFile));
+  btn.classList.toggle("is-active", fav);
+  btn.setAttribute("aria-pressed", String(fav));
+  btn.title = fav ? "取消收藏" : "收藏至期末复习书单";
 }
 
 /* ---------- Theme ---------- */
@@ -904,6 +925,8 @@ function navigateTo(
   } else if (view === "wall") {
     renderWall();
     syncPublicWallNotesOnce();
+  } else if (view === "overview") {
+    renderHomeStudyHub();
   } else if (view === "upload") {
     if (uploadTab) setUploadTab(uploadTab);
   } else if (view === "reader" && !readerFile) {
@@ -951,7 +974,8 @@ function applyHashRoute() {
     }
     const matched = state.files.find((f) => f.repo === repo && f.path === path);
     if (matched) {
-      openInReader(matched, null, { view: "explorer", repo, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" });
+      const pgNum = Number(params.get("page") || 0) || undefined;
+      openInReader(matched, null, { view: "explorer", repo, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" }, { initialPage: pgNum });
       return;
     }
     navigateTo("explorer", { repo, updateHash: false });
@@ -972,6 +996,109 @@ function applyHashRoute() {
   navigateTo(view, {
     query: params.get("q") !== null ? params.get("q") : undefined,
     updateHash: false,
+  });
+}
+
+function renderHomeStudyHub() {
+  const host = $("#homeStudyHub");
+  if (!host || !studyHub) return;
+  const recent = studyHub.getRecent();
+  const favs = studyHub.getFavorites();
+  const errDocs = studyHub.collectErrorNotebook();
+  const errTotal = errDocs.reduce((acc, d) => acc + d.items.length, 0);
+  if (!recent.length && !favs.length && !errTotal) {
+    host.hidden = true;
+    host.innerHTML = "";
+    return;
+  }
+  host.hidden = false;
+  if (state.studyHubTab === "recent" && !recent.length) state.studyHubTab = favs.length ? "fav" : "errors";
+  if (state.studyHubTab === "fav" && !favs.length) state.studyHubTab = recent.length ? "recent" : "errors";
+  if (state.studyHubTab === "errors" && !errTotal) state.studyHubTab = recent.length ? "recent" : "fav";
+
+  let bodyHtml = "";
+  if (state.studyHubTab === "recent") {
+    bodyHtml = recent.slice(0, 6).map((r, i) => `
+      <button type="button" class="study-hub-item" data-hub-recent="${i}">
+        <div class="study-hub-item-top">
+          <span class="chip chip-neutral">${esc(r.repoTitle)}</span>
+          <span class="tabular-nums">上次看到第 ${r.page || 1} 页</span>
+        </div>
+        <strong>${esc(r.name)}</strong>
+      </button>`).join("");
+  } else if (state.studyHubTab === "fav") {
+    bodyHtml = favs.slice(0, 8).map((f, i) => `
+      <button type="button" class="study-hub-item" data-hub-fav="${i}">
+        <div class="study-hub-item-top">
+          <span class="chip chip-gold">已收藏</span>
+          <span>${esc(f.repoTitle)}</span>
+        </div>
+        <strong>${esc(f.name)}</strong>
+      </button>`).join("");
+  } else {
+    bodyHtml = errDocs.slice(0, 6).map((d, i) => `
+      <button type="button" class="study-hub-item" data-hub-err="${i}">
+        <div class="study-hub-item-top">
+          <span class="file-cat-badge file-cat-badge--exam">${d.items.length} 条记录</span>
+          <span>${esc(d.course)}</span>
+        </div>
+        <strong>${esc(d.docName)}</strong>
+        <span class="study-hub-item-note">${esc((d.items[0]?.page ? `P${d.items[0].page}: ` : "") + (d.items[0]?.text || ""))}</span>
+      </button>`).join("");
+  }
+
+  host.innerHTML = `
+    <div class="study-hub-card glass-surface">
+      <div class="study-hub-head">
+        <div class="segmented-tabs" role="tablist" aria-label="个人学习记录">
+          <button type="button" class="segmented-tab${state.studyHubTab === "recent" ? " is-active" : ""}" data-hub-tab="recent">继续阅读 (${recent.length})</button>
+          <button type="button" class="segmented-tab${state.studyHubTab === "fav" ? " is-active" : ""}" data-hub-tab="fav">我的收藏 (${favs.length})</button>
+          <button type="button" class="segmented-tab${state.studyHubTab === "errors" ? " is-active" : ""}" data-hub-tab="errors">跨文档错题本 (${errTotal})</button>
+        </div>
+        ${errTotal ? `<button type="button" class="btn-soft btn-xs" id="exportAllErrorBookBtn">一键导出错题本 (.md)</button>` : ""}
+      </div>
+      <div class="study-hub-grid">${bodyHtml}</div>
+    </div>`;
+
+  host.querySelectorAll("[data-hub-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.studyHubTab = btn.dataset.hubTab;
+      renderHomeStudyHub();
+    });
+  });
+  host.querySelectorAll("[data-hub-recent]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const r = recent[Number(btn.dataset.hubRecent)];
+      if (r) openInReader(r, null, { view: "overview" }, { initialPage: r.page || 1 });
+    });
+  });
+  host.querySelectorAll("[data-hub-fav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const f = favs[Number(btn.dataset.hubFav)];
+      if (f) openInReader(f, null, { view: "overview" });
+    });
+  });
+  host.querySelectorAll("[data-hub-err]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const d = errDocs[Number(btn.dataset.hubErr)];
+      if (!d || !d.repo || !d.path) return;
+      const matched = state.files.find((f) => f.repo === d.repo && f.path === d.path);
+      if (matched) {
+        openInReader(matched, null, { view: "overview" }, { initialPage: d.items[0]?.page || 1 });
+        window.setTimeout(() => annotations?.openPanel?.("notes"), 250);
+      }
+    });
+  });
+  host.querySelector("#exportAllErrorBookBtn")?.addEventListener("click", () => {
+    const md = studyHub.buildErrorNotebookMarkdown(errDocs);
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "AIAADC_期末复习错题本.md";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+    showToast(`已导出 ${errDocs.length} 份文档共 ${errTotal} 条错题/重点`);
   });
 }
 
@@ -3474,6 +3601,32 @@ function bindEvents() {
     }
   });
 
+  // Reader Bookmark & Share Deep-Link Buttons
+  $("#readerFavBtn")?.addEventListener("click", () => {
+    const f = state.currentReaderFile || reader?.getCurrentFile?.();
+    if (!f || !f.repo || !f.path) {
+      showToast("本地临时文件暂不支持收藏");
+      return;
+    }
+    const { added } = studyHub.toggleFavorite(f);
+    syncReaderFavBtn();
+    renderHomeStudyHub();
+    showToast(added ? "已加入「我的收藏 / 期末书单」" : "已取消收藏");
+  });
+
+  $("#readerShareBtn")?.addEventListener("click", () => {
+    const f = state.currentReaderFile || reader?.getCurrentFile?.();
+    if (!f || !f.repo || !f.path) {
+      showToast("本地文件无公开分享链接");
+      return;
+    }
+    const pg = reader?.getCurrentPage?.() || 1;
+    const p = new URLSearchParams({ repo: f.repo, path: f.path });
+    if (f.ext === "pdf" && pg > 1) p.set("page", String(pg));
+    const link = `${location.origin}${location.pathname}#reader?${p.toString()}`;
+    copyText(link, pg > 1 ? `已复制直达第 ${pg} 页的分享链接` : "已复制文档分享链接");
+  });
+
   // Mobile Search Toggle & Reader Action Sheet Helpers
   $("#mobileSearchToggleBtn")?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -3663,10 +3816,12 @@ async function boot() {
     onChange: () => {
       syncAccountButton();
       renderUploadLoginGate();
+      renderHomeStudyHub();
       annotations?.refreshScope?.();
       if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
     },
   });
+  studyHub = createStudyHub({ getScopeId: () => auth?.getActiveScopeId?.() || "" });
   syncAccountButton();
   renderUploadLoginGate();
 
@@ -3712,7 +3867,10 @@ async function boot() {
     copyText,
     onAttachPdfPage: (sheet, pageNum) => annotations?.attachPageOverlay(sheet, pageNum),
     onDocumentOpen: (file, isPdfDoc) => annotations?.setDocument(file, isPdfDoc),
-    onPageChange: () => annotations?.updateBadges(),
+    onPageChange: (pg) => {
+      annotations?.updateBadges();
+      if (state.currentReaderFile) studyHub?.updateRecentPage?.(state.currentReaderFile, pg);
+    },
   });
 
   loadWallState();
@@ -3776,6 +3934,7 @@ async function boot() {
 
     populateUploadReposForGrade($("#uploadGradeSelect")?.value || "大一");
     renderHeroSpotlight();
+    renderHomeStudyHub();
     renderExams();
     renderFiles();
     renderWall();

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1B0E35" />
     <meta
       name="description"
-      content="华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）学习资源库：32 个课程与专题目录、4,178 份课件真题与学长笔记（4.18 GB），支持目录树浏览、内置 PDF/PPT/Markdown 在线阅读、框选问 AI、校园留言便签墙与资料投稿审核。"
+      content="华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）学习资源库：32 个课程与专题目录、4,233 份课件真题与学长笔记（4.24 GB），支持目录树浏览、内置 PDF/PPT/Markdown 在线阅读、框选问 AI、收藏续读错题本、校园留言便签墙与资料投稿审核。"
     />
     <title>AIAADC 学习资源库 · 华中科技大学人工智能与自动化学院</title>
 
@@ -176,7 +176,7 @@
                 </svg>
               </span>
               <span class="nav-label">全库文件</span>
-              <span class="sb-badge" id="badgeFiles">1,742</span>
+              <span class="sb-badge" id="badgeFiles">1,793</span>
             </button>
 
             <button
@@ -459,7 +459,7 @@
                 </h1>
 
                 <p class="hero-desc">
-                  覆盖 32 个课程与专题目录、4,178 份学习资料。左侧按年级目录逐层展开，点开文件即可直接在线阅读或下载。
+                  覆盖 32 个课程与专题目录、4,233 份学习资料。左侧按年级目录逐层展开，点开文件即可直接在线阅读或下载。
                 </p>
 
                 <div class="hero-metrics" aria-label="资料库实时统计">
@@ -468,15 +468,15 @@
                     <span>课程目录</span>
                   </div>
                   <div class="hero-metric">
-                    <strong id="statFiles" class="tabular-nums">4,178</strong>
+                    <strong id="statFiles" class="tabular-nums">4,233</strong>
                     <span>资料文件</span>
                   </div>
                   <div class="hero-metric">
-                    <strong id="statSize" class="tabular-nums">4.18 GB</strong>
+                    <strong id="statSize" class="tabular-nums">4.24 GB</strong>
                     <span>总容量</span>
                   </div>
                   <div class="hero-metric">
-                    <strong id="statDocs" class="tabular-nums">1,742</strong>
+                    <strong id="statDocs" class="tabular-nums">1,793</strong>
                     <span>可检索文档</span>
                   </div>
                 </div>
@@ -576,6 +576,9 @@
               </aside>
             </div>
 
+            <!-- Personal Study Hub: Resume Reading / Bookmarks / Cross-Doc Error Notebook -->
+            <div id="homeStudyHub" class="overview-block study-hub-block" hidden></div>
+
             <!-- Super-Granular Subject & Notes Direct Matrix -->
             <div class="overview-block" id="homeSubjectMatrix">
               <div class="block-head">
@@ -668,6 +671,8 @@
                     <button class="subject-chip" type="button" data-open-repo="Fundamentals-of-Electric-Machines-and-Drives">电机拖动基础</button>
                     <button class="subject-chip" type="button" data-open-repo="Sensor-Principles-and-Applications">传感技术</button>
                     <button class="subject-chip" type="button" data-open-repo="Resources-for-junior-in-AIA" data-open-dir="最优化理论与方法">最优化理论与方法</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-junior-in-AIA" data-open-dir="单片机">单片机</button>
+                    <button class="subject-chip" type="button" data-open-repo="Resources-for-junior-in-AIA" data-open-dir="计算机控制技术">计算机控制技术</button>
                   </div>
                 </article>
 
@@ -890,6 +895,34 @@
                 </button>
 
                 <button
+                  id="readerFavBtn"
+                  class="icon-btn reader-tool-btn desktop-only-inline"
+                  type="button"
+                  title="收藏至期末复习书单"
+                  aria-label="收藏本文档"
+                  aria-pressed="false"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 3.5 2.65 5.37 5.93.86-4.29 4.18 1.01 5.91L12 17.03l-5.3 2.79 1.01-5.91-4.29-4.18 5.93-.86L12 3.5Z" />
+                  </svg>
+                </button>
+
+                <button
+                  id="readerShareBtn"
+                  class="icon-btn reader-tool-btn desktop-only-inline"
+                  type="button"
+                  title="复制带当前页码的分享链接"
+                  aria-label="复制分享链接"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="18" cy="5.5" r="2.5" />
+                    <circle cx="6" cy="12" r="2.5" />
+                    <circle cx="18" cy="18.5" r="2.5" />
+                    <path d="m8.3 10.9 7.4-4.2M8.3 13.1l7.4 4.2" />
+                  </svg>
+                </button>
+
+                <button
                   id="readerFullscreenBtn"
                   class="icon-btn reader-tool-btn desktop-only-inline"
                   type="button"
@@ -1047,7 +1080,7 @@
                 <p class="view-kicker">ALL FILES INDEX</p>
                 <h2>全库文件</h2>
                 <p class="view-sub">
-                  跨 32 个课程与专题目录直接搜 1,742 份 PDF、PPTX、DOCX、TeX、Markdown 课件与真题，点开文件名即可直接在线阅读。
+                  跨 32 个课程与专题目录直接搜 1,793 份 PDF、PPTX、DOCX、TeX、Markdown 课件与真题，点开文件名即可直接在线阅读。
                 </p>
               </div>
               <label class="toggle-chip">

@@ -441,7 +441,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     return Math.max(0.42, Math.min(1.85, availW / vp.width));
   }
 
-  async function openPdf(file, token) {
+  async function openPdf(file, token, initialPage = 1) {
     const host = $("#readerCanvasHost");
     if (!host) return;
     setLoading(true, "正在加载 PDF 引擎与文档页面…");
@@ -478,7 +478,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
 
       pdfDoc = doc;
       pdfTotalPages = doc.numPages || 1;
-      pdfCurrentPage = 1;
+      pdfCurrentPage = Math.max(1, Math.min(pdfTotalPages, Number(initialPage) || 1));
       pdfScale = await computeFitScale();
       if (token !== renderSeq) return;
 
@@ -811,7 +811,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     });
   }
 
-  async function openFile(file, siblings = []) {
+  async function openFile(file, siblings = [], { initialPage = 1 } = {}) {
     if (!file) return;
     const token = ++renderSeq;
     cleanupPdfState();
@@ -882,7 +882,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     onDocumentOpen?.(file, ext === "pdf");
 
     if (ext === "pdf") {
-      await openPdf(file, token);
+      await openPdf(file, token, initialPage);
     } else if (ext === "md") {
       await openMarkdown(file, token);
     } else if (CODE_EXTS.has(ext)) {

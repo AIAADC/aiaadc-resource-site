@@ -1,4 +1,4 @@
-const CACHE_NAME = "aiaadc-portal-v20";
+const CACHE_NAME = "aiaadc-portal-v21";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const APP_SHELL = [
   "./styles/components.css",
   "./config.js",
   "./auth.js",
+  "./study-hub.js",
   "./fx.js",
   "./annotations.js",
   "./reader.js",
