@@ -350,6 +350,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
   async function rebuildPdfCanvas(token) {
     const host = $("#readerCanvasHost");
     if (!host || !pdfDoc || token !== renderSeq) return;
+    const savedPage = Math.max(1, Math.min(pdfTotalPages, pdfCurrentPage || 1));
 
     if (pageObserver) {
       pageObserver.disconnect();
@@ -390,10 +391,14 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
       { threshold: [0, 0.15, 0.35, 0.55, 0.75, 0.95] }
     );
 
-    const initialBatch = Math.min(pdfTotalPages, 12);
+    const initialBatch = Math.min(pdfTotalPages, Math.max(12, savedPage));
     pdfRenderedPages = 0;
     await renderPdfPages(token, 1, initialBatch, stack);
     if (token !== renderSeq) return;
+    pdfCurrentPage = savedPage;
+    if (savedPage > 1) {
+      document.querySelector(`.pdf-page-sheet[data-page="${savedPage}"]`)?.scrollIntoView({ behavior: "instant", block: "start" });
+    }
 
     if (pdfRenderedPages < pdfTotalPages) {
       const moreWrap = document.createElement("div");
@@ -590,9 +595,21 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     const applyImgZoom = () => {
       const img = $("#readerImageEl");
       const lbl = $("#imgZoomLabel");
-      if (img) img.style.transform = `scale(${imageZoom})`;
+      if (img) {
+        const baseW = img.dataset.baseW ? Number(img.dataset.baseW) : (img.naturalWidth || 640);
+        img.dataset.baseW = String(baseW);
+        img.style.width = `${Math.max(120, Math.round(baseW * imageZoom))}px`;
+        img.style.transform = "none";
+      }
       if (lbl) lbl.textContent = `${Math.round(imageZoom * 100)}%`;
     };
+    $("#readerImageEl")?.addEventListener("load", () => {
+      const img = $("#readerImageEl");
+      if (!img) return;
+      const stageW = Math.max(240, ($("#readerStage")?.clientWidth || 800) - 48);
+      img.dataset.baseW = String(Math.min(img.naturalWidth || stageW, stageW));
+      applyImgZoom();
+    }, { once: true });
 
     $("#imgZoomOutBtn")?.addEventListener("click", () => {
       imageZoom = Math.max(0.4, Number((imageZoom - 0.2).toFixed(2)));
@@ -636,7 +653,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
           <button type="button" class="btn-soft btn-xs" id="officeEngineGoogle">Google 文档预览</button>
           <a class="btn-soft btn-xs" href="${escHtml(msUrl)}" target="_blank" rel="noreferrer">新标签打开</a>
         </div>
-        <span class="muted-small">若校园网加载较慢，可切换引擎或点右上角「下载」本地打开</span>
+        <span class="muted-small" id="officeHintText">正在连接微软在线预览服务，若 10 秒内空白可点「下载」本地查看</span>
       </div>
       <iframe
         id="readerOfficeFrame"
@@ -646,6 +663,12 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
         loading="lazy"
         referrerpolicy="no-referrer"
       ></iframe>`;
+    const officeHint = $("#officeHintText");
+    window.setTimeout(() => {
+      if (currentFile === file && officeHint) {
+        officeHint.textContent = "若画面仍空白或加载较慢，请点右上角「下载」本地打开或切换「Google 文档预览」";
+      }
+    }, 9000);
 
     const frame = $("#readerOfficeFrame");
     const msBtn = $("#officeEngineMs");
@@ -709,7 +732,7 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     host.classList.remove("is-office-mode");
     host.innerHTML = `
       <div class="reader-launchpad">
-        <div class="reader-dropzone" id="readerLocalDropzone" role="button" tabindex="0" aria-label="选择或拖拽本地文档阅读">
+        <div class="reader-dropzone" id="readerLocalDropzone" aria-label="选择或拖拽本地文档阅读">
           <div class="reader-drop-badge">PDF · MD · 代码 · 图片 · Office</div>
           <h3>把本地文件拖到这里，立即站内打开</h3>
           <p>PDF、Markdown、代码、TeX 与图片直接在浏览器本地渲染，不经过任何服务器上传。</p>
@@ -909,8 +932,9 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
     }
   });
 
+  let isJumping = false;
   $("#pdfPrevBtn")?.addEventListener("click", () => {
-    if (!pdfDoc || pdfCurrentPage <= 1) return;
+    if (!pdfDoc || pdfCurrentPage <= 1 || isJumping) return;
     pdfCurrentPage -= 1;
     updatePdfToolbar();
     document
@@ -919,18 +943,24 @@ export function createReader({ onBack, onSelectSibling, onToast, copyText, onAtt
   });
 
   $("#pdfNextBtn")?.addEventListener("click", async () => {
-    if (!pdfDoc || pdfCurrentPage >= pdfTotalPages) return;
-    pdfCurrentPage += 1;
-    updatePdfToolbar();
-    let sheet = document.querySelector(`.pdf-page-sheet[data-page="${pdfCurrentPage}"]`);
-    if (!sheet && pdfCurrentPage > pdfRenderedPages) {
-      const stack = document.querySelector(".pdf-pages-stack");
-      if (stack) {
-        await renderPdfPages(renderSeq, pdfRenderedPages + 1, pdfCurrentPage, stack);
-        sheet = document.querySelector(`.pdf-page-sheet[data-page="${pdfCurrentPage}"]`);
+    if (!pdfDoc || pdfCurrentPage >= pdfTotalPages || isJumping) return;
+    const nextPg = pdfCurrentPage + 1;
+    isJumping = true;
+    try {
+      let sheet = document.querySelector(`.pdf-page-sheet[data-page="${nextPg}"]`);
+      if (!sheet && nextPg > pdfRenderedPages) {
+        const stack = document.querySelector(".pdf-pages-stack");
+        if (stack) {
+          await renderPdfPages(renderSeq, pdfRenderedPages + 1, Math.min(pdfTotalPages, nextPg + 5), stack);
+          sheet = document.querySelector(`.pdf-page-sheet[data-page="${nextPg}"]`);
+        }
       }
+      pdfCurrentPage = nextPg;
+      updatePdfToolbar();
+      sheet?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } finally {
+      isJumping = false;
     }
-    sheet?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   $("#pdfZoomOutBtn")?.addEventListener("click", async () => {

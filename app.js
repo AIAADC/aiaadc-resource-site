@@ -191,6 +191,7 @@ const state = {
   files: [],
   contributors: { specialThanks: [], githubContributors: [] },
   exams: { completed: [], batchesInProgress: [] },
+  examSchedule: { academicYear: "", sourceNote: "", milestones: [], courses: [] },
 
   // Sidebar Tree State
   expandedGrades: new Set(["大一"]),
@@ -344,23 +345,27 @@ const CAT_META = {
 
 function classifyFileCategory(f) {
   const ext = String(f?.ext || "").toLowerCase();
-  const text = `${f?.name || ""} ${f?.path || ""}`.toLowerCase();
-  if (/(参考答案|详细解析|答案与解析|试题解答|试卷解析|详解|题解|solution|answer|评分标准)/.test(text)) {
+  const path = String(f?.path || "").toLowerCase();
+  const text = `${f?.name || ""} ${path}`.toLowerCase();
+  if (/(^|\/)(解析|答案|详解|解答)(\/|$)/.test(path) || /(参考答案|详细解析|答案与解析|试题解答|试卷解析|详解|题解|答案|solution|answer|评分标准)/.test(text)) {
     return "sol";
   }
-  if (/(试题打印版|空白卷|真题|试卷|期中|期末|模拟卷|模拟考|考试题|考题|midterm|final|exam|test)/.test(text)) {
+  if (/(^|\/)(真题|试卷|考题)(\/|$)/.test(path) || /(试题打印版|空白卷|真题|试卷|期中|期末|模拟卷|模拟考|考试题|考题|midterm|final|exam|test)/.test(text)) {
     return "exam";
   }
-  if (["ppt", "pptx", "key"].includes(ext) || /(课件|讲义|幻灯片|chapter|lecture|slide|第.+章|复习提纲|知识总结|笔记)/.test(text)) {
+  if (/(^|\/)(ppt|课件|讲义)(\/|$)/.test(path) || ["ppt", "pptx", "key"].includes(ext) || /(课件|讲义|幻灯片|chapter|lecture|slide|第.+章|复习提纲|知识总结|笔记)/.test(text)) {
     return "ppt";
   }
-  if (["c", "cpp", "py", "m", "v", "sv", "java", "js", "ts", "sql", "project"].includes(ext) || /(实验|作业|lab|homework|hw\d|上机|源码|代码|报告)/.test(text)) {
+  if (/(^|\/)(实验|作业|代码|源码)(\/|$)/.test(path) || ["c", "cpp", "py", "m", "v", "sv", "java", "js", "ts", "sql", "project"].includes(ext) || /(实验|作业|lab|homework|hw\d|上机|源码|代码|报告)/.test(text)) {
     return "lab";
   }
   return "other";
 }
 
 const COURSE_ALIASES = {
+  "ai": ["人工智能", "artificial-intelligence", "ai导论"],
+  "ai导论": ["人工智能导论", "artificial-intelligence", "人工智能"],
+  "人工智能": ["artificial-intelligence", "ai导论"],
   "线代": ["线性代数", "linear-algebra"],
   "线性代数": ["线代", "linear-algebra"],
   "高数": ["微积分", "高等数学", "calculus"],
@@ -524,6 +529,10 @@ function openInReader(file, siblings = null, returnContext = null) {
 
   state.currentReaderFile = file;
 
+  const backLabelMap = { files: "返回文件", exams: "返回真题", overview: "返回首页", upload: "返回审核" };
+  const backSpan = $("#readerBackBtn span");
+  if (backSpan) backSpan.textContent = backLabelMap[state.readerReturn?.view] || "返回目录";
+
   navigateTo("reader", {
     updateHash: Boolean(file.repo && file.path),
     readerFile: file,
@@ -614,6 +623,7 @@ function openMobileReaderSheet() {
   sheet.hidden = false;
   if (backdrop) backdrop.hidden = false;
   $("#mobileReaderMoreBtn")?.setAttribute("aria-expanded", "true");
+  $("#mMoreSheetBtn")?.setAttribute("aria-expanded", "true");
 }
 
 function closeMobileReaderSheet() {
@@ -623,6 +633,7 @@ function closeMobileReaderSheet() {
   sheet.hidden = true;
   if (backdrop) backdrop.hidden = true;
   $("#mobileReaderMoreBtn")?.setAttribute("aria-expanded", "false");
+  $("#mMoreSheetBtn")?.setAttribute("aria-expanded", "false");
 }
 
 function initSidebarShell() {
@@ -833,6 +844,10 @@ function navigateTo(
   state.activeView = view;
   document.body.classList.toggle("is-reader-active", view === "reader");
   document.body.classList.remove("is-reader-zen");
+  if (view !== "reader") {
+    annotations?.toggleRibbon?.(false);
+    annotations?.closePanel?.();
+  }
   closeMobileReaderSheet();
   closeMobileSearch();
   if (view === "reader") {
@@ -930,6 +945,10 @@ function applyHashRoute() {
   if (view === "reader") {
     const repo = params.get("repo") || "";
     const path = params.get("path") || "";
+    if (!repo && !path) {
+      navigateTo("reader", { updateHash: false });
+      return;
+    }
     const matched = state.files.find((f) => f.repo === repo && f.path === path);
     if (matched) {
       openInReader(matched, null, { view: "explorer", repo, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" });
@@ -1496,8 +1515,94 @@ function renderExplorer() {
   }
 }
 
+function renderExamCountdown() {
+  const host = $("#examCountdownHost");
+  if (!host) return;
+  let customCourses = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem("aiaadc-custom-exams-v1") || "[]");
+    if (Array.isArray(raw)) customCourses = raw;
+  } catch {}
+  const baseMilestones = state.examSchedule?.milestones || [];
+  const baseCourses = state.examSchedule?.courses || [];
+  const merged = [...baseMilestones, ...baseCourses, ...customCourses];
+  if (!merged.length) {
+    host.innerHTML = "";
+    return;
+  }
+  const nowDay = new Date();
+  nowDay.setHours(0, 0, 0, 0);
+  const cards = merged
+    .map((m) => {
+      const target = new Date(`${m.date}T00:00:00`);
+      const diff = Math.ceil((target - nowDay) / 86400000);
+      const dayText = diff > 0 ? `${diff}<small>天</small>` : diff === 0 ? `今天` : `<small>已过</small>`;
+      return `
+        <div class="countdown-pill">
+          <div class="countdown-pill-copy">
+            <strong>${esc(m.title || m.course || "考试节点")}</strong>
+            <span>${esc(m.grade || "全院")} · ${esc(m.date)}${m.note ? ` · ${esc(m.note)}` : ""}</span>
+          </div>
+          <span class="countdown-days tabular-nums">${dayText}</span>
+        </div>`;
+    })
+    .join("");
+
+  host.innerHTML = `
+    <div class="exam-countdown-card glass-surface">
+      <div class="exam-countdown-head">
+        <div>
+          <strong>${esc(state.examSchedule?.academicYear || "2026–2027 校历与考试倒计时")}</strong>
+          <span class="muted-small" style="margin-left:8px">具体课程时间与考场以 HUB 教务系统为准</span>
+        </div>
+        <button type="button" class="btn-soft btn-xs" id="openCustomExamImportBtn">导入个人/HUB考表</button>
+      </div>
+      <div class="exam-countdown-grid">${cards}</div>
+      <details id="customExamImportBox" class="admin-bulk-details" hidden>
+        <summary>粘贴考表 CSV（保存在本地浏览器，实时倒计时）</summary>
+        <textarea id="customExamCsvInput" rows="3" placeholder="每行一科：年级,课程名,YYYY-MM-DD,备注/考场&#10;大二,模拟电子技术,2027-01-08,西十二 N201 闭卷"></textarea>
+        <div class="admin-inline-actions">
+          <button type="button" class="btn-primary btn-xs" id="saveCustomExamCsvBtn">保存倒计时</button>
+          <button type="button" class="btn-ghost btn-xs" id="clearCustomExamCsvBtn">清空自填</button>
+        </div>
+      </details>
+    </div>`;
+
+  host.querySelector("#openCustomExamImportBtn")?.addEventListener("click", () => {
+    const box = host.querySelector("#customExamImportBox");
+    if (!box) return;
+    box.hidden = !box.hidden;
+    box.open = !box.hidden;
+  });
+  host.querySelector("#saveCustomExamCsvBtn")?.addEventListener("click", () => {
+    const txt = host.querySelector("#customExamCsvInput")?.value || "";
+    const rows = txt
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => l.split(/[,，\t]+/).map((x) => x.trim()))
+      .filter((cols) => cols.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(cols[2]))
+      .map((cols) => ({ grade: cols[0], title: cols[1], date: cols[2], note: cols[3] || "" }));
+    if (!rows.length) {
+      showToast("未解析出有效日期行，格式：年级,课程名,YYYY-MM-DD,备注");
+      return;
+    }
+    try {
+      localStorage.setItem("aiaadc-custom-exams-v1", JSON.stringify(rows));
+    } catch {}
+    showToast(`已添加 ${rows.length} 门考试倒计时`);
+    renderExamCountdown();
+  });
+  host.querySelector("#clearCustomExamCsvBtn")?.addEventListener("click", () => {
+    localStorage.removeItem("aiaadc-custom-exams-v1");
+    showToast("已清空自定义考表");
+    renderExamCountdown();
+  });
+}
+
 /* ---------- VIEW 4: Exams Showcase (77 v2.1 Dual-PDF Pairs) ---------- */
 function renderExams() {
+  renderExamCountdown();
   const { completed = [], batchesInProgress = [], summary = null } = state.exams;
   const badge = $("#examUpdatedBadge");
   if (badge) {
@@ -2165,6 +2270,17 @@ function closeAuthModal() {
   syncBodyScrollLock();
 }
 
+function setAuthHintError(selector, msg) {
+  const el = $(selector);
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("auth-error-hint");
+}
+
+function clearAuthHintErrors() {
+  ["#authStuHint", "#authRegHint", "#authAdmHint"].forEach((s) => $(s)?.classList.remove("auth-error-hint"));
+}
+
 function renderAuthModal() {
   if (!auth) return;
   const st = auth.getState();
@@ -2201,6 +2317,7 @@ function renderAuthModal() {
   }
 
   if ($("#authModalTitle")) $("#authModalTitle").textContent = "AIAADC 账号登录";
+  clearAuthHintErrors();
   $$("[data-auth-tab]").forEach((b) => b.classList.toggle("is-active", b.dataset.authTab === state.authModalTab));
   if ($("#authStudentForm")) $("#authStudentForm").hidden = state.authModalTab !== "student";
   if ($("#authRegisterForm")) $("#authRegisterForm").hidden = state.authModalTab !== "register";
@@ -3023,12 +3140,14 @@ function bindEvents() {
 
   $("#authStudentForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearAuthHintErrors();
     try {
       const s = await auth.loginStudent($("#authStuId")?.value, $("#authStuPwd")?.value);
       if ($("#authStuPwd")) $("#authStuPwd").value = "";
       closeAuthModal();
       showToast(`欢迎回来，${s.name || s.studentId}！`);
     } catch (err) {
+      setAuthHintError("#authStuHint", err.message);
       showToast(err.message);
     }
   });
@@ -3040,9 +3159,11 @@ function bindEvents() {
 
   $("#authRegisterForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearAuthHintErrors();
     const p1 = $("#authRegPwd")?.value || "";
     const p2 = $("#authRegConfirm")?.value || "";
     if (p1 !== p2) {
+      setAuthHintError("#authRegHint", "两次输入的密码不一致");
       showToast("两次输入的密码不一致");
       return;
     }
@@ -3053,6 +3174,7 @@ function bindEvents() {
       closeAuthModal();
       showToast(`注册成功，欢迎你 ${s.name}！`);
     } catch (err) {
+      setAuthHintError("#authRegHint", err.message);
       showToast(err.message);
     }
   });
@@ -3460,6 +3582,18 @@ function bindEvents() {
   // Global Keyboard Shortcuts
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if ($("#annoPinDialog")) {
+        $("#annoPinDialog").remove();
+        return;
+      }
+      if ($("#annoExitModal")) {
+        $("#exitStay")?.click();
+        return;
+      }
+      if ($("#authModal") && !$("#authModal").hidden) {
+        closeAuthModal();
+        return;
+      }
       if ($("#mobileReaderSheet") && !$("#mobileReaderSheet").hidden) {
         closeMobileReaderSheet();
         return;
@@ -3590,7 +3724,7 @@ async function boot() {
   }
 
   try {
-    const [resJson, filesJson, contribJson, examsJson, aliasesJson] = await Promise.all([
+    const [resJson, filesJson, contribJson, examsJson, aliasesJson, schedJson] = await Promise.all([
       fetch("./data/resources.json", { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error(`resources.json HTTP ${r.status}`);
         return r.json();
@@ -3610,6 +3744,9 @@ async function boot() {
       fetch("./data/subject-aliases.json", { cache: "no-cache" })
         .then((r) => (r.ok ? r.json() : []))
         .catch(() => []),
+      fetch("./data/exam-schedule.json", { cache: "no-cache" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ]);
 
     state.resources = resJson.resources || [];
@@ -3619,6 +3756,7 @@ async function boot() {
     state.subjectAliases = Array.isArray(aliasesJson)
       ? aliasesJson
       : aliasesJson?.subjects || aliasesJson?.groups || [];
+    if (schedJson) state.examSchedule = schedJson;
 
     if (resJson.stats) {
       const repoCountStr = String(state.resources.length || resJson.stats.courseEntries || resJson.stats.repos);

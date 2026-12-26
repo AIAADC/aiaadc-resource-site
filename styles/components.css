@@ -682,11 +682,22 @@ html[data-theme="dark"] .reader-code-view {
   gap: 6px;
 }
 
+/* View-reader fullscreen solid background (no black bleed behind glass bars) */
+#view-reader:fullscreen,
+#view-reader:-webkit-full-screen {
+  background: var(--bg);
+  padding: 10px 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
 .reader-image-stage {
   width: 100%;
   min-height: 420px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
   overflow: auto;
   padding: 20px;
   border-radius: var(--radius-sm);
@@ -695,12 +706,12 @@ html[data-theme="dark"] .reader-code-view {
 }
 
 .reader-image-stage img {
-  max-width: 100%;
-  max-height: 70vh;
+  display: block;
+  max-width: none;
+  height: auto;
+  margin: auto;
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-md);
-  transform-origin: center;
-  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 /* Embedded Office Online Viewer */
@@ -2110,6 +2121,12 @@ html[data-theme="dark"] .anno-flag-btn {
   color: var(--purple);
 }
 
+html[data-theme="dark"] .anno-tool-btn.is-active {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--on-purple);
+}
+
 .anno-tool-btn.is-active {
   background: var(--purple);
   border-color: var(--purple);
@@ -2669,8 +2686,8 @@ html[data-theme="dark"] .btn-danger-ghost {
 }
 
 .m-dock-icon-btn {
-  width: 28px;
-  height: 30px;
+  width: 34px;
+  height: 36px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -2796,6 +2813,14 @@ html[data-theme="dark"] .btn-danger-ghost {
 .m-sheet-head strong {
   font-size: 15px;
   color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#mSheetCloseBtn {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
 }
 
 .m-sheet-zoom {
@@ -2980,6 +3005,22 @@ html[data-theme="dark"] .btn-danger-ghost {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   margin-bottom: 14px;
+}
+
+.auth-tabs .segmented-tab {
+  white-space: nowrap;
+  padding: 8px 6px;
+  font-size: 13px;
+  min-height: 40px;
+}
+
+.auth-error-hint {
+  color: #be123c !important;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .auth-error-hint {
+  color: #fda4af !important;
 }
 
 .auth-form {
@@ -3314,6 +3355,34 @@ html[data-theme="dark"] .anno-tool-btn--snip {
   color: #be123c !important;
 }
 
+html[data-theme="dark"] .anno-snip-remove {
+  color: #fda4af !important;
+}
+
+@media (max-width: 959px) {
+  body.is-reader-active .toast {
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+
+  #annoRibbon .anno-tool-btn,
+  #annoRibbon .anno-flag-btn,
+  #readerSidePanel .btn-xs,
+  .pill {
+    min-height: 36px;
+  }
+
+  .anno-color-dot {
+    width: 24px;
+    height: 24px;
+  }
+
+  #annoRibbon {
+    mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+  }
+}
+
 .anno-ai-chips {
   display: flex;
   flex-wrap: wrap;
@@ -3431,6 +3500,84 @@ html[data-theme="dark"] .m-sheet-action--ai {
 .file-cat-badge--sol { background: rgba(5, 150, 105, 0.13); color: #047857; }
 .file-cat-badge--lab { background: rgba(59, 130, 246, 0.13); color: #1d4ed8; }
 .file-cat-badge--other { background: var(--bg-subtle); color: var(--muted); }
+
+html[data-theme="dark"] .file-cat-badge--ppt { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+html[data-theme="dark"] .file-cat-badge--exam { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+html[data-theme="dark"] .file-cat-badge--sol { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+html[data-theme="dark"] .file-cat-badge--lab { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
+
+/* Exam Countdown Strip */
+.exam-countdown-card {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exam-countdown-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.exam-countdown-head strong {
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.exam-countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 10px;
+}
+
+.countdown-pill {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.countdown-pill-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.countdown-pill-copy strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.countdown-pill-copy span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.countdown-days {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--purple);
+  white-space: nowrap;
+}
+
+.countdown-days small {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 2px;
+}
 
 
 

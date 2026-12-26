@@ -1,0 +1,41 @@
+{
+  "academicYear": "2026–2027 学年第一学期（秋季）",
+  "sourceNote": "校历大节点依据华中科技大学公开 2026–2027 学年度校历整理；各年级具体课程时间与考场需以 HUB 教务系统及学院官网通知为准，可由管理员或同学自行导入个人考表。",
+  "hubNoticeUrl": "https://aia.hust.edu.cn/",
+  "jwcCalendarUrl": "https://jwc.hust.edu.cn/",
+  "milestones": [
+    {
+      "id": "ms-exam-week",
+      "grade": "全院",
+      "title": "第 19–20 周封闭考试周开始（预计）",
+      "date": "2027-01-04",
+      "note": "老生 2026-08-31 开学推算第 19 周周一；具体场次以 HUB 系统排考为准",
+      "repo": ""
+    },
+    {
+      "id": "ms-term-end",
+      "grade": "全院",
+      "title": "本学期正式结束",
+      "date": "2027-01-17",
+      "note": "2026–2027 学年秋季学期第 20 周周日",
+      "repo": ""
+    },
+    {
+      "id": "ms-winter-break",
+      "grade": "全院",
+      "title": "寒假开始（至 2027-02-20）",
+      "date": "2027-01-18",
+      "note": "约 5 周假期，可趁寒假预习下学期课件",
+      "repo": ""
+    },
+    {
+      "id": "ms-spring-start",
+      "grade": "全院",
+      "title": "春季学期正式上课",
+      "date": "2027-02-22",
+      "note": "2027-02-21 老生注册报到",
+      "repo": ""
+    }
+  ],
+  "courses": []
+}

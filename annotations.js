@@ -573,7 +573,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         };
         setTool("cursor");
         openPanel("ai");
-        onToast?.(`已截取第 ${pageNum} 页题目（${out.width}×${out.height}），已发送到右侧 AI 助教`);
+        onToast?.(`已截取第 ${pageNum} 页题目（${out.width}×${out.height}），已发送到 AI 助教`);
         return;
       }
       if (!drawing || !data) return;
@@ -788,7 +788,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       const notes = (data?.notes || []).map((n) => ({ type: "note", ...n }));
       const strokes = Object.entries(data?.strokes || {})
         .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
-        .map(([pg, arr]) => ({ type: "stroke", id: `st-${pg}`, page: Number(pg), kind: "err", text: `手绘荧光笔 / 画笔批注（共 ${arr.length} 笔）` }));
+        .map(([pg, arr]) => ({ type: "stroke", id: `st-${pg}`, page: Number(pg), kind: "err", badgeLabel: "手绘", text: `手绘荧光笔 / 画笔批注（共 ${arr.length} 笔）` }));
 
       const allItems = [...marks, ...pins, ...notes, ...strokes]
         .filter((it) => noteFilter === "all" || it.kind === noteFilter)
@@ -829,7 +829,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
                     return `
                 <article class="anno-item" style="--kc:${k.color}">
                   <div class="anno-item-top">
-                    <span class="anno-item-tag">${esc(k.short)}</span>
+                    <span class="anno-item-tag">${esc(it.badgeLabel || k.short)}</span>
                     ${it.page && isPdf ? `<button type="button" class="anno-page-jump" data-jump-page="${it.page}">第 ${it.page} 页 →</button>` : `<span class="anno-item-src">${it.type === "note" ? "文档笔记" : "标记"}</span>`}
                     <button type="button" class="anno-del-btn" data-del-type="${it.type}" data-del-id="${esc(it.id)}" data-del-page="${it.page || ""}" title="删除">×</button>
                   </div>
@@ -1068,6 +1068,12 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
   async function sendAiQuestion(rawQ) {
     const q = rawQ.trim();
     const snip = pendingSnip;
+    const rt = auth?.getAiRuntime?.();
+    if (rt?.requireLoginForAi && !auth?.getState?.().session && !rt?.hasPersonalKey) {
+      onToast?.("请先登录或注册 A 院同学账号后再使用 AI 助教");
+      onRequestLogin?.("student");
+      return;
+    }
     if (!q && !snip && countItems(data) === 0) {
       onToast?.("请先框选题目、输入问题或添加一些批注标记");
       return;
@@ -1228,8 +1234,13 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
 
       const outBytes = await pdfDoc.save();
       downloadBlob(new Blob([outBytes], { type: "application/pdf" }), `${safeFileStem(data.docName)}_已批注.pdf`);
-      markExported();
-      onToast?.("已下载带批注 PDF！");
+      const hasTextNotes = (data.pins || []).length > 0 || (data.notes || []).length > 0;
+      if (!hasTextNotes) {
+        markExported();
+        onToast?.("已下载带批注 PDF！");
+      } else {
+        onToast?.("已下载带手绘/角标 PDF；你还有文字便签/笔记未导出，建议同时点「导出笔记 (.md)」！");
+      }
       return true;
     } catch (err) {
       console.warn("[AIAADC Anno] pdf-lib export failed:", err);
@@ -1411,6 +1422,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     attachPageOverlay,
     confirmLeaveIfDirty,
     isDirty,
+    toggleRibbon,
     openPanel,
     closePanel,
     updateBadges,
