@@ -1,15 +1,14 @@
 /* ==========================================================================
-   AIAADC Study Portal v28 — Reader Annotation, Notes, Export & AI Study Drawer
+   AIAADC Study Portal v29 — Reader Annotation, Notes, Export & AI Study Drawer
    - Normalized [0..1] PDF ink/highlighter strokes & clickable text note pins
    - Per-page status flags (不会/疑问, 重点, 已掌握, 勘误) + general doc notes
    - localStorage persistence per document (zero backend required)
    - Real annotated PDF export via pdf-lib (preserves crisp vector original!)
    - Markdown (.md) review sheet & JSON (.json) backup export
-   - Current-page annotated PNG snapshot for multimodal AI questioning
    - Unsaved-export guard (in-app frosted modal + browser beforeunload)
-   - Multi-turn AI Study Assistant Drawer with profile switcher, safe Markdown
-     + on-demand KaTeX math rendering, collapsible reasoning chains (<think>),
-     and one-click Settings Studio integration.
+   - Minimalist 3-part AI Study Drawer with drag-resizable width, quick width
+     toggle, header slot switcher, safe Markdown + on-demand KaTeX math
+     rendering, collapsible reasoning chains (<think>), and Enter-to-send.
    ========================================================================== */
 
 const STORE_PREFIX = "aiaadc-anno-v1::";
@@ -428,31 +427,6 @@ html[data-theme="dark"] #annoWbSnipBtn.is-active {
 :where(.pdf-snip-size) {
   line-height: 1.35;
 }
-:where(.anno-snip-bar-top) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-:where(.anno-snip-bar-top > span) {
-  font-size: 11.5px;
-  color: var(--muted, #64748b);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-:where(.anno-snip-bar button) {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-:where(.anno-ai-chat-head) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 11.5px;
-  color: var(--muted, #64748b);
-}
 :where(.anno-ai-error-hint) {
   margin-top: 6px;
   font-size: 11.5px;
@@ -620,8 +594,243 @@ export function createAnnotationManager({
   let aiHistory = [];
   let aiBusy = false;
   let aiRenderSeq = 0;
+  let aiDraftText = "";
   let pendingSnip = null; // { page, dataUrl, width, height, ts }
   let activeScope = auth?.getActiveScopeId?.() || "";
+
+  const SIDE_PANEL_WIDTH_KEY = "aiaadc-side-panel-w";
+  const DEFAULT_SIDE_PANEL_W = 380;
+  const EXPANDED_SIDE_PANEL_W = 540;
+  const MIN_SIDE_PANEL_W = 320;
+  const MAX_SIDE_PANEL_W = 720;
+
+  function getMaxSidePanelWidth() {
+    const vw = typeof window !== "undefined" && window.innerWidth ? window.innerWidth : 1280;
+    return Math.max(MIN_SIDE_PANEL_W, Math.min(MAX_SIDE_PANEL_W, Math.floor(vw * 0.6)));
+  }
+
+  function clampSidePanelWidth(rawW) {
+    const n = Number(rawW);
+    const base = Number.isFinite(n) && n > 0 ? n : DEFAULT_SIDE_PANEL_W;
+    return Math.round(Math.max(MIN_SIDE_PANEL_W, Math.min(getMaxSidePanelWidth(), base)));
+  }
+
+  function loadSavedSidePanelWidth() {
+    try {
+      const raw = localStorage.getItem(SIDE_PANEL_WIDTH_KEY);
+      if (raw !== null && raw !== "") {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed >= MIN_SIDE_PANEL_W) {
+          return clampSidePanelWidth(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return clampSidePanelWidth(DEFAULT_SIDE_PANEL_W);
+  }
+
+  let sidePanelWidth = loadSavedSidePanelWidth();
+
+  function updateExpandButtonState() {
+    const btn = $("#readerSideExpandBtn");
+    if (!btn) return;
+    const isWide = sidePanelWidth >= 460;
+    btn.classList.toggle("is-active", isWide);
+    btn.setAttribute("aria-pressed", String(isWide));
+    btn.title = isWide ? `恢复标准宽度 (${DEFAULT_SIDE_PANEL_W}px)` : `加宽面板 (${EXPANDED_SIDE_PANEL_W}px)`;
+    btn.setAttribute("aria-label", btn.title);
+    btn.innerHTML = isWide
+      ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h6m0 0-2.5-2.5M10 12l-2.5 2.5M20 12h-6m0 0 2.5-2.5M14 12l2.5 2.5" /></svg>`
+      : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12H4m0 0 2.5-2.5M4 12l2.5 2.5M14 12h6m0 0-2.5-2.5M20 12l-2.5 2.5" /></svg>`;
+  }
+
+  function applySidePanelWidth(nextW, { persist = false } = {}) {
+    sidePanelWidth = clampSidePanelWidth(nextW);
+    const px = `${sidePanelWidth}px`;
+    const layout = $("#readerLayout");
+    const panel = $("#readerSidePanel");
+    layout?.style?.setProperty("--side-panel-w", px);
+    panel?.style?.setProperty("--side-panel-w", px);
+    if (persist) {
+      try {
+        localStorage.setItem(SIDE_PANEL_WIDTH_KEY, String(sidePanelWidth));
+      } catch {
+        // ignore storage errors
+      }
+    }
+    updateExpandButtonState();
+    return sidePanelWidth;
+  }
+
+  function toggleSidePanelExpand() {
+    const isCurrentlyWide = sidePanelWidth >= 460;
+    const targetW = isCurrentlyWide ? DEFAULT_SIDE_PANEL_W : EXPANDED_SIDE_PANEL_W;
+    if (!isCurrentlyWide && typeof window !== "undefined" && window.innerWidth < 1320) {
+      const layout = $("#readerLayout");
+      if (layout && !layout.classList.contains("is-rail-collapsed")) {
+        layout.classList.add("is-rail-collapsed");
+        $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
+      }
+    }
+    applySidePanelWidth(targetW, { persist: true });
+  }
+
+  function mountSidePanelChrome() {
+    const panel = $("#readerSidePanel");
+    if (!panel) return;
+
+    // 1. Left-edge drag resizer bar
+    let resizer = $("#readerSideResizer");
+    if (!resizer) {
+      resizer = document.createElement("div");
+      resizer.className = "reader-side-resizer";
+      resizer.id = "readerSideResizer";
+      resizer.title = "左右拖动调整面板宽度";
+      resizer.setAttribute("aria-label", "拖动调整面板宽度");
+      panel.insertBefore(resizer, panel.firstChild);
+
+      let dragState = null;
+      const stopDrag = (e) => {
+        if (!dragState) return;
+        const pid = dragState.pointerId;
+        dragState = null;
+        document.body.classList.remove("is-resizing-panel");
+        resizer.classList.remove("is-dragging");
+        if (e && pid != null && resizer.hasPointerCapture?.(pid)) {
+          try {
+            resizer.releasePointerCapture(pid);
+          } catch {
+            // ignore
+          }
+        }
+        applySidePanelWidth(sidePanelWidth, { persist: true });
+      };
+
+      resizer.addEventListener("pointerdown", (e) => {
+        if (typeof window !== "undefined" && window.innerWidth < 960) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const rectW = panel.getBoundingClientRect?.().width || sidePanelWidth;
+        dragState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startW: rectW,
+        };
+        document.body.classList.add("is-resizing-panel");
+        resizer.classList.add("is-dragging");
+        resizer.setPointerCapture?.(e.pointerId);
+      });
+
+      resizer.addEventListener("pointermove", (e) => {
+        if (!dragState) return;
+        e.preventDefault();
+        const dx = dragState.startX - e.clientX;
+        applySidePanelWidth(dragState.startW + dx, { persist: false });
+      });
+
+      resizer.addEventListener("pointerup", stopDrag);
+      resizer.addEventListener("pointercancel", stopDrag);
+      resizer.addEventListener("lostpointercapture", stopDrag);
+      resizer.addEventListener("dblclick", () => {
+        applySidePanelWidth(DEFAULT_SIDE_PANEL_W, { persist: true });
+      });
+    }
+
+    // 2. Compact AI tools cluster inside .reader-side-head (left of close ×)
+    const head = panel.querySelector(".reader-side-head");
+    const closeBtn = $("#readerSidePanelClose");
+    if (head && !$("#annoAiHeadTools")) {
+      const tools = document.createElement("div");
+      tools.className = "anno-ai-head-tools";
+      tools.id = "annoAiHeadTools";
+      tools.hidden = panelTab !== "ai";
+      tools.innerHTML = `
+        <select class="anno-ai-profile-select" id="aiHeaderProfileSelect" aria-label="切换 AI 模型配置" title="一键切换已保存的 AI 槽位" hidden></select>
+        <button type="button" class="anno-head-icon-btn" id="aiClearChatBtn" title="清空当前对话" aria-label="清空当前对话" hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6M19 6l-1 13.5A2 2 0 0 1 16 21.5H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+        </button>
+        <button type="button" class="anno-head-icon-btn" id="readerSideExpandBtn" title="加宽面板 (540px)" aria-label="切换面板宽窄" aria-pressed="false"></button>
+        <button type="button" class="anno-head-icon-btn" id="aiQuickSettingsBtn" title="AI 模型与接口设置" aria-label="前往 AI 设置">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+        </button>`;
+      if (closeBtn && closeBtn.parentNode === head) {
+        head.insertBefore(tools, closeBtn);
+      } else {
+        head.appendChild(tools);
+      }
+
+      tools.querySelector("#aiHeaderProfileSelect")?.addEventListener("change", (e) => {
+        const nextId = e.target.value;
+        const switched = auth?.setActivePersonalAiProfile?.(nextId);
+        if (switched) {
+          onToast?.(`已切换 AI 槽位：${switched.name}${switched.model ? ` (${switched.model})` : ""}`);
+        }
+        renderPanel();
+      });
+
+      tools.querySelector("#aiClearChatBtn")?.addEventListener("click", () => {
+        aiHistory = [];
+        renderPanel();
+        onToast?.("已清空当前对话");
+      });
+
+      tools.querySelector("#readerSideExpandBtn")?.addEventListener("click", () => {
+        toggleSidePanelExpand();
+      });
+
+      tools.querySelector("#aiQuickSettingsBtn")?.addEventListener("click", () => {
+        openAiSettings();
+      });
+    }
+
+    applySidePanelWidth(sidePanelWidth, { persist: false });
+    syncSidePanelHeaderTools();
+  }
+
+  function syncSidePanelHeaderTools() {
+    const tools = $("#annoAiHeadTools");
+    if (!tools) return;
+    const isAiTab = panelTab === "ai";
+    tools.hidden = !isAiTab;
+
+    const sel = $("#aiHeaderProfileSelect");
+    if (sel) {
+      const rt = auth?.getAiRuntime?.() || {};
+      const profiles = auth?.getPersonalAiProfiles?.() || [];
+      const activeProfile = auth?.getPersonalAiConfig?.() || {};
+      const activeId = activeProfile.id || rt.activeProfileId || "";
+      if (profiles.length > 0) {
+        sel.hidden = false;
+        sel.innerHTML = profiles
+          .map((p) => {
+            const label = p.name && p.model ? `${p.name} · ${p.model}` : p.model || p.name || "未命名";
+            const vis = p.visionOk === true ? " ✓" : "";
+            const isSel = p.id === activeId ? " selected" : "";
+            return `<option value="${esc(p.id)}"${isSel}>${esc(label + vis)}</option>`;
+          })
+          .join("");
+        if (activeId) sel.value = activeId;
+      } else {
+        sel.hidden = true;
+        sel.innerHTML = "";
+      }
+    }
+
+    const clearBtn = $("#aiClearChatBtn");
+    if (clearBtn) {
+      clearBtn.hidden = aiHistory.length === 0;
+    }
+
+    updateExpandButtonState();
+  }
 
   function openAiSettings() {
     if (typeof onOpenSettings === "function") {
@@ -945,6 +1154,8 @@ export function createAnnotationManager({
     const aiBody = $("#readerAiTabBody");
     if (notesBody) notesBody.hidden = tab !== "notes";
     if (aiBody) aiBody.hidden = tab !== "ai";
+    applySidePanelWidth(sidePanelWidth, { persist: false });
+    syncSidePanelHeaderTools();
     renderPanel();
     // Auto-refit PDF canvas slightly after grid expands/shrinks so formulas stay unclipped
     if (isPdf && window.innerWidth >= 960) {
@@ -1572,203 +1783,150 @@ export function createAnnotationManager({
     }
 
     if (aiBody) {
+      syncSidePanelHeaderTools();
       const rt = auth?.getAiRuntime?.() || {};
-      const personalProfiles = auth?.getPersonalAiProfiles?.() || [];
-      const activeProfile = auth?.getPersonalAiConfig?.() || {};
       const readyLive = Boolean(rt.canUseLive);
-      const curPg = pendingSnip?.page || getCurrentPage?.() || 1;
-      const itemCnt = countItems(data);
-      const qInfo = auth?.getAiQuotaInfo?.() || { used: 0, quota: 20, unlimited: true };
       const isLoggedIn = Boolean(auth?.getState?.().session);
-
-      let statusText = "未配置 AI 模型";
-      if (rt.hasPersonalKey) {
-        const profLabel = rt.activeProfileName ? `${rt.activeProfileName} · ` : "";
-        statusText = `⚡ 个人配置 · ${profLabel}${rt.model} (${rt.protocolLabel || "OpenAI 兼容"})`;
-      } else if (rt.cloudReady) {
-        statusText = `☁ 学院云端 · ${rt.model || "AI 助教"}${rt.protocolLabel ? ` (${rt.protocolLabel})` : ""}`;
-      } else if (readyLive) {
-        statusText = `⚡ ${rt.modelLabel || rt.model || "已连接"}`;
-      }
-
-      const channelBadgeText = rt.hasPersonalKey
-        ? rt.channelMode === "proxy"
-          ? "🛡 无痕代理"
-          : "⚡ 浏览器直连"
-        : rt.cloudReady
-          ? isLoggedIn
-            ? !qInfo.unlimited
-              ? `今日 ${qInfo.used}/${qInfo.quota}`
-              : "☁ 学院云端"
-            : "需登录学号"
-          : "";
-
       const showCloudLoginHint = Boolean(!rt.hasPersonalKey && rt.cloudReady && !isLoggedIn);
       const renderSeq = ++aiRenderSeq;
       const msgCount = aiHistory.length;
 
-      const chatMessagesHtml = msgCount
-        ? aiHistory
-            .map((m, idx) => {
-              if (m.role === "user") {
-                return `<div class="anno-ai-msg is-user"><strong>我</strong>${
-                  m.imageDataUrl ? `<img class="anno-ai-msg-img" src="${m.imageDataUrl}" alt="提问截图" />` : ""
-                }<div class="anno-ai-msg-body anno-ai-msg-body--plain">${esc(m.content).replace(/\n/g, "<br />")}</div></div>`;
-              }
-              if (m.isConfigHint) {
-                return `<div class="anno-ai-msg is-assistant"><strong>AI 助教</strong><div class="anno-ai-msg-body">${renderAiReplyHtml(
-                  m.content
-                )}</div><div class="anno-ai-error-actions"><button type="button" class="btn-primary btn-xs" data-ai-open-settings="1">⚙ 前往设置页配置 AI 模型</button></div></div>`;
-              }
-              if (m.isError) {
-                const hint =
-                  m.errorCode === "CORS_BLOCKED"
-                    ? "排查提示：该中转站未放开浏览器跨域。登录学号即可自动启用 Cloudflare 无痕代理转发，或前往设置页切换支持跨域的接口。"
-                    : "排查提示：请确认协议类型（OpenAI / Responses / Claude / Gemini）、Base URL、模型名与 API Key 是否匹配。";
-                return `<div class="anno-ai-msg is-assistant is-error"><strong>AI 助教 · 连接异常</strong><div class="anno-ai-msg-body">${renderAiReplyHtml(
-                  m.content
-                )}<p class="anno-ai-error-hint">${esc(hint)}</p></div><div class="anno-ai-error-actions"><button type="button" class="btn-soft btn-xs" data-ai-open-settings="1">⚙ 去设置页检测连接</button>${
-                  m.errorCode === "CORS_BLOCKED" && !isLoggedIn
-                    ? `<button type="button" class="btn-primary btn-xs" data-ai-login-proxy="1">🔑 登录开启无痕代理</button>`
-                    : ""
-                }</div></div>`;
-              }
-              const parsed = extractThinkAndBody(m.content, m.reasoning);
-              const thinkHtml = parsed.reasoning
-                ? `<details class="anno-ai-think"><summary>🧠 查看推理思考过程</summary><div class="anno-ai-think-body">${renderAiReplyHtml(
-                    parsed.reasoning
-                  )}</div></details>`
-                : "";
-              const bodyHtml = renderAiReplyHtml(parsed.body || m.content);
-              return `<div class="anno-ai-msg is-assistant"><strong>AI 助教</strong>${thinkHtml}<div class="anno-ai-msg-body">${bodyHtml}</div><div class="anno-ai-msg-actions"><button type="button" class="wb-snip-save-btn" data-ai-save-wb="${idx}">连同此解析收入错题本</button></div></div>`;
-            })
-            .join("")
-        : `<div class="anno-empty">点击上方「框选试卷题目发给 AI」，在卷面上按住拖动圈出任意题目，截图就会自动送到这里！<br/><br/>${
-            readyLive
-              ? "已连接 AI 模型，支持多轮连续追问与公式排版渲染。"
-              : `配置你的个人 AI Key 即可免登录直接对话讲题；当前也可一键复制截图和提问词。<div style="margin-top:10px"><button type="button" class="btn-primary btn-xs" data-ai-open-settings="1">⚙ 去设置页配置个人 AI</button></div>`
-          }</div>`;
+      const STARTER_CHIPS = [
+        { label: "讲解思路", prompt: "请先讲解这道题考查的核心知识点与解题突破口，思路讲清楚。" },
+        { label: "详细步骤", prompt: "请给出这道题规范、有条理的分步解答与关键公式推导。" },
+        { label: "检查错因", prompt: "我在图中勾画了自己的做法或疑问，请帮我检查哪里可能出错或漏了条件。" },
+        { label: "举一反三", prompt: "请根据这道题出 1 道同难度的变式巩固题，并给出简要提示。" },
+      ];
 
-      const profileSelectHtml = personalProfiles.length
-        ? `<select class="anno-ai-profile-select" id="aiProfileSelect" aria-label="切换个人 AI 模型配置">${personalProfiles
-            .map((p) => {
-              const tag = p.model ? `${p.name} · ${p.model}` : p.name;
-              const vis = p.visionOk === true ? " [识图✓]" : "";
-              const sel = p.id === (activeProfile.id || rt.activeProfileId) ? " selected" : "";
-              return `<option value="${esc(p.id)}"${sel}>${esc(tag + vis)}</option>`;
-            })
-            .join("")}</select>`
-        : "";
+      let chatContentHtml = "";
+      if (msgCount > 0) {
+        const renderedMsgs = aiHistory.map((m, idx) => {
+          if (m.role === "user") {
+            return `<div class="anno-ai-msg is-user">${
+              m.imageDataUrl ? `<img class="anno-ai-msg-img" src="${m.imageDataUrl}" alt="提问截图" />` : ""
+            }<div class="anno-ai-msg-body anno-ai-msg-body--plain">${esc(m.content).replace(/\n/g, "<br />")}</div></div>`;
+          }
+          if (m.isConfigHint) {
+            return `<div class="anno-ai-msg is-assistant"><div class="anno-ai-msg-body">${renderAiReplyHtml(
+              m.content
+            )}</div><div class="anno-ai-error-actions"><button type="button" class="btn-primary btn-xs" data-ai-open-settings="1">⚙ 前往设置 AI 模型</button></div></div>`;
+          }
+          if (m.isError) {
+            return `<div class="anno-ai-msg is-assistant is-error"><div class="anno-ai-msg-body">${renderAiReplyHtml(
+              m.content
+            )}</div><div class="anno-ai-error-actions"><button type="button" class="btn-soft btn-xs" data-ai-open-settings="1">⚙ 去设置页检测</button>${
+              m.errorCode === "CORS_BLOCKED" && !isLoggedIn
+                ? `<button type="button" class="btn-primary btn-xs" data-ai-login-proxy="1">登录开启无痕代理</button>`
+                : ""
+            }</div></div>`;
+          }
+          const parsed = extractThinkAndBody(m.content, m.reasoning);
+          const thinkHtml = parsed.reasoning
+            ? `<details class="anno-ai-think"><summary>查看推理过程</summary><div class="anno-ai-think-body">${renderAiReplyHtml(
+                parsed.reasoning
+              )}</div></details>`
+            : "";
+          const bodyHtml = renderAiReplyHtml(parsed.body || m.content);
+          return `<div class="anno-ai-msg is-assistant">${thinkHtml}<div class="anno-ai-msg-body">${bodyHtml}</div><div class="anno-ai-msg-actions"><button type="button" class="anno-ai-msg-btn" data-ai-copy-msg="${idx}">复制</button><button type="button" class="anno-ai-msg-btn" data-ai-save-wb="${idx}">收入错题本</button></div></div>`;
+        });
+        if (aiBusy) {
+          renderedMsgs.push(
+            `<div class="anno-ai-msg is-assistant is-thinking"><div class="anno-ai-msg-body">思考中…</div></div>`
+          );
+        }
+        chatContentHtml = renderedMsgs.join("");
+      } else if (!readyLive) {
+        chatContentHtml = `
+          <div class="anno-ai-welcome">
+            <p class="anno-ai-welcome-title">配置个人 AI 模型即可直接框选讲题</p>
+            <button type="button" class="btn-primary btn-sm" data-ai-open-settings="1">⚙ 前往设置 AI 模型</button>
+          </div>`;
+      } else {
+        chatContentHtml = `
+          <div class="anno-ai-welcome">
+            <p class="anno-ai-welcome-title">${
+              showCloudLoginHint
+                ? "登录学号即用学院云端 AI，或自备个人 Key 直用"
+                : pendingSnip
+                  ? `已附第 ${pendingSnip.page} 页截图，选一个提问方式或直接输入`
+                  : isPdf
+                    ? "点下方「框选题目」圈题，或直接开始提问"
+                    : "直接输入你的问题，开启多轮讲解"
+            }</p>
+            ${
+              showCloudLoginHint
+                ? `<div class="anno-ai-welcome-actions">
+                    <button type="button" class="btn-primary btn-xs" id="aiPanelLoginBtn">学号登录</button>
+                    <button type="button" class="btn-soft btn-xs" data-ai-open-settings="1">⚙ 配置个人 Key</button>
+                  </div>`
+                : ""
+            }
+            <div class="anno-ai-starter-chips" aria-label="起始快捷提问">
+              ${STARTER_CHIPS.map(
+                (c) => `<button type="button" class="anno-ai-starter-chip" data-ai-chip="${esc(c.prompt)}">${esc(c.label)}</button>`
+              ).join("")}
+            </div>
+          </div>`;
+      }
+
+      const compactModelLabel = rt.hasPersonalKey
+        ? rt.model || rt.activeProfileName || "个人模型"
+        : rt.cloudReady
+          ? rt.model || "学院云端"
+          : readyLive
+            ? rt.model || "已连接"
+            : "";
+      const fullModelTooltip = rt.hasPersonalKey
+        ? `${rt.activeProfileName ? `${rt.activeProfileName} · ` : ""}${rt.model || ""} (${rt.protocolLabel || "OpenAI 兼容"})`
+        : rt.cloudReady
+          ? `学院云端 · ${rt.model || "AI 助教"}`
+          : compactModelLabel;
 
       aiBody.innerHTML = `
-        <div class="anno-ai-status-bar">
-          <div class="anno-ai-status-bar-top">
-            <span class="anno-ai-pill ${readyLive ? "is-live" : ""}" title="${esc(statusText)}">${esc(statusText)}</span>
-            ${channelBadgeText ? `<span class="ai-channel-pill tabular-nums">${esc(channelBadgeText)}</span>` : ""}
+        <div class="anno-ai-chat" id="aiChatLog">${chatContentHtml}</div>
+
+        <div class="anno-ai-composer">
+          ${
+            pendingSnip
+              ? `<div class="anno-snip-chip">
+                  <img class="anno-snip-chip-thumb" src="${pendingSnip.dataUrl}" alt="第 ${pendingSnip.page} 页截屏" width="28" height="28" />
+                  <span class="anno-snip-chip-text">第 ${pendingSnip.page} 页截屏</span>
+                  <button type="button" class="anno-snip-chip-btn" id="aiSaveSnipWbBtn" title="将此截图收入错题本">收错题</button>
+                  <button type="button" class="anno-snip-chip-close" id="aiClearSnipBtn" title="移除截图" aria-label="移除截图">×</button>
+                </div>`
+              : ""
+          }
+          <textarea
+            id="aiQuestionInput"
+            class="anno-ai-textarea"
+            rows="3"
+            placeholder="问这题的任何问题…（Enter 发送，Shift+Enter 换行）"
+          >${esc(aiDraftText)}</textarea>
+          <div class="anno-ai-composer-foot">
+            <div class="anno-composer-left">
+              ${
+                isPdf
+                  ? `<button type="button" class="anno-composer-pill" id="aiStartSnipBtn" title="拖动框选试卷题目截图">✂ 框选题目</button>`
+                  : ""
+              }
+              ${
+                compactModelLabel
+                  ? `<span class="anno-composer-model" title="${esc(fullModelTooltip)}">${esc(compactModelLabel)}</span>`
+                  : ""
+              }
+            </div>
+            <button type="button" class="anno-composer-send" id="aiAskBtn" ${aiBusy ? "disabled" : ""}>${aiBusy ? "思考中…" : "发送"}</button>
           </div>
-          <div class="anno-ai-status-bar-actions">
-            ${profileSelectHtml}
-            <button type="button" class="anno-ai-settings-link" id="aiOpenSettingsBtn" title="前往个性化与 AI 设置页配置模型或切换协议">⚙ 设置 / 换模型</button>
-          </div>
-          <small>已关联当前文档${itemCnt ? `及 ${itemCnt} 处标记/笔记` : ""}${pendingSnip ? ` · 已附第 ${pendingSnip.page} 页截图` : ""}</small>
-        </div>
-
-        ${
-          showCloudLoginHint
-            ? `<div class="anno-snip-preview" style="text-align:center;gap:8px;padding:10px">
-                <small style="color:var(--ink-soft)">学院云端 AI 需登录学号使用；你也可以自备个人 AI Key 免登录直用</small>
-                <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
-                  <button type="button" class="btn-primary btn-xs" id="aiPanelLoginBtn">学号登录</button>
-                  <button type="button" class="btn-soft btn-xs" data-ai-open-settings="1">自备个人 Key</button>
-                </div>
-              </div>`
-            : ""
-        }
-
-        ${
-          isPdf
-            ? `<div class="anno-ai-quick">
-                <button type="button" class="btn-ai btn-sm anno-ai-snip-trigger" id="aiStartSnipBtn">
-                  <svg class="icon-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><rect x="8" y="8" width="8" height="8" rx="1" stroke-dasharray="2 2" /></svg>
-                  <span>${pendingSnip ? "重新框选试卷题目" : "框选试卷题目发给 AI"}</span>
-                </button>
-              </div>`
-            : ""
-        }
-
-        ${
-          pendingSnip
-            ? `<div class="anno-snip-preview anno-snip-bar">
-                <img src="${pendingSnip.dataUrl}" alt="框选的试卷题目截图" />
-                <div class="anno-snip-bar-top">
-                  <span>第 ${pendingSnip.page} 页 · ${pendingSnip.width}×${pendingSnip.height}</span>
-                  <button type="button" class="wb-snip-save-btn" id="aiSaveSnipWbBtn">加入错题本</button>
-                </div>
-                <div class="anno-snip-actions">
-                  <button type="button" class="link-btn" id="aiCopySnipImgBtn">复制图</button>
-                  <button type="button" class="link-btn" id="aiDlSnipImgBtn">下载</button>
-                  <button type="button" class="link-btn anno-snip-remove" id="aiClearSnipBtn">移除</button>
-                </div>
-              </div>`
-            : ""
-        }
-
-        <div class="anno-ai-chips" aria-label="快捷提问">
-          <button type="button" class="anno-ai-chip" data-ai-chip="请先讲解这道题考查的核心知识点与解题突破口，思路讲清楚。">讲解思路</button>
-          <button type="button" class="anno-ai-chip" data-ai-chip="请给出这道题规范、有条理的分步解答与关键公式推导。">详细步骤</button>
-          <button type="button" class="anno-ai-chip" data-ai-chip="我在图中勾画了自己的做法或疑问，请帮我检查哪里可能出错或漏了条件。">检查错因</button>
-          <button type="button" class="anno-ai-chip" data-ai-chip="请根据这道题出 1 道同难度的变式巩固题，并给出简要提示。">举一反三</button>
-        </div>
-
-        <div class="anno-ai-quick anno-ai-quick--row">
-          <button type="button" class="btn-soft btn-xs" id="aiCopyPromptBtn">复制提问词</button>
-          ${isPdf ? `<button type="button" class="btn-soft btn-xs" id="aiExportPngBtn">导出第 ${curPg} 页图</button>` : ""}
-        </div>
-
-        ${
-          msgCount > 0
-            ? `<div class="anno-ai-chat-head">
-                <span>多轮对话 · 已保留上下文</span>
-                <button type="button" class="anno-ai-clear-btn" id="aiClearChatBtn">清空对话</button>
-              </div>`
-            : ""
-        }
-
-        <div class="anno-ai-chat" id="aiChatLog">${chatMessagesHtml}</div>
-
-        <div class="anno-ai-input-wrap">
-          <textarea id="aiQuestionInput" rows="2" placeholder="${
-            msgCount > 0
-              ? "继续追问（自动带上上下文与原题，Ctrl+Enter 发送）…"
-              : "输入你想问这题的问题（已自动带上框选截图与页码，Ctrl+Enter 发送）…"
-          }"></textarea>
-          <button type="button" class="btn-primary btn-xs" id="aiAskBtn" ${aiBusy ? "disabled" : ""}>${aiBusy ? "思考中…" : "发送给 AI"}</button>
         </div>`;
 
-      aiBody.querySelector("#aiOpenSettingsBtn")?.addEventListener("click", () => openAiSettings());
       aiBody.querySelectorAll("[data-ai-open-settings]").forEach((btn) => {
         btn.addEventListener("click", () => openAiSettings());
       });
       aiBody.querySelectorAll("[data-ai-login-proxy]").forEach((btn) => {
         btn.addEventListener("click", () => onRequestLogin?.("student"));
       });
-      aiBody.querySelector("#aiProfileSelect")?.addEventListener("change", (e) => {
-        const nextId = e.target.value;
-        const switched = auth?.setActivePersonalAiProfile?.(nextId);
-        if (switched) {
-          onToast?.(`已切换 AI 配置：${switched.name}${switched.model ? ` (${switched.model})` : ""}`);
-        }
-        renderPanel();
-      });
-      aiBody.querySelector("#aiClearChatBtn")?.addEventListener("click", () => {
-        aiHistory = [];
-        renderPanel();
-        onToast?.("已清空当前 AI 对话");
-      });
       aiBody.querySelector("#aiPanelLoginBtn")?.addEventListener("click", () => onRequestLogin?.("student"));
-      aiBody.querySelector("#aiStartSnipBtn")?.addEventListener("click", () => {
-        startSnipTool();
-      });
+      aiBody.querySelector("#aiStartSnipBtn")?.addEventListener("click", () => startSnipTool());
       aiBody.querySelector("#aiClearSnipBtn")?.addEventListener("click", () => {
         pendingSnip = null;
         renderPanel();
@@ -1788,6 +1946,23 @@ export function createAnnotationManager({
           aiExplanation: "",
           thinking: draftQ,
           sourceType: "pdf",
+        });
+      });
+      aiBody.querySelectorAll("[data-ai-copy-msg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.aiCopyMsg);
+          const msg = aiHistory[idx];
+          if (!msg || msg.role !== "assistant") return;
+          const cleanBody = extractThinkAndBody(msg.content, msg.reasoning).body || msg.content || "";
+          if (!cleanBody) return;
+          if (typeof onCopy === "function") {
+            onCopy(cleanBody, "已复制 AI 回复");
+          } else {
+            navigator.clipboard
+              ?.writeText?.(cleanBody)
+              .then(() => onToast?.("已复制 AI 回复"))
+              .catch(() => onToast?.("复制失败，请手动选中复制"));
+          }
         });
       });
       aiBody.querySelectorAll("[data-ai-save-wb]").forEach((btn) => {
@@ -1824,48 +1999,55 @@ export function createAnnotationManager({
           });
         });
       });
-      aiBody.querySelector("#aiDlSnipImgBtn")?.addEventListener("click", () => {
-        if (!pendingSnip?.dataUrl) return;
-        fetch(pendingSnip.dataUrl)
-          .then((r) => r.blob())
-          .then((blob) => {
-            downloadBlob(blob, `${safeFileStem(data.docName)}_第${pendingSnip.page}页_框选题目.png`);
-            onToast?.("已下载框选题目截图");
-          });
-      });
-      aiBody.querySelector("#aiCopySnipImgBtn")?.addEventListener("click", async () => {
-        if (!pendingSnip?.dataUrl) return;
-        try {
-          const blob = await (await fetch(pendingSnip.dataUrl)).blob();
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          onToast?.("截图已复制，可直接 Ctrl+V 粘贴给 AI！");
-        } catch {
-          onToast?.("当前浏览器不支持直接复制图片，请点「下载」");
-        }
-      });
+
+      const qInput = aiBody.querySelector("#aiQuestionInput");
+      const syncTextareaHeight = () => {
+        if (!qInput) return;
+        qInput.style.height = "auto";
+        const nextH = Math.min(160, Math.max(58, qInput.scrollHeight));
+        qInput.style.height = `${nextH}px`;
+        qInput.style.overflowY = qInput.scrollHeight > 160 ? "auto" : "hidden";
+      };
+
+      if (qInput) {
+        if (aiDraftText) syncTextareaHeight();
+        qInput.addEventListener("input", () => {
+          aiDraftText = qInput.value;
+          syncTextareaHeight();
+        });
+        qInput.addEventListener("keydown", (e) => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+            e.preventDefault();
+            if (!aiBusy) sendAiQuestion(qInput.value || "");
+          } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            if (!aiBusy) sendAiQuestion(qInput.value || "");
+          }
+        });
+      }
+
       aiBody.querySelectorAll("[data-ai-chip]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const inp = aiBody.querySelector("#aiQuestionInput");
-          if (inp) {
-            inp.value = btn.dataset.aiChip;
-            inp.focus();
+          const prompt = btn.dataset.aiChip || "";
+          if (!prompt || aiBusy) return;
+          if (pendingSnip) {
+            sendAiQuestion(prompt);
+            return;
+          }
+          if (qInput) {
+            qInput.value = prompt;
+            aiDraftText = prompt;
+            syncTextareaHeight();
+            qInput.focus();
+            qInput.setSelectionRange?.(prompt.length, prompt.length);
           }
         });
       });
-      aiBody.querySelector("#aiCopyPromptBtn")?.addEventListener("click", () => {
-        const q = aiBody.querySelector("#aiQuestionInput")?.value || "";
-        onCopy?.(buildAiPrompt(q), "已复制 AI 复盘提问词，可直接粘贴到 Gemini / DeepSeek / Kimi");
-      });
-      aiBody.querySelector("#aiExportPngBtn")?.addEventListener("click", () => exportCurrentPagePng());
 
-      const qInput = aiBody.querySelector("#aiQuestionInput");
-      qInput?.addEventListener("keydown", (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !aiBusy) {
-          e.preventDefault();
-          sendAiQuestion(qInput.value || "");
-        }
+      aiBody.querySelector("#aiAskBtn")?.addEventListener("click", () => {
+        if (!aiBusy) sendAiQuestion(qInput?.value || "");
       });
-      aiBody.querySelector("#aiAskBtn")?.addEventListener("click", () => sendAiQuestion(qInput?.value || ""));
 
       // On-demand KaTeX math rendering for AI assistant bubbles & reasoning chains
       const chatLogEl = aiBody.querySelector("#aiChatLog");
@@ -1903,6 +2085,7 @@ export function createAnnotationManager({
   }
 
   async function sendAiQuestion(rawQ) {
+    if (aiBusy) return;
     const q = String(rawQ || "").trim();
     const snip = pendingSnip;
     const rt = auth?.getAiRuntime?.() || {};
@@ -1917,16 +2100,11 @@ export function createAnnotationManager({
     );
 
     if (!rt.canUseLive) {
-      onCopy?.(
-        fullPrompt,
-        snip
-          ? "尚未配置 AI 模型，已自动复制提问词！可点「复制图」发给大模型，或去设置页一键配置"
-          : "尚未配置 AI 模型，已自动复制复盘提问词！也可前往设置页一键配置个人 AI"
-      );
+      onCopy?.(fullPrompt, "尚未配置 AI 模型，已自动复制提问词；点击前往设置页一键配置");
       aiHistory.push({
         role: "assistant",
         content:
-          "当前尚未配置在线 AI 模型，已为你自动复制完整的结构化复盘提问词。\n\n前往 **个性化与 AI 设置** 填入任意主流接口（OpenAI / DeepSeek / Claude / Gemini / 中转站）并测通后，即可在这里直接多轮对话与公式排版讲题！",
+          "当前尚未配置在线 AI 模型，已为你复制提问词。前往 **个性化与 AI 设置** 配置任意主流接口后，即可直接多轮讲题！",
         isConfigHint: true,
       });
       renderPanel();
@@ -1964,6 +2142,7 @@ export function createAnnotationManager({
         imageDataUrl: snip?.dataUrl || "",
         page: msgPage,
       });
+      aiDraftText = "";
       aiBusy = true;
       renderPanel();
 
@@ -1991,15 +2170,10 @@ export function createAnnotationManager({
           onRequestLogin?.("student");
         } else if (err.code === "NO_LIVE_AI") {
           aiHistory.pop();
-          onCopy?.(
-            fullPrompt,
-            snip
-              ? "尚未连接在线 AI，已自动复制提问词！可点「复制图/下载」把截图一并发给大模型"
-              : "尚未配置在线 AI，已自动复制结构化提问词！"
-          );
+          onCopy?.(fullPrompt, "尚未配置在线 AI，已自动复制提问词；可前往设置页一键配置");
           aiHistory.push({
             role: "assistant",
-            content: "尚未配置在线 AI 模型，已自动复制提问词。你可以前往设置页一键配置个人 AI Key 并实测连通！",
+            content: "尚未配置在线 AI 模型，前往设置页配置个人 AI Key 并测通后即可直接对话。",
             isConfigHint: true,
           });
         } else {
@@ -2452,7 +2626,12 @@ export function createAnnotationManager({
       if (window.innerWidth < 960 && panelOpen && ribbonOpen) {
         toggleRibbon(false);
       }
+      if (window.innerWidth >= 960 && sidePanelWidth > getMaxSidePanelWidth()) {
+        applySidePanelWidth(sidePanelWidth, { persist: false });
+      }
     });
+
+    mountSidePanelChrome();
 
     window.addEventListener("beforeunload", (e) => {
       if (document.body.classList.contains("is-reader-active") && isDirty()) {
@@ -2476,11 +2655,13 @@ export function createAnnotationManager({
     undoStack = [];
     redoStacks.clear();
     aiHistory = [];
+    aiDraftText = "";
     pendingSnip = null;
     if (!isPdf && ribbonOpen) toggleRibbon(false);
     setTool("cursor");
     setColor(activeColor);
     updateBadges();
+    syncSidePanelHeaderTools();
     if (panelOpen) renderPanel();
   }
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AIAADC Study Portal v28 — Unified Auth, Student Roster & Multi-Protocol AI Engine
+   AIAADC Study Portal v29 — Unified Auth, Student Roster & Multi-Protocol AI Engine
    - Zero plaintext passwords in repo or localStorage (salted PBKDF2-SHA256!)
    - Multi-Protocol AI Client Engine:
      1) OpenAI Chat Completions (/v1/chat/completions)
@@ -1953,7 +1953,7 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     if (!cleanKey) throw new Error("请先填写 API Key 后再读取模型列表");
 
     const resolvedUrl = buildAiModelsUrl(cleanBase, proto);
-    const headers = {};
+    const headers = { Accept: "application/json" };
     if (proto === "anthropic-messages") {
       headers["x-api-key"] = cleanKey;
       headers["anthropic-version"] = "2023-06-01";
@@ -1967,6 +1967,20 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     let resp;
     try {
       resp = await fetchWithTimeout(resolvedUrl, { method: "GET", headers }, MODELS_TIMEOUT_MS);
+      // 兼容 New-API / One-API 等第三方中转站：anthropic-messages 的 /v1/models 往往要求 Bearer 鉴权（与后端 v2.2.1 一致）
+      if (resp.status === 401 && proto === "anthropic-messages") {
+        resp = await fetchWithTimeout(
+          resolvedUrl,
+          {
+            method: "GET",
+            headers: {
+              ...headers,
+              Authorization: `Bearer ${cleanKey}`,
+            },
+          },
+          MODELS_TIMEOUT_MS
+        );
+      }
     } catch (err) {
       if (isCorsOrNetworkError(err)) {
         const corsErr = new Error(

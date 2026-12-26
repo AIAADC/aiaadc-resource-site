@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AIAADC Study Portal v28 — Personalization & Multi-Protocol AI Studio
+   AIAADC Study Portal v29 — Personalization & Multi-Protocol AI Studio
    - 6 Curated Dual-Mode Themes (Amethyst / Cerulean / Celadon / Sakura / Amber / Obsidian)
    - Light / Dark / System Mode + Font Family / Size / Line Height + PDF Eye-Care Paper Filter + FX
    - Pure BYOK Multi-Profile AI Studio (Local Key + Zero-Trace Anti-CORS Proxy when Logged In)
@@ -341,8 +341,17 @@ function persistUiPrefs(prefs) {
 }
 
 /* ---------- Fallback Protocol URL Normalizers (100% aligned with auth.js & backend) ---------- */
+function sanitizeFallbackBaseUrl(baseUrl) {
+  let raw = String(baseUrl || "").trim().replace(/\/+$/, "");
+  if (!raw) return "";
+  if (!raw.startsWith("/") && !/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
+    raw = `https://${raw}`;
+  }
+  return raw;
+}
+
 function fallbackNormalizeAiEndpoint(baseUrl, protocol = "openai-chat", model = "") {
-  const raw = String(baseUrl || "").trim().replace(/\/+$/, "");
+  const raw = sanitizeFallbackBaseUrl(baseUrl);
   if (!raw) return "";
   const proto = String(protocol || "openai-chat").trim().toLowerCase();
 
@@ -379,7 +388,7 @@ function fallbackNormalizeAiEndpoint(baseUrl, protocol = "openai-chat", model = 
 }
 
 function fallbackBuildAiModelsUrl(baseUrl, protocol = "openai-chat") {
-  const raw = String(baseUrl || "").trim().replace(/\/+$/, "");
+  const raw = sanitizeFallbackBaseUrl(baseUrl);
   if (!raw) return "";
   const proto = String(protocol || "openai-chat").trim().toLowerCase();
 
@@ -550,6 +559,7 @@ export function initSettingsStudio({
   let modelFilterText = "";
   let visionOnly = false;
   let isFetchingModels = false;
+  let lastModelsFetchFailed = false;
   let isTestingAi = false;
   let testingKind = ""; // "text" | "vision"
   let isSavingAi = false;
@@ -1309,12 +1319,15 @@ export function initSettingsStudio({
 
   function renderModelCountText() {
     if (isFetchingModels) return "正在连接上游接口拉取模型列表…";
-    if (!discoveredModels.length) {
-      return "填好地址与 Key 后点击左侧按钮自动拉取；也支持直接手输模型 ID";
+    if (discoveredModels.length) {
+      const visionCnt = discoveredModels.filter((m) => m.vision).length;
+      const viaLabel = discoveredVia === "proxy" ? " · 经无痕防跨域代理" : discoveredVia === "direct" ? " · 浏览器直连" : "";
+      return `已读取 ${discoveredModels.length} 个模型（其中 ${visionCnt} 个支持识图）${viaLabel}`;
     }
-    const visionCnt = discoveredModels.filter((m) => m.vision).length;
-    const viaLabel = discoveredVia === "proxy" ? " · 经无痕防跨域代理" : discoveredVia === "direct" ? " · 浏览器直连" : "";
-    return `已读取 ${discoveredModels.length} 个模型（其中 ${visionCnt} 个支持识图）${viaLabel}`;
+    if (lastModelsFetchFailed) {
+      return "读取失败（请看下方提示或手动填写模型 ID）";
+    }
+    return "填好地址与 Key 后点击左侧按钮自动拉取；也支持直接手输模型 ID";
   }
 
   function renderModelListItems() {
@@ -1417,6 +1430,7 @@ export function initSettingsStudio({
     }
 
     isFetchingModels = true;
+    lastModelsFetchFailed = false;
     const btn = mount?.querySelector("#settingsFetchModelsBtn");
     if (btn) {
       btn.disabled = true;
@@ -1439,6 +1453,8 @@ export function initSettingsStudio({
       discoveredVia = res.via || "";
       modelFilterText = "";
       visionOnly = false;
+      isFetchingModels = false;
+      lastModelsFetchFailed = false;
       if (!discoveredModels.length) {
         onToast?.("接口已连通，但未返回可用模型列表，你可以直接在输入框手填模型 ID");
       } else {
@@ -1446,6 +1462,8 @@ export function initSettingsStudio({
       }
       renderAiSection();
     } catch (err) {
+      isFetchingModels = false;
+      lastModelsFetchFailed = true;
       const tip = buildErrorTroubleshooting(err?.message, formState.protocol, Boolean(st.session), st.isRemoteMode, false);
       lastTestResult = {
         status: "err",
@@ -1462,6 +1480,10 @@ export function initSettingsStudio({
       if (b) {
         b.disabled = false;
         b.textContent = "↻ 自动读取可用模型";
+      }
+      const c = mount?.querySelector("#settingsModelCount");
+      if (c) {
+        c.textContent = renderModelCountText();
       }
     }
   }
@@ -1700,6 +1722,7 @@ export function initSettingsStudio({
       auth?.clearPersonalAiConfig?.();
     }
     discoveredModels = [];
+    lastModelsFetchFailed = false;
     lastTestResult = null;
     showPostSaveBar = false;
     loadActivePersonalIntoForm();
@@ -1712,6 +1735,7 @@ export function initSettingsStudio({
     const isCloudScope = st.isAdmin && aiScope === "cloud";
     if (isCloudScope) {
       discoveredModels = [];
+      lastModelsFetchFailed = false;
       lastTestResult = null;
       showPostSaveBar = false;
       await fetchCloudConfigIfAdmin(true);
@@ -1722,6 +1746,7 @@ export function initSettingsStudio({
     }
     auth?.clearPersonalAiConfig?.();
     discoveredModels = [];
+    lastModelsFetchFailed = false;
     lastTestResult = null;
     showPostSaveBar = false;
     loadActivePersonalIntoForm();
@@ -1809,6 +1834,7 @@ export function initSettingsStudio({
         if (nextScope === aiScope) return;
         aiScope = nextScope;
         discoveredModels = [];
+        lastModelsFetchFailed = false;
         lastTestResult = null;
         showPostSaveBar = false;
         if (aiScope === "cloud") {
@@ -1837,6 +1863,7 @@ export function initSettingsStudio({
         if (!target) return;
         auth?.setActivePersonalAiProfile?.(id);
         discoveredModels = [];
+        lastModelsFetchFailed = false;
         lastTestResult = null;
         showPostSaveBar = false;
         loadProfileIntoForm(target);
@@ -1847,6 +1874,7 @@ export function initSettingsStudio({
 
       if (e.target.closest("#settingsAddProfileBtn")) {
         discoveredModels = [];
+        lastModelsFetchFailed = false;
         lastTestResult = null;
         showPostSaveBar = false;
         loadProfileIntoForm(null);
@@ -1880,6 +1908,7 @@ export function initSettingsStudio({
         formState.baseUrl = preset.baseUrl || "";
         if (prevUrl !== formState.baseUrl) {
           discoveredModels = [];
+          lastModelsFetchFailed = false;
           lastTestResult = null;
           formState.visionOk = false;
         }
@@ -1897,6 +1926,7 @@ export function initSettingsStudio({
         const nextProto = protoBtn.dataset.aiProtocol;
         if (!nextProto || nextProto === formState.protocol) return;
         formState.protocol = nextProto;
+        lastModelsFetchFailed = false;
         lastTestResult = null;
         formState.visionOk = false;
         renderAiSection();
@@ -2002,10 +2032,20 @@ export function initSettingsStudio({
       } else if (target.id === "settingsAiBaseUrl") {
         formState.baseUrl = target.value;
         formState.visionOk = false;
+        if (lastModelsFetchFailed) {
+          lastModelsFetchFailed = false;
+          const c = mount?.querySelector("#settingsModelCount");
+          if (c) c.textContent = renderModelCountText();
+        }
         updateResolvedUrlLive();
         updatePresetHighlightLive();
       } else if (target.id === "settingsAiKey") {
         formState.apiKey = target.value;
+        if (lastModelsFetchFailed) {
+          lastModelsFetchFailed = false;
+          const c = mount?.querySelector("#settingsModelCount");
+          if (c) c.textContent = renderModelCountText();
+        }
       } else if (target.id === "settingsAiModel") {
         formState.model = target.value;
         formState.visionOk = false;
