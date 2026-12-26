@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1B0E35" />
+    <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self';" />
     <meta
       name="description"
       content="华中科技大学人工智能与自动化学院学业发展与支持中心（AIAADC）学习资源库：32 个课程与专题目录、4,233 份课件真题与学长笔记（4.24 GB），支持目录树浏览、内置 PDF/PPT/Markdown 在线阅读、框选问 AI、收藏续读错题本、校园留言便签墙与资料投稿审核。"
@@ -36,12 +37,12 @@
     <link rel="icon" href="./assets/brand/favicon.png" type="image/png" />
 
     <!-- Strict 5-Layer v4 Stylesheet Order -->
-    <link rel="stylesheet" href="./styles/tokens.css" />
-    <link rel="stylesheet" href="./styles/base.css" />
-    <link rel="stylesheet" href="./styles/motion.css" />
-    <link rel="stylesheet" href="./styles/layout.css" />
-    <link rel="stylesheet" href="./styles/components.css" />
-    <link rel="stylesheet" href="./styles/wrongbook.css" />
+    <link rel="stylesheet" href="./styles/tokens.css?v=26" />
+    <link rel="stylesheet" href="./styles/base.css?v=26" />
+    <link rel="stylesheet" href="./styles/motion.css?v=26" />
+    <link rel="stylesheet" href="./styles/layout.css?v=26" />
+    <link rel="stylesheet" href="./styles/components.css?v=26" />
+    <link rel="stylesheet" href="./styles/wrongbook.css?v=26" />
   </head>
   <body>
     <!-- Ambient Living Aurora & Interactive Constellation Layer -->
@@ -194,7 +195,7 @@
                 </svg>
               </span>
               <span class="nav-label">全库文件</span>
-              <span class="sb-badge" id="badgeFiles">1,793</span>
+              <span class="sb-badge" id="badgeFiles">1,730</span>
             </button>
 
             <button
@@ -494,7 +495,7 @@
                     <span>总容量</span>
                   </div>
                   <div class="hero-metric">
-                    <strong id="statDocs" class="tabular-nums">1,793</strong>
+                    <strong id="statDocs" class="tabular-nums">1,730</strong>
                     <span>可检索文档</span>
                   </div>
                 </div>
@@ -629,6 +630,7 @@
                     <button class="subject-chip" type="button" data-open-repo="Probability-and-Statistics">概率论与数理统计</button>
                     <button class="subject-chip" type="button" data-open-repo="C-Programming-Language">C 语言</button>
                     <button class="subject-chip" type="button" data-open-repo="Physics-1">大学物理（上）</button>
+                    <button class="subject-chip" type="button" data-open-repo="Circuit-Theory">电路理论</button>
                     <button class="subject-chip" type="button" data-open-repo="Resources-for-freshman-in-AIA" data-open-dir="大学英语">大学英语</button>
                     <button class="subject-chip" type="button" data-open-repo="Resources-for-freshman-in-AIA" data-open-dir="思想道德与法治">思修</button>
                   </div>
@@ -649,7 +651,6 @@
                   </div>
                   <div class="matrix-chips">
                     <button class="subject-chip" type="button" data-open-repo="Physics-2">大学物理（下）</button>
-                    <button class="subject-chip" type="button" data-open-repo="Circuit-Theory">电路理论</button>
                     <button class="subject-chip" type="button" data-open-repo="Digital-circuit">数字电路</button>
                     <button class="subject-chip" type="button" data-open-repo="Analog-Electronics-Technology">模拟电子技术</button>
                     <button class="subject-chip" type="button" data-open-repo="Data-Structure">数据结构</button>
@@ -1170,7 +1171,7 @@
                     <option value="大一">大一课程</option>
                     <option value="大二">大二课程</option>
                     <option value="大三">大三课程</option>
-                    <option value="专题">通用与专题</option>
+                    <option value="专题">笔记与专题</option>
                   </select>
                   <select id="fileRepoSelect" class="files-filter-select" aria-label="按课程筛选">
                     <option value="">全部课程</option>
@@ -1181,6 +1182,7 @@
                     <option value="exam">真题试卷</option>
                     <option value="sol">答案与解析</option>
                     <option value="lab">实验·作业·代码</option>
+                    <option value="other">教材与其他</option>
                   </select>
                   <select id="fileSortSelect" class="files-filter-select" aria-label="排序方式">
                     <option value="default">默认排序</option>
@@ -2642,6 +2644,6 @@
     <!-- Live Status Toast -->
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-    <script src="./app.js" type="module"></script>
+    <script src="./app.js?v=26" type="module"></script>
   </body>
 </html>

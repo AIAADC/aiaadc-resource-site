@@ -525,9 +525,13 @@ html[data-theme="dark"] .btn-primary {
   font-size: 12px;
   font-weight: 600;
   background: var(--gold-soft);
-  color: var(--gold-ink);
+  color: #4D4168;
   border: 1px solid var(--gold-border);
   font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="dark"] .status-pill {
+  color: var(--gold-ink);
 }
 
 .status-badge {
@@ -571,7 +575,11 @@ html[data-theme="dark"] .btn-primary {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: var(--bg-subtle);
-  color: var(--muted);
+  color: #4D4168;
+}
+
+html[data-theme="dark"] .count-badge {
+  color: #D8CEEE;
 }
 
 .ext-badge {
@@ -760,6 +768,9 @@ textarea::placeholder {
 select,
 input[type="text"],
 input[type="password"],
+input[type="number"],
+input[type="url"],
+input[type="email"],
 input[type="search"]:not(.search-field input):not(.cmd-search-input),
 textarea {
   background: var(--surface);
@@ -771,6 +782,19 @@ textarea {
   line-height: 1.5;
   outline: 0;
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+html[data-theme="dark"] select,
+html[data-theme="dark"] input[type="text"],
+html[data-theme="dark"] input[type="password"],
+html[data-theme="dark"] input[type="number"],
+html[data-theme="dark"] input[type="url"],
+html[data-theme="dark"] input[type="email"],
+html[data-theme="dark"] input[type="search"]:not(.search-field input):not(.cmd-search-input),
+html[data-theme="dark"] textarea {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(196, 162, 255, 0.22);
+  color: #F6F2FE;
 }
 
 select {
@@ -785,6 +809,10 @@ select option {
 select:focus,
 input[type="text"]:focus,
 input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="url"]:focus,
+input[type="email"]:focus,
+input[type="search"]:not(.search-field input):not(.cmd-search-input):focus,
 textarea:focus {
   border-color: var(--purple);
   box-shadow: 0 0 0 3px var(--purple-ring);

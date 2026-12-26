@@ -33,6 +33,11 @@ export const WB_DIFFICULTY_LABELS = Object.freeze({
 
 const STORAGE_PREFIX = "aiaadc-wrongbook-v1::";
 const PENDING_DEL_PREFIX = "aiaadc-wrongbook-del-v1::";
+const IDB_NAME = "aiaadc-wb-media-v1";
+const IDB_VERSION = 1;
+const IDB_STORE = "snips";
+const IDB_PTR_PREFIX = "idb://";
+const STORAGE_QUOTA_ERROR_MSG = "浏览器本地存储空间不足，请先导出备份或清理部分旧图后再保存";
 const PACK_FORMAT = "aiaadc-wrongbook-pack";
 const PACK_VERSION = 1;
 
@@ -83,8 +88,19 @@ function getStorage() {
     if (typeof localStorage !== "undefined" && localStorage) {
       return localStorage;
     }
-  } catch {
-    // Ignore restricted storage access
+  } catch (err) {
+    // Browser actively blocked localStorage (e.g., strict privacy mode)
+    return {
+      getItem() {
+        return null;
+      },
+      setItem() {
+        throw err;
+      },
+      removeItem() {
+        // ignore
+      },
+    };
   }
   return {
     getItem(k) {
@@ -116,6 +132,194 @@ function writeStorageJson(key, val) {
     console.warn("[AIAADC Wrongbook] localStorage write failed:", err);
     return { ok: false, error: err };
   }
+}
+
+/* ---------- Zero-Dependency IndexedDB Media Store (aiaadc-wb-media-v1 / snips) ---------- */
+
+let cachedIdbFactory = null;
+let cachedIdbPromise = null;
+
+function makeQuotaError(cause) {
+  const err = new Error(STORAGE_QUOTA_ERROR_MSG);
+  err.code = "STORAGE_QUOTA_EXCEEDED";
+  if (cause) err.cause = cause;
+  return err;
+}
+
+function mediaKey(scope, entryId) {
+  return `${scope || "guest"}::${entryId}`;
+}
+
+function getIndexedDB() {
+  try {
+    if (typeof indexedDB !== "undefined" && indexedDB && typeof indexedDB.open === "function") {
+      return indexedDB;
+    }
+  } catch {
+    // Ignore restricted IndexedDB access
+  }
+  return null;
+}
+
+function openMediaDb() {
+  const idb = getIndexedDB();
+  if (!idb) {
+    cachedIdbFactory = null;
+    cachedIdbPromise = null;
+    return Promise.resolve(null);
+  }
+  if (cachedIdbPromise && cachedIdbFactory === idb) {
+    return cachedIdbPromise;
+  }
+  cachedIdbFactory = idb;
+  cachedIdbPromise = new Promise((resolve) => {
+    try {
+      const req = idb.open(IDB_NAME, IDB_VERSION);
+      if (!req) {
+        cachedIdbPromise = null;
+        resolve(null);
+        return;
+      }
+      req.onupgradeneeded = () => {
+        try {
+          const db = req.result;
+          if (db && (!db.objectStoreNames || !db.objectStoreNames.contains(IDB_STORE))) {
+            db.createObjectStore(IDB_STORE);
+          }
+        } catch {
+          // ignore upgrade error; handled by req.onerror if fatal
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db) {
+          if (cachedIdbFactory === idb) cachedIdbPromise = null;
+          resolve(null);
+          return;
+        }
+        try {
+          db.onclose = () => {
+            if (cachedIdbFactory === idb) cachedIdbPromise = null;
+          };
+          db.onversionchange = () => {
+            try {
+              db.close?.();
+            } catch {
+              // ignore
+            }
+            if (cachedIdbFactory === idb) cachedIdbPromise = null;
+          };
+        } catch {
+          // ignore on minimal mocks
+        }
+        resolve(db);
+      };
+      req.onerror = () => {
+        if (cachedIdbFactory === idb) cachedIdbPromise = null;
+        resolve(null);
+      };
+      req.onblocked = () => {
+        if (cachedIdbFactory === idb) cachedIdbPromise = null;
+        resolve(null);
+      };
+    } catch {
+      if (cachedIdbFactory === idb) cachedIdbPromise = null;
+      resolve(null);
+    }
+  });
+  return cachedIdbPromise;
+}
+
+async function idbPutSnips(items) {
+  if (!Array.isArray(items) || !items.length) return { ok: true };
+  const db = await openMediaDb();
+  if (!db) return { ok: false, error: new Error("IndexedDB unavailable") };
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      resolve(res);
+    };
+    try {
+      const tx = db.transaction([IDB_STORE], "readwrite");
+      const store = tx.objectStore(IDB_STORE);
+      tx.oncomplete = () => finish({ ok: true });
+      tx.onerror = () => finish({ ok: false, error: tx.error || new Error("IndexedDB write failed") });
+      tx.onabort = () => finish({ ok: false, error: tx.error || new Error("IndexedDB write aborted") });
+      for (const item of items) {
+        const req = store.put(item.value, item.key);
+        if (req) {
+          req.onerror = () => finish({ ok: false, error: req.error || tx.error || new Error("IndexedDB put failed") });
+        }
+      }
+    } catch (err) {
+      cachedIdbPromise = null;
+      finish({ ok: false, error: err });
+    }
+  });
+}
+
+async function idbGetSnips(keys) {
+  const result = new Map();
+  if (!Array.isArray(keys) || !keys.length) return { ok: true, map: result };
+  const db = await openMediaDb();
+  if (!db) return { ok: false, map: result };
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      resolve({ ok, map: result });
+    };
+    try {
+      const tx = db.transaction([IDB_STORE], "readonly");
+      const store = tx.objectStore(IDB_STORE);
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+      for (const key of keys) {
+        const req = store.get(key);
+        if (req) {
+          req.onsuccess = () => {
+            if (typeof req.result === "string" && req.result) {
+              result.set(key, req.result);
+            }
+          };
+        }
+      }
+    } catch {
+      cachedIdbPromise = null;
+      finish(false);
+    }
+  });
+}
+
+async function idbDeleteSnips(keys) {
+  if (!Array.isArray(keys) || !keys.length) return true;
+  const db = await openMediaDb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+    try {
+      const tx = db.transaction([IDB_STORE], "readwrite");
+      const store = tx.objectStore(IDB_STORE);
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+      for (const key of keys) {
+        store.delete(key);
+      }
+    } catch {
+      cachedIdbPromise = null;
+      finish(false);
+    }
+  });
 }
 
 function utf8ByteLength(str) {
@@ -1069,21 +1273,21 @@ export function buildPrintableHtml(entries, opts = {}) {
             const blocks = [];
             if (e.thinking) {
               blocks.push(
-                `<div class="wb-note wb-note--thinking"><div class="wb-note-label">解题思路</div><div class="wb-note-text">${escapeHtml(e.thinking)}</div></div>`
+                `<div class="wb-note wb-note--thinking"><div class="wb-note-label">解题思路</div><div class="wb-note-text wb-note-body">${escapeHtml(e.thinking)}</div></div>`
               );
             }
             if (e.summary) {
               blocks.push(
-                `<div class="wb-note wb-note--summary"><div class="wb-note-label">方法总结 / 核心考点</div><div class="wb-note-text">${escapeHtml(e.summary)}</div></div>`
+                `<div class="wb-note wb-note--summary"><div class="wb-note-label">方法总结 / 核心考点</div><div class="wb-note-text wb-note-body">${escapeHtml(e.summary)}</div></div>`
               );
             }
             if (e.reflection) {
               blocks.push(
-                `<div class="wb-note wb-note--reflection"><div class="wb-note-label">避坑感悟 / 考前提醒</div><div class="wb-note-text">${escapeHtml(e.reflection)}</div></div>`
+                `<div class="wb-note wb-note--reflection"><div class="wb-note-label">避坑感悟 / 考前提醒</div><div class="wb-note-text wb-note-body">${escapeHtml(e.reflection)}</div></div>`
               );
             }
             const aiBlock = e.aiExplanation
-              ? `<div class="wb-note wb-note--ai"><div class="wb-note-label">AI 助教精讲留存</div><div class="wb-note-text">${escapeHtml(e.aiExplanation)}</div></div>`
+              ? `<div class="wb-note wb-note--ai"><div class="wb-note-label">AI 助教精讲留存</div><div class="wb-note-text wb-note-body">${escapeHtml(e.aiExplanation)}</div></div>`
               : "";
 
             bodyHtml =
@@ -1116,7 +1320,7 @@ export function buildPrintableHtml(entries, opts = {}) {
 
           return `
             <article class="wb-print-card ${masteryTone}">
-              <header class="wb-card-head">
+              <header class="wb-card-head wb-entry-meta">
                 <div class="wb-card-head-left">
                   <span class="wb-index-badge">#${numStr}</span>
                   <span class="wb-course-pill">${safeCourse}</span>
@@ -1243,11 +1447,17 @@ export function buildPrintableHtml(entries, opts = {}) {
       font-weight: 800;
       color: #ffffff;
       letter-spacing: 0.01em;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-width: 100%;
     }
     .masthead-sub {
       margin: 0 0 12px;
       font-size: 10pt;
       color: #e6dcf7;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-width: 100%;
     }
     .masthead-meta {
       display: flex;
@@ -1330,6 +1540,8 @@ export function buildPrintableHtml(entries, opts = {}) {
       padding: 13px 15px 11px;
       margin-bottom: 13px;
       box-shadow: 0 2px 8px rgba(38, 22, 70, 0.04);
+      max-width: 100%;
+      min-width: 0;
     }
     .wb-print-card.is-weak { border-left-color: #c83750; }
     .wb-print-card.is-mid { border-left-color: #6b42c2; }
@@ -1418,6 +1630,16 @@ export function buildPrintableHtml(entries, opts = {}) {
       line-height: 1.38;
       color: #1c1330;
       font-weight: 800;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .wb-entry-meta,
+    .wb-note-body,
+    .wb-entry-body {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-width: 100%;
     }
     .wb-tags {
       display: flex;
@@ -1457,7 +1679,7 @@ export function buildPrintableHtml(entries, opts = {}) {
     }
     .wb-notes-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 8px;
     }
     .wb-note {
@@ -1465,6 +1687,8 @@ export function buildPrintableHtml(entries, opts = {}) {
       padding: 8px 11px;
       border: 1px solid #e6e0f2;
       background: #fbfafe;
+      min-width: 0;
+      max-width: 100%;
     }
     .wb-note--thinking {
       border-left: 3px solid #4e3196;
@@ -1497,7 +1721,9 @@ export function buildPrintableHtml(entries, opts = {}) {
     .wb-note--reflection .wb-note-label { color: #a8263f; }
     .wb-note-text {
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
       word-break: break-word;
+      max-width: 100%;
       font-size: 9.8pt;
       color: #241d34;
       line-height: 1.6;
@@ -1829,6 +2055,10 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
   let currentScope = "";
   let entries = [];
   let pendingDeletes = new Set();
+  let pendingMediaIds = new Set();
+  let persistedIdbSnipMap = new Map();
+  let lastPersistedIdbFactory = null;
+  let hydrationPromise = Promise.resolve({ hydrated: 0, migrated: 0 });
   let syncState = "local"; // "synced" | "local" | "syncing" | "error"
   let lastSyncedAt = "";
   let lastSyncError = "";
@@ -1871,27 +2101,226 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     return `${PENDING_DEL_PREFIX}${scope || "guest"}`;
   }
 
-  function persistLocal() {
-    writeStorageJson(storageKey(), entries);
+  async function persistLocal(
+    targetEntries = entries,
+    { scope = currentScope, deletedIds = [], throwOnFailure = true } = {}
+  ) {
+    const activeScope = scope || "guest";
+    const idb = getIndexedDB();
+    if (idb !== lastPersistedIdbFactory) {
+      persistedIdbSnipMap.clear();
+      lastPersistedIdbFactory = idb;
+    }
+
+    const toPut = [];
+    const rollbackOps = [];
+    const idbConfirmedEntryIds = new Set();
+
+    for (const e of targetEntries) {
+      const key = mediaKey(activeScope, e.id);
+      if (e.snipDataUrl && e.snipDataUrl.startsWith("data:image/")) {
+        if (persistedIdbSnipMap.get(key) === e.snipDataUrl) {
+          idbConfirmedEntryIds.add(e.id);
+        } else {
+          toPut.push({ key, value: e.snipDataUrl, entryId: e.id });
+          rollbackOps.push({
+            key,
+            prevValue: persistedIdbSnipMap.has(key) ? persistedIdbSnipMap.get(key) : undefined,
+          });
+        }
+      } else if (!e.snipDataUrl && pendingMediaIds.has(e.id)) {
+        idbConfirmedEntryIds.add(e.id);
+      }
+    }
+
+    let idbWriteFailed = false;
+    let idbError = null;
+    if (toPut.length) {
+      const putRes = await idbPutSnips(toPut);
+      if (putRes.ok) {
+        for (const item of toPut) {
+          persistedIdbSnipMap.set(item.key, item.value);
+          idbConfirmedEntryIds.add(item.entryId);
+        }
+      } else {
+        idbWriteFailed = true;
+        idbError = putRes.error;
+      }
+    }
+
+    // Store ultra-lightweight "idb://${entryId}" pointers in localStorage; keep full data URLs in memory
+    const serializedEntries = targetEntries.map((e) => {
+      if (idbConfirmedEntryIds.has(e.id)) {
+        return {
+          ...e,
+          snipDataUrl: `${IDB_PTR_PREFIX}${e.id}`,
+        };
+      }
+      return { ...e };
+    });
+
+    const lsRes = writeStorageJson(storageKey(activeScope), serializedEntries);
+    if (!lsRes.ok) {
+      // Roll back any IDB mutations made during this failed persist call
+      if (rollbackOps.length && !idbWriteFailed) {
+        const delRollbackKeys = [];
+        const putRollbackItems = [];
+        for (const op of rollbackOps) {
+          if (op.prevValue === undefined) {
+            persistedIdbSnipMap.delete(op.key);
+            delRollbackKeys.push(op.key);
+          } else {
+            persistedIdbSnipMap.set(op.key, op.prevValue);
+            putRollbackItems.push({ key: op.key, value: op.prevValue });
+          }
+        }
+        if (delRollbackKeys.length) void idbDeleteSnips(delRollbackKeys);
+        if (putRollbackItems.length) void idbPutSnips(putRollbackItems);
+      }
+      if (throwOnFailure) {
+        throw makeQuotaError(lsRes.error || idbError);
+      }
+      return { ok: false, error: lsRes.error || idbError };
+    }
+
     const delArr = Array.from(pendingDeletes);
     if (delArr.length) {
-      writeStorageJson(pendingDeleteKey(), delArr);
+      writeStorageJson(pendingDeleteKey(activeScope), delArr);
     } else {
       try {
-        getStorage().removeItem(pendingDeleteKey());
+        getStorage().removeItem(pendingDeleteKey(activeScope));
       } catch {
         // ignore
       }
     }
+
+    if (deletedIds.length) {
+      const delKeys = deletedIds.map((id) => mediaKey(activeScope, id));
+      for (const k of delKeys) persistedIdbSnipMap.delete(k);
+      await idbDeleteSnips(delKeys);
+    }
+
+    return { ok: true, idbUsed: !idbWriteFailed && toPut.length > 0 };
   }
 
   function loadLocalForScope(scope) {
     const rawList = readStorageJson(storageKey(scope), []);
-    entries = Array.isArray(rawList)
-      ? sortEntriesDefault(rawList.map((item) => normalizeEntry(item)).slice(0, MAX_LOCAL_ENTRIES))
-      : [];
+    pendingMediaIds = new Set();
+    persistedIdbSnipMap = new Map();
+    const pendingPtrMap = new Map();
+    const legacyInlineIds = [];
+
+    if (Array.isArray(rawList)) {
+      const normalizedList = [];
+      for (const item of rawList.slice(0, MAX_LOCAL_ENTRIES)) {
+        const rawSnip =
+          typeof item?.snipDataUrl === "string"
+            ? item.snipDataUrl.trim()
+            : typeof item?.snip_data_url === "string"
+              ? item.snip_data_url.trim()
+              : "";
+        const normalized = normalizeEntry(item);
+        if (rawSnip.startsWith(IDB_PTR_PREFIX)) {
+          const refId = rawSnip.slice(IDB_PTR_PREFIX.length).trim();
+          pendingPtrMap.set(normalized.id, isValidSafeId(refId) ? refId : normalized.id);
+          pendingMediaIds.add(normalized.id);
+        } else if (normalized.snipDataUrl && normalized.snipDataUrl.startsWith("data:image/")) {
+          legacyInlineIds.push(normalized.id);
+        }
+        normalizedList.push(normalized);
+      }
+      entries = sortEntriesDefault(normalizedList);
+    } else {
+      entries = [];
+    }
+
     const rawDel = readStorageJson(pendingDeleteKey(scope), []);
     pendingDeletes = new Set(Array.isArray(rawDel) ? rawDel.filter((id) => isValidSafeId(id)) : []);
+    return { pendingPtrMap, legacyInlineIds };
+  }
+
+  async function hydrateScopeMedia(scope, gen, pendingPtrMap, legacyInlineIds) {
+    let hydratedCount = 0;
+    let migratedCount = 0;
+    const idb = getIndexedDB();
+    if (idb !== lastPersistedIdbFactory) {
+      persistedIdbSnipMap.clear();
+      lastPersistedIdbFactory = idb;
+    }
+
+    // 1. Batch hydrate all "idb://..." images from IndexedDB
+    if (pendingPtrMap.size > 0) {
+      const lookupList = [];
+      for (const [entryId, refId] of pendingPtrMap.entries()) {
+        lookupList.push({
+          entryId,
+          key: mediaKey(scope, refId),
+          canonicalKey: mediaKey(scope, entryId),
+        });
+      }
+      const fetched = await idbGetSnips(lookupList.map((x) => x.key));
+      if (gen !== scopeGeneration) return { hydrated: 0, migrated: 0 };
+
+      if (fetched.ok) {
+        for (const item of lookupList) {
+          if (!pendingMediaIds.has(item.entryId)) continue;
+          const cleanVal = sanitizeImageDataUrl(fetched.map.get(item.key), MAX_IMAGE_DECODED_BYTES);
+          pendingMediaIds.delete(item.entryId);
+          if (cleanVal) {
+            const target = entries.find((e) => e.id === item.entryId);
+            if (target && !target.snipDataUrl) {
+              target.snipDataUrl = cleanVal;
+              persistedIdbSnipMap.set(item.canonicalKey, cleanVal);
+              hydratedCount += 1;
+            }
+          }
+        }
+        if (hydratedCount > 0 && gen === scopeGeneration) {
+          notify();
+        }
+      }
+    }
+
+    // 2. Smoothly migrate legacy inline base64 images from localStorage into IndexedDB
+    if (legacyInlineIds.length > 0 && gen === scopeGeneration) {
+      const toMigrate = [];
+      for (const entryId of legacyInlineIds) {
+        const target = entries.find((e) => e.id === entryId);
+        if (target && target.snipDataUrl && target.snipDataUrl.startsWith("data:image/")) {
+          toMigrate.push({
+            key: mediaKey(scope, target.id),
+            value: target.snipDataUrl,
+            entryId: target.id,
+          });
+        }
+      }
+      if (toMigrate.length > 0) {
+        const putRes = await idbPutSnips(toMigrate);
+        if (putRes.ok && gen === scopeGeneration) {
+          for (const item of toMigrate) {
+            persistedIdbSnipMap.set(item.key, item.value);
+          }
+          migratedCount = toMigrate.length;
+          await persistLocal(entries, { scope, throwOnFailure: false });
+          if (hydratedCount === 0 && gen === scopeGeneration) {
+            notify();
+          }
+        }
+      }
+    }
+
+    return { hydrated: hydratedCount, migrated: migratedCount };
+  }
+
+  function startScopeLoad() {
+    const scope = currentScope;
+    const gen = scopeGeneration;
+    const { pendingPtrMap, legacyInlineIds } = loadLocalForScope(scope);
+    hydrationPromise = hydrateScopeMedia(scope, gen, pendingPtrMap, legacyInlineIds).catch((err) => {
+      console.warn("[AIAADC Wrongbook] IndexedDB media hydration failed:", err);
+      return { hydrated: 0, migrated: 0 };
+    });
+    return hydrationPromise;
   }
 
   function notify() {
@@ -1942,7 +2371,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     return data;
   }
 
-  function mergeCloudEntriesIntoLocal(cloudList, syncStartedAt = "") {
+  async function mergeCloudEntriesIntoLocal(cloudList, syncStartedAt = "", gen = scopeGeneration) {
     if (!Array.isArray(cloudList)) return;
     const normalized = cloudList
       .map((item) => normalizeEntry(item))
@@ -1961,8 +2390,14 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
         mergedMap.set(localItem.id, localItem);
       }
     }
-    entries = sortEntriesDefault(Array.from(mergedMap.values())).slice(0, MAX_LOCAL_ENTRIES);
-    persistLocal();
+    const sorted = sortEntriesDefault(Array.from(mergedMap.values()));
+    const nextEntries = sorted.slice(0, MAX_LOCAL_ENTRIES);
+    const nextIds = new Set(nextEntries.map((e) => e.id));
+    const removedIds = entries.filter((e) => !nextIds.has(e.id)).map((e) => e.id);
+    if (gen !== scopeGeneration) return;
+    entries = nextEntries;
+    for (const id of removedIds) pendingMediaIds.delete(id);
+    await persistLocal(entries, { scope: currentScope, deletedIds: removedIds, throwOnFailure: false });
   }
 
   function chunkEntriesForSync(list) {
@@ -2003,7 +2438,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
         }
       }
     }
-    if (gen === scopeGeneration) persistLocal();
+    if (gen === scopeGeneration) await persistLocal(entries, { scope: currentScope, throwOnFailure: false });
   }
 
   async function syncWithCloud() {
@@ -2027,6 +2462,11 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
 
     activeSyncPromise = (async () => {
       try {
+        await hydrationPromise;
+        if (gen !== scopeGeneration) {
+          return { ok: false, syncState, entries: getEntries() };
+        }
+
         await flushPendingDeletes(gen);
         if (gen !== scopeGeneration) {
           return { ok: false, syncState, entries: getEntries() };
@@ -2055,7 +2495,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
         }
 
         if (latestServerEntries) {
-          mergeCloudEntriesIntoLocal(latestServerEntries, syncStartedAt);
+          await mergeCloudEntriesIntoLocal(latestServerEntries, syncStartedAt, gen);
         }
 
         syncState = "synced";
@@ -2084,16 +2524,22 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     scopeGeneration += 1;
     activeSyncPromise = null;
     currentScope = deriveScope();
-    loadLocalForScope(currentScope);
+    const gen = scopeGeneration;
+    const hydrateP = startScopeLoad();
     const ctx = getApiContext();
     syncState = ctx.isAuthedRemote ? "syncing" : "local";
     lastSyncError = "";
     notify();
 
-    if (ctx.isAuthedRemote) {
-      return syncWithCloud();
-    }
-    return Promise.resolve({ ok: true, syncState, entries: getEntries() });
+    return hydrateP.then(() => {
+      if (gen !== scopeGeneration) {
+        return { ok: false, syncState, entries: getEntries() };
+      }
+      if (getApiContext().isAuthedRemote) {
+        return syncWithCloud();
+      }
+      return { ok: true, syncState, entries: getEntries() };
+    });
   }
 
   /* ---------- Read / Filter / Stats ---------- */
@@ -2144,7 +2590,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
       method,
       body: JSON.stringify(bodyObj),
     })
-      .then((res) => {
+      .then(async (res) => {
         if (gen !== scopeGeneration) return;
         if (res?.entry) {
           const remote = normalizeEntry(res.entry);
@@ -2152,9 +2598,10 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
           if (idx >= 0 && String(entries[idx].updatedAt) <= String(localUpdatedAt)) {
             entries[idx] = remote;
             entries = sortEntriesDefault(entries);
-            persistLocal();
+            await persistLocal(entries, { scope: currentScope, throwOnFailure: false });
           }
         }
+        if (gen !== scopeGeneration) return;
         syncState = "synced";
         lastSyncedAt = new Date().toISOString();
         lastSyncError = "";
@@ -2184,6 +2631,8 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
       compressedSnip = await compressImageDataUrl(rawSnip);
     }
 
+    const writeScope = currentScope;
+    const writeGen = scopeGeneration;
     const nowIso = new Date().toISOString();
     const existingIds = new Set(entries.map((e) => e.id));
     const candidateId = isValidSafeId(payload.id) && !existingIds.has(payload.id) ? payload.id : generateEntryId();
@@ -2199,9 +2648,23 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
       { id: candidateId, createdAt: nowIso, updatedAt: nowIso }
     );
 
+    const sortedNext = sortEntriesDefault([entry, ...entries]);
+    const trimmedNext = sortedNext.slice(0, MAX_LOCAL_ENTRIES);
+    const evictedIds = sortedNext.slice(MAX_LOCAL_ENTRIES).map((e) => e.id);
+
+    await persistLocal(trimmedNext, {
+      scope: writeScope,
+      deletedIds: evictedIds,
+      throwOnFailure: true,
+    });
+
+    if (writeGen !== scopeGeneration) {
+      return cloneEntry(entry);
+    }
+
     pendingDeletes.delete(entry.id);
-    entries = sortEntriesDefault([entry, ...entries]).slice(0, MAX_LOCAL_ENTRIES);
-    persistLocal();
+    for (const id of evictedIds) pendingMediaIds.delete(id);
+    entries = trimmedNext;
     notify();
 
     syncSingleEntryRemote("POST", "/api/wrongbook/entries", entryToApiSnake(entry), entry.id, entry.updatedAt);
@@ -2214,25 +2677,55 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
 
     const current = entries[idx];
     const nextPatch = { ...patch };
+    const snipExplicitlyTouched = "snipDataUrl" in nextPatch || "snip_data_url" in nextPatch;
 
-    if ("snipDataUrl" in nextPatch || "snip_data_url" in nextPatch) {
+    if (snipExplicitlyTouched) {
       const rawSnip = nextPatch.snipDataUrl ?? nextPatch.snip_data_url ?? "";
       nextPatch.snipDataUrl = rawSnip ? await compressImageDataUrl(rawSnip) : "";
       delete nextPatch.snip_data_url;
     }
 
+    const freshIdx = entries.findIndex((e) => e.id === id);
+    if (freshIdx < 0) return null;
+    const freshCurrent = entries[freshIdx];
+    const writeScope = currentScope;
+    const writeGen = scopeGeneration;
+
     const nowIso = new Date().toISOString();
     const updated = normalizeEntry({
-      ...current,
+      ...freshCurrent,
       ...nextPatch,
-      id: current.id,
-      createdAt: current.createdAt,
+      id: freshCurrent.id,
+      createdAt: freshCurrent.createdAt,
       updatedAt: nowIso,
     });
 
-    entries[idx] = updated;
-    entries = sortEntriesDefault(entries);
-    persistLocal();
+    const nextEntries = [...entries];
+    nextEntries[freshIdx] = updated;
+    const sortedNext = sortEntriesDefault(nextEntries);
+
+    const wasPendingMedia = pendingMediaIds.has(id);
+    const clearedMedia = snipExplicitlyTouched && !updated.snipDataUrl;
+    if (snipExplicitlyTouched) {
+      pendingMediaIds.delete(id);
+    }
+
+    try {
+      await persistLocal(sortedNext, {
+        scope: writeScope,
+        deletedIds: clearedMedia ? [id] : [],
+        throwOnFailure: true,
+      });
+    } catch (err) {
+      if (wasPendingMedia) pendingMediaIds.add(id);
+      throw err;
+    }
+
+    if (writeGen !== scopeGeneration) {
+      return cloneEntry(updated);
+    }
+
+    entries = sortedNext;
     notify();
 
     syncSingleEntryRemote(
@@ -2245,35 +2738,42 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     return cloneEntry(updated);
   }
 
-  function deleteEntry(id) {
+  async function deleteEntry(id) {
     const idx = entries.findIndex((e) => e.id === id);
     if (idx < 0) return false;
 
+    const writeScope = currentScope;
     entries.splice(idx, 1);
+    pendingMediaIds.delete(id);
     const ctx = getApiContext();
     if (ctx.isAuthedRemote) {
       pendingDeletes.add(id);
     }
-    persistLocal();
+    await persistLocal(entries, {
+      scope: writeScope,
+      deletedIds: [id],
+      throwOnFailure: false,
+    });
     notify();
 
     if (ctx.isAuthedRemote) {
       const gen = scopeGeneration;
       apiFetch(`/api/wrongbook/entries/${encodeURIComponent(id)}`, { method: "DELETE" })
-        .then(() => {
+        .then(async () => {
           if (gen !== scopeGeneration) return;
           pendingDeletes.delete(id);
-          persistLocal();
+          await persistLocal(entries, { scope: currentScope, throwOnFailure: false });
+          if (gen !== scopeGeneration) return;
           syncState = "synced";
           lastSyncedAt = new Date().toISOString();
           lastSyncError = "";
           notify();
         })
-        .catch((err) => {
+        .catch(async (err) => {
           if (gen !== scopeGeneration) return;
           if (err?.status === 404) {
             pendingDeletes.delete(id);
-            persistLocal();
+            await persistLocal(entries, { scope: currentScope, throwOnFailure: false });
             return;
           }
           syncState = err?.status === 401 ? "local" : "error";
@@ -2285,11 +2785,13 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     return true;
   }
 
-  function importFromLegacyNotes(studyHub) {
+  async function importFromLegacyNotes(studyHub) {
     if (!studyHub || typeof studyHub.collectErrorNotebook !== "function") return 0;
     const docs = studyHub.collectErrorNotebook();
     if (!Array.isArray(docs) || !docs.length) return 0;
 
+    const activeScope = currentScope || deriveScope();
+    const scopeHash = fingerprintHash(activeScope).slice(0, 8);
     const existingIds = new Set(entries.map((e) => e.id));
     const existingKeys = new Set();
     for (const e of entries) {
@@ -2318,9 +2820,11 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
         if (!text) continue;
         const page = clampInt(item?.page ?? 1, 1, 9999, 1);
         const dedupSig = `${docKey}|${page}|${text}`;
-        const legacyId = `wb_leg_${fingerprintHash(dedupSig)}`;
+        const itemHash = fingerprintHash(dedupSig);
+        const legacyId = `wb_leg_${scopeHash}_${itemHash}`;
+        const oldLegacyId = `wb_leg_${itemHash}`;
 
-        if (existingIds.has(legacyId) || existingKeys.has(dedupSig)) {
+        if (existingIds.has(legacyId) || existingIds.has(oldLegacyId) || existingKeys.has(dedupSig)) {
           continue;
         }
 
@@ -2369,8 +2873,22 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
 
     if (!newlyAdded.length) return 0;
 
-    entries = sortEntriesDefault([...newlyAdded, ...entries]).slice(0, MAX_LOCAL_ENTRIES);
-    persistLocal();
+    const writeScope = currentScope;
+    const writeGen = scopeGeneration;
+    const sortedNext = sortEntriesDefault([...newlyAdded, ...entries]);
+    const trimmedNext = sortedNext.slice(0, MAX_LOCAL_ENTRIES);
+    const evictedIds = sortedNext.slice(MAX_LOCAL_ENTRIES).map((e) => e.id);
+
+    await persistLocal(trimmedNext, {
+      scope: writeScope,
+      deletedIds: evictedIds,
+      throwOnFailure: true,
+    });
+
+    if (writeGen !== scopeGeneration) return newlyAdded.length;
+
+    for (const id of evictedIds) pendingMediaIds.delete(id);
+    entries = trimmedNext;
     notify();
 
     if (getApiContext().isAuthedRemote) {
@@ -2503,8 +3021,16 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
       if (returnedEntries.length) {
         const map = new Map(entries.map((e) => [e.id, e]));
         for (const item of returnedEntries) map.set(item.id, item);
-        entries = sortEntriesDefault(Array.from(map.values())).slice(0, MAX_LOCAL_ENTRIES);
-        persistLocal();
+        const sortedNext = sortEntriesDefault(Array.from(map.values()));
+        const trimmedNext = sortedNext.slice(0, MAX_LOCAL_ENTRIES);
+        const evictedIds = sortedNext.slice(MAX_LOCAL_ENTRIES).map((e) => e.id);
+        await persistLocal(trimmedNext, {
+          scope: currentScope,
+          deletedIds: evictedIds,
+          throwOnFailure: false,
+        });
+        for (const id of evictedIds) pendingMediaIds.delete(id);
+        entries = trimmedNext;
         notify();
       }
       // Refresh authoritative list from cloud
@@ -2552,9 +3078,21 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     }
 
     if (added.length) {
-      entries = sortEntriesDefault([...added, ...entries]).slice(0, MAX_LOCAL_ENTRIES);
-      persistLocal();
-      notify();
+      const writeScope = currentScope;
+      const writeGen = scopeGeneration;
+      const sortedNext = sortEntriesDefault([...added, ...entries]);
+      const trimmedNext = sortedNext.slice(0, MAX_LOCAL_ENTRIES);
+      const evictedIds = sortedNext.slice(MAX_LOCAL_ENTRIES).map((e) => e.id);
+      await persistLocal(trimmedNext, {
+        scope: writeScope,
+        deletedIds: evictedIds,
+        throwOnFailure: true,
+      });
+      if (writeGen === scopeGeneration) {
+        for (const id of evictedIds) pendingMediaIds.delete(id);
+        entries = trimmedNext;
+        notify();
+      }
     }
 
     return {
@@ -2587,7 +3125,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     return json;
   }
 
-  function importJsonPack(rawText) {
+  async function importJsonPack(rawText) {
     let parsed = rawText;
     if (typeof rawText === "string") {
       const cleanStr = rawText.replace(/^\uFEFF/, "").trim();
@@ -2673,11 +3211,25 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     }
 
     if (added.length) {
-      entries = sortEntriesDefault([...added, ...entries]).slice(0, MAX_LOCAL_ENTRIES);
-      persistLocal();
-      notify();
-      if (getApiContext().isAuthedRemote) {
-        syncWithCloud();
+      const writeScope = currentScope;
+      const writeGen = scopeGeneration;
+      const sortedNext = sortEntriesDefault([...added, ...entries]);
+      const trimmedNext = sortedNext.slice(0, MAX_LOCAL_ENTRIES);
+      const evictedIds = sortedNext.slice(MAX_LOCAL_ENTRIES).map((e) => e.id);
+
+      await persistLocal(trimmedNext, {
+        scope: writeScope,
+        deletedIds: evictedIds,
+        throwOnFailure: true,
+      });
+
+      if (writeGen === scopeGeneration) {
+        for (const id of evictedIds) pendingMediaIds.delete(id);
+        entries = trimmedNext;
+        notify();
+        if (getApiContext().isAuthedRemote) {
+          syncWithCloud();
+        }
       }
     }
 
@@ -2711,9 +3263,14 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
 
   /* ---------- Initial Hydration ---------- */
   currentScope = deriveScope();
-  loadLocalForScope(currentScope);
+  const initGen = scopeGeneration;
+  const initHydration = startScopeLoad();
   if (getApiContext().isAuthedRemote) {
-    Promise.resolve().then(() => syncWithCloud());
+    Promise.resolve()
+      .then(() => initHydration)
+      .then(() => {
+        if (initGen === scopeGeneration) return syncWithCloud();
+      });
   }
 
   return {
@@ -2721,6 +3278,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     getSyncState,
     syncWithCloud,
     refreshScope,
+    whenHydrated: () => hydrationPromise,
     getEntries,
     getEntry,
     filterEntries,

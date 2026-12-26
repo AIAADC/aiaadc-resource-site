@@ -75,23 +75,39 @@ export function createWrongbookUI({
     const pill = $("#wbSyncPill");
     const txt = $("#wbSyncText");
     if (!pill || !txt) return;
-    const st = wb.getSyncState();
+    const rawSync = wb.getSyncState?.();
+    const st =
+      typeof rawSync === "string"
+        ? rawSync
+        : rawSync?.syncState ?? rawSync?.state ?? rawSync?.status ?? "local";
     const authSt = auth?.getState?.();
+    const isRemoteMode =
+      typeof rawSync === "object" && rawSync && "isRemoteMode" in rawSync
+        ? Boolean(rawSync.isRemoteMode)
+        : Boolean(authSt?.isRemoteMode);
+    const isAuthed =
+      typeof rawSync === "object" && rawSync && "isAuthedRemote" in rawSync
+        ? Boolean(rawSync.isAuthedRemote)
+        : Boolean(authSt?.session);
     pill.classList.remove("is-synced", "is-local", "is-syncing", "is-error");
     if (st === "syncing") {
       pill.classList.add("is-syncing");
       txt.textContent = "正在同步云端 D1…";
+      pill.title = "";
     } else if (st === "synced") {
       pill.classList.add("is-synced");
       txt.textContent = "云端 D1 已实时同步";
+      pill.title = "";
     } else if (st === "error") {
       pill.classList.add("is-error");
       txt.textContent = "云端暂不可达 · 已存本机";
+      pill.title = (typeof rawSync === "object" && rawSync?.lastSyncError) || "";
     } else {
       pill.classList.add("is-local");
-      txt.textContent = authSt?.isRemoteMode && !authSt?.session
+      txt.textContent = isRemoteMode && !isAuthed
         ? "本机保存 · 登录后自动云同步"
         : "本机按账号隔离保存";
+      pill.title = "";
     }
   }
 
@@ -447,8 +463,13 @@ export function createWrongbookUI({
 
     modal.hidden = false;
     if (backdrop) backdrop.hidden = false;
+    modal.scrollTop = 0;
+    const editorCard = modal.querySelector?.(".wb-editor-card");
+    if (editorCard) editorCard.scrollTop = 0;
     onSyncBodyLock?.();
-    window.setTimeout(() => $("#wbEdTitle")?.focus(), 40);
+    if (typeof window !== "undefined" && window.innerWidth > 760) {
+      window.setTimeout(() => $("#wbEdTitle")?.focus(), 40);
+    }
   }
 
   function closeEditor() {
@@ -472,11 +493,20 @@ export function createWrongbookUI({
   }
 
   /* ---------- Share & Export Modal ---------- */
+  function getExportScopeMode() {
+    return document.querySelector('input[name="wbShareScope"]:checked')?.value || "filtered";
+  }
+
   function getExportScopeEntries() {
-    const scope = document.querySelector('input[name="wbShareScope"]:checked')?.value || "filtered";
-    if (scope === "all") return activeSourceList();
-    const filtered = getFilteredList();
-    return filtered.length ? filtered : activeSourceList();
+    if (getExportScopeMode() === "all") return activeSourceList();
+    return getFilteredList();
+  }
+
+  function emptyScopeNotice(action = "export") {
+    if (getExportScopeMode() === "filtered") {
+      return "当前筛选结果为 0 题，请放宽筛选或切为「全部错题」";
+    }
+    return action === "share" ? "当前没有可分享的错题" : "当前没有可导出的错题";
   }
 
   async function renderShareHistory() {
@@ -686,18 +716,37 @@ export function createWrongbookUI({
     $("#wbNewBtn")?.addEventListener("click", () => openEditor({}));
     $("#wbEmptyNewBtn")?.addEventListener("click", () => openEditor({}));
     $("#wbEmptyExamsBtn")?.addEventListener("click", () => onNavigate?.("exams"));
-    $("#wbEmptyImportBtn")?.addEventListener("click", () => openShareModal("export"));
+    $("#wbEmptyImportBtn")?.addEventListener("click", async () => {
+      if (!uiState.sharedMode && studyHub && typeof wb.importFromLegacyNotes === "function") {
+        try {
+          const added = await wb.importFromLegacyNotes(studyHub);
+          if (added > 0) {
+            render();
+            onToast?.(`已从已有 PDF 批注/疑问便签同步导入 ${added} 条错题！`);
+            return;
+          }
+        } catch (err) {
+          onToast?.(`导入旧批注失败：${err.message}`);
+          return;
+        }
+      }
+      openShareModal("export");
+    });
     $("#wbShareExportBtn")?.addEventListener("click", () => openShareModal("export"));
 
     $("#wbImportLegacyBtn")?.addEventListener("click", async () => {
       if (!studyHub) return;
-      const added = await wb.importFromLegacyNotes(studyHub);
-      render();
-      onToast?.(
-        added > 0
-          ? `已从 PDF 批注/疑问便签导入 ${added} 条到错题本！`
-          : "暂无可导入的新批注（或已全部导入过）"
-      );
+      try {
+        const added = await wb.importFromLegacyNotes(studyHub);
+        render();
+        onToast?.(
+          added > 0
+            ? `已从 PDF 批注/疑问便签导入 ${added} 条到错题本！`
+            : "暂无可导入的新批注（或已全部导入过）"
+        );
+      } catch (err) {
+        onToast?.(`导入失败：${err.message}`);
+      }
     });
 
     $("#wbSearchInput")?.addEventListener("input", (e) => {
@@ -740,8 +789,16 @@ export function createWrongbookUI({
     });
     $("#wbExportSharePdfBtn")?.addEventListener("click", () => {
       const s = uiState.sharedData;
-      if (!s?.entries?.length) return;
-      wb.exportPrintablePdf(s.entries, {
+      if (!s?.entries?.length) {
+        onToast?.("该分享错题集暂无可导出的题目");
+        return;
+      }
+      const list = getFilteredList();
+      if (!list.length) {
+        onToast?.("当前筛选结果为 0 题，请放宽筛选或重置条件后再导出 PDF");
+        return;
+      }
+      wb.exportPrintablePdf(list, {
         title: s.title || "A 院同学分享错题集",
         subtitle: s.description || "",
         authorLabel: s.authorLabel || "A院同学",
@@ -767,8 +824,12 @@ export function createWrongbookUI({
       if (rateBtn) {
         const id = rateBtn.dataset.wbRateId;
         const val = Number(rateBtn.dataset.wbRateVal);
-        await wb.updateEntry(id, { mastery: val });
-        onToast?.(`已更新掌握度：${val}★ ${WB_MASTERY_LABELS[val] || ""}`);
+        try {
+          await wb.updateEntry(id, { mastery: val });
+          onToast?.(`已更新掌握度：${val}★ ${WB_MASTERY_LABELS[val] || ""}`);
+        } catch (err) {
+          onToast?.(`更新失败：${err.message}`);
+        }
         return;
       }
 
@@ -943,7 +1004,7 @@ export function createWrongbookUI({
 
     $("#wbExpPdfFullBtn")?.addEventListener("click", () => {
       const list = getExportScopeEntries();
-      if (!list.length) return onToast?.("当前没有可导出的错题");
+      if (!list.length) return onToast?.(emptyScopeNotice("export"));
       wb.exportPrintablePdf(list, {
         title: $("#wbShareTitleInput")?.value.trim() || "AIAADC 个人错题复盘集",
         authorLabel: $("#wbShareAuthorInput")?.value.trim() || "A院同学",
@@ -954,7 +1015,7 @@ export function createWrongbookUI({
 
     $("#wbExpPdfQuizBtn")?.addEventListener("click", () => {
       const list = getExportScopeEntries();
-      if (!list.length) return onToast?.("当前没有可导出的错题");
+      if (!list.length) return onToast?.(emptyScopeNotice("export"));
       wb.exportPrintablePdf(list, {
         title: `${$("#wbShareTitleInput")?.value.trim() || "AIAADC 个人错题集"}（考前空白自测版）`,
         authorLabel: $("#wbShareAuthorInput")?.value.trim() || "A院同学",
@@ -965,7 +1026,7 @@ export function createWrongbookUI({
 
     $("#wbExpMdBtn")?.addEventListener("click", () => {
       const list = getExportScopeEntries();
-      if (!list.length) return onToast?.("当前没有可导出的错题");
+      if (!list.length) return onToast?.(emptyScopeNotice("export"));
       wb.exportMarkdown(list, {
         title: $("#wbShareTitleInput")?.value.trim() || "AIAADC 个人错题本",
         authorLabel: $("#wbShareAuthorInput")?.value.trim() || "A院同学",
@@ -976,7 +1037,7 @@ export function createWrongbookUI({
 
     $("#wbExpJsonBtn")?.addEventListener("click", () => {
       const list = getExportScopeEntries();
-      if (!list.length) return onToast?.("当前没有可导出的错题");
+      if (!list.length) return onToast?.(emptyScopeNotice("export"));
       wb.exportJsonPack(list, {
         title: $("#wbShareTitleInput")?.value.trim() || "AIAADC 个人错题本",
         authorLabel: $("#wbShareAuthorInput")?.value.trim() || "A院同学",
@@ -1008,7 +1069,7 @@ export function createWrongbookUI({
         return;
       }
       const list = getExportScopeEntries();
-      if (!list.length) return onToast?.("当前没有可分享的错题");
+      if (!list.length) return onToast?.(emptyScopeNotice("share"));
       const btn = $("#wbCreateShareBtn");
       if (btn) btn.disabled = true;
       try {

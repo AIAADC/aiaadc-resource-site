@@ -1,13 +1,13 @@
-const CACHE_NAME = "aiaadc-portal-v25";
+const CACHE_NAME = "aiaadc-portal-v26";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles/tokens.css",
-  "./styles/base.css",
-  "./styles/motion.css",
-  "./styles/layout.css",
-  "./styles/components.css",
-  "./styles/wrongbook.css",
+  "./styles/tokens.css?v=26",
+  "./styles/base.css?v=26",
+  "./styles/motion.css?v=26",
+  "./styles/layout.css?v=26",
+  "./styles/components.css?v=26",
+  "./styles/wrongbook.css?v=26",
   "./config.js",
   "./auth.js",
   "./study-hub.js",
@@ -16,7 +16,7 @@ const APP_SHELL = [
   "./fx.js",
   "./annotations.js",
   "./reader.js",
-  "./app.js",
+  "./app.js?v=26",
   "./manifest.webmanifest",
   "./assets/brand/aiaadc-medal.png",
   "./assets/brand/aiaadc-seal-gold.png",
@@ -24,7 +24,17 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        APP_SHELL.map((u) =>
+          fetch(new Request(u, { cache: "no-cache" }))
+            .then((res) => (res.ok ? cache.put(u, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
+  );
   self.skipWaiting();
 });
 
@@ -37,6 +47,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (event.request.headers.has("authorization")) return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/api/")) return;
@@ -45,12 +56,22 @@ self.addEventListener("fetch", (event) => {
     event.request.cache === "no-store";
   if (skipCache) return;
 
+  const isFreshAppAsset =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    /\.(html?|js|mjs|css|json|webmanifest)$/i.test(url.pathname);
+
+  const networkPromise = isFreshAppAsset
+    ? fetch(event.request.url, { cache: "no-cache", credentials: "same-origin" })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    networkPromise
       .then((res) => {
         if (res.status === 200 && res.type === "basic") {
           const cc = res.headers.get("cache-control") || "";
-          if (!/no-store|private/i.test(cc)) {
+          const contentLen = Number(res.headers.get("content-length") || 0);
+          if (!/no-store|private/i.test(cc) && !(contentLen > 2 * 1024 * 1024)) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
           }
@@ -60,8 +81,11 @@ self.addEventListener("fetch", (event) => {
       .catch(() =>
         caches.match(event.request).then((hit) => {
           if (hit) return hit;
-          if (event.request.mode === "navigate") return caches.match("./index.html");
-          return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
+          return caches.match(event.request, { ignoreSearch: true }).then((looseHit) => {
+            if (looseHit) return looseHit;
+            if (event.request.mode === "navigate") return caches.match("./index.html");
+            return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
+          });
         })
       )
   );

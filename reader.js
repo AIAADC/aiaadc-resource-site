@@ -18,6 +18,21 @@ const MARKED_SCRIPTS = [
   "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
   "https://unpkg.com/marked@12.0.2/marked.min.js",
 ];
+const KATEX_CDN_BASE = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/";
+const KATEX_CSS_URL = `${KATEX_CDN_BASE}katex.min.css`;
+const KATEX_JS_URL = `${KATEX_CDN_BASE}katex.min.js`;
+const KATEX_AUTORENDER_URL = `${KATEX_CDN_BASE}contrib/auto-render.min.js`;
+const KATEX_LOAD_TIMEOUT_MS = 5000;
+
+// Known GitHub repos exceeding jsDelivr's 50 MB package limit (prefer raw.githubusercontent.com first)
+const JSDELIVR_OVERSIZE_REPOS = new Set([
+  "office-previews",
+  "Resources-for-freshman-in-AIA",
+  "Resources-for-sophomore-in-AIA",
+  "Note-Sharing",
+  "Discrete-Mathematics",
+]);
+const FETCH_RETRY_DELAYS_MS = [350, 900, 1800];
 
 const CODE_EXTS = new Set([
   "tex", "txt", "c", "cpp", "cc", "h", "hpp", "py", "js", "mjs", "ts", "jsx", "tsx",
@@ -117,16 +132,28 @@ function ensureReaderUxStyles() {
   overflow-y: auto;
   overflow-x: auto;
   overscroll-behavior: contain;
+  padding: 6px;
 }
-:where(.twin-pages-stack) {
+#readerCanvasHost.reader-canvas-host {
+  align-items: flex-start;
+}
+#readerCanvasHost.reader-canvas-host > * {
+  margin-inline: auto;
+}
+#readerCanvasHost .pdf-pages-stack,
+#readerTwinPane .twin-pages-stack {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   min-width: 100%;
+  width: max-content;
+  margin-inline: auto;
 }
-:where(.twin-page-sheet) {
-  margin: 0;
+#readerCanvasHost .pdf-page-sheet,
+#readerTwinPane .twin-page-sheet {
+  margin: 0 auto;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -137,6 +164,43 @@ function ensureReaderUxStyles() {
   background: #ffffff;
   border-radius: 6px;
   box-shadow: 0 2px 12px rgba(15, 10, 36, 0.12);
+}
+.reader-image-stage img {
+  flex: none;
+  max-width: none;
+}
+.reader-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  display: block;
+  margin: 10px 0;
+}
+.reader-prose h1,
+.reader-prose h2,
+.reader-prose h3,
+.reader-prose h4,
+.reader-prose h5,
+.reader-prose h6 {
+  scroll-margin-top: 16px;
+}
+.reader-prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+.reader-md-local-img-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft, #5b5570);
+  background: var(--bg-subtle, rgba(124, 58, 237, 0.06));
+  border: 1px dashed var(--line-strong, rgba(120, 110, 150, 0.32));
 }
 :where(.reader-twin-loading) {
   display: flex;
@@ -199,15 +263,15 @@ function getFileMemoryKey(file) {
   return `local::${file.name || "untitled"}::${file.size || 0}`;
 }
 
-function normalizePreviewUrls(info) {
+function normalizePreviewUrls(info, file = null) {
   if (!info || typeof info !== "object") return [];
+  let urls = [];
   if (Array.isArray(info.pdfUrls)) {
-    return info.pdfUrls.map((u) => String(u || "").trim()).filter(Boolean);
+    urls = info.pdfUrls.map((u) => String(u || "").trim()).filter(Boolean);
+  } else if (typeof info.pdfUrl === "string" && info.pdfUrl.trim()) {
+    urls = [info.pdfUrl.trim()];
   }
-  if (typeof info.pdfUrl === "string" && info.pdfUrl.trim()) {
-    return [info.pdfUrl.trim()];
-  }
-  return [];
+  return prioritizeCandidateUrls(urls, file);
 }
 
 function setBtnLabel(btn, text) {
@@ -218,8 +282,21 @@ function setBtnLabel(btn, text) {
 }
 
 const scriptPromises = new Map();
+let katexLoadPromise = null;
 
-function loadScriptOnce(src) {
+function withTimeout(promise, ms, label = "Operation") {
+  let timer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer != null) window.clearTimeout(timer);
+  });
+}
+
+function loadScriptOnce(src, timeoutMs = 0) {
   if (scriptPromises.has(src)) return scriptPromises.get(src);
   const p = new Promise((resolve, reject) => {
     const existing = document.querySelector(`script[src="${src}"]`);
@@ -251,8 +328,48 @@ function loadScriptOnce(src) {
     }, { once: true });
     document.head.appendChild(s);
   });
-  scriptPromises.set(src, p);
-  return p;
+  const tracked = timeoutMs > 0
+    ? withTimeout(p, timeoutMs, `Script ${src}`).catch((err) => {
+        scriptPromises.delete(src);
+        throw err;
+      })
+    : p;
+  scriptPromises.set(src, tracked);
+  return tracked;
+}
+
+function ensureStylesheetOnce(href) {
+  if (typeof document === "undefined" || !document.head) return;
+  if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href;
+  link.crossOrigin = "anonymous";
+  document.head.appendChild(link);
+}
+
+async function ensureKatex() {
+  ensureStylesheetOnce(KATEX_CSS_URL);
+  if (window.katex && typeof window.renderMathInElement === "function") {
+    return window.renderMathInElement;
+  }
+  if (katexLoadPromise) return katexLoadPromise;
+  katexLoadPromise = withTimeout(
+    (async () => {
+      await loadScriptOnce(KATEX_JS_URL, KATEX_LOAD_TIMEOUT_MS);
+      await loadScriptOnce(KATEX_AUTORENDER_URL, KATEX_LOAD_TIMEOUT_MS);
+      if (typeof window.renderMathInElement !== "function") {
+        throw new Error("KaTeX auto-render failed to initialize");
+      }
+      return window.renderMathInElement;
+    })(),
+    KATEX_LOAD_TIMEOUT_MS,
+    "KaTeX load"
+  ).catch((err) => {
+    katexLoadPromise = null;
+    throw err;
+  });
+  return katexLoadPromise;
 }
 
 async function loadScriptWithFallback(urls) {
@@ -302,6 +419,31 @@ function fmtSize(bytes) {
   return `${b} B`;
 }
 
+function hasAsciiControlChars(str) {
+  return /[\u0000-\u001f\u007f]/.test(String(str ?? ""));
+}
+
+function compactUrlForSchemeCheck(str) {
+  return String(str ?? "").replace(/[\u0000-\u0020\u007f-\u009f]+/g, "").toLowerCase();
+}
+
+function safeExternalUrl(raw, { allowBlob = false } = {}) {
+  const s = String(raw || "").trim();
+  if (!s || hasAsciiControlChars(s)) return "";
+  const compact = compactUrlForSchemeCheck(s);
+  if (allowBlob && compact.startsWith("blob:")) return s;
+  if (!compact.startsWith("https://") && !compact.startsWith("http://")) return "";
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 function toJsDelivr(rawUrl) {
   const m = String(rawUrl || "").match(
     /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/
@@ -310,28 +452,199 @@ function toJsDelivr(rawUrl) {
   return `https://cdn.jsdelivr.net/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`;
 }
 
-function getCandidateUrls(file) {
+function toRawGitHub(url) {
+  const m = String(url || "").match(
+    /^https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/([^@]+)@([^/]+)\/(.+)$/
+  );
+  if (!m) return null;
+  return `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/${m[4]}`;
+}
+
+function extractRepoFromUrl(url) {
+  const s = String(url || "");
+  const rawMatch = s.match(/^https:\/\/raw\.githubusercontent\.com\/[^/]+\/([^/]+)\//);
+  if (rawMatch) return rawMatch[1];
+  const jdMatch = s.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/[^/]+\/([^@]+)@/);
+  if (jdMatch) return jdMatch[1];
+  return "";
+}
+
+function isOversizeRepoName(repoName) {
+  const name = String(repoName || "").trim();
+  if (!name) return false;
+  if (JSDELIVR_OVERSIZE_REPOS.has(name)) return true;
+  const lower = name.toLowerCase();
+  for (const r of JSDELIVR_OVERSIZE_REPOS) {
+    if (r.toLowerCase() === lower) return true;
+  }
+  return false;
+}
+
+function prioritizeCandidateUrls(urls, file = null) {
+  const expanded = [];
+  const seen = new Set();
+  const pushUnique = (u) => {
+    const clean = String(u || "").trim();
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    expanded.push(clean);
+  };
+
+  for (const u of urls || []) {
+    pushUnique(u);
+    const jd = toJsDelivr(u);
+    if (jd) pushUnique(jd);
+    const raw = toRawGitHub(u);
+    if (raw) pushUnique(raw);
+  }
+  if (expanded.length <= 1) return expanded;
+
+  const size = Number(file?.size || 0);
+  const preferRawFirst =
+    isOversizeRepoName(file?.repo) ||
+    expanded.some((u) => isOversizeRepoName(extractRepoFromUrl(u))) ||
+    size > 18 * 1024 * 1024;
+
+  const rank = (u) => {
+    if (u.startsWith("blob:") || u.startsWith("data:")) return 0;
+    const isRaw = u.startsWith("https://raw.githubusercontent.com/");
+    const isJd = u.startsWith("https://cdn.jsdelivr.net/");
+    if (preferRawFirst) {
+      if (isRaw) return 1;
+      if (isJd) return 2;
+      return 3;
+    }
+    if (isJd) return 1;
+    if (isRaw) return 2;
+    return 3;
+  };
+
+  return expanded.slice().sort((a, b) => rank(a) - rank(b));
+}
+
+export function getCandidateUrls(file) {
   const raw = String(file?.rawUrl || "").trim();
   if (!raw) return [];
   if (raw.startsWith("blob:") || raw.startsWith("data:")) return [raw];
-  const jd = toJsDelivr(raw);
-  const size = Number(file?.size || 0);
-  // jsDelivr is blazing-fast & CORS-clean in Mainland China for files <= 18 MB
-  if (jd && (size <= 0 || size <= 18 * 1024 * 1024)) {
-    return [jd, raw];
-  }
-  return jd ? [raw, jd] : [raw];
+  return prioritizeCandidateUrls([raw], file);
 }
 
-async function fetchTextWithFallback(file) {
+function isRetryableStatus(status) {
+  return status === 503 || status === 429 || status === 502 || status === 504;
+}
+
+function sleepWithAbort(ms, shouldAbort) {
+  return new Promise((resolve) => {
+    if (shouldAbort?.()) {
+      resolve();
+      return;
+    }
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function isPdfHeaderBytes(bytes) {
+  if (!bytes || bytes.length < 5) return false;
+  const limit = Math.min(bytes.length - 4, 1024);
+  for (let i = 0; i <= limit; i++) {
+    if (
+      bytes[i] === 0x25 && // %
+      bytes[i + 1] === 0x50 && // P
+      bytes[i + 2] === 0x44 && // D
+      bytes[i + 3] === 0x46 && // F
+      bytes[i + 4] === 0x2d // -
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function fetchOneUrlWithRetry(url, { as = "arrayBuffer", signal = null, shouldAbort = null, verifyPdfMagic = false } = {}) {
+  const isLocalScheme = url.startsWith("blob:") || url.startsWith("data:");
+  const maxAttempts = isLocalScheme ? 1 : 1 + FETCH_RETRY_DELAYS_MS.length;
+  let lastErr = new Error(`Failed to fetch ${url}`);
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (shouldAbort?.() || signal?.aborted) {
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+    try {
+      const fetchOpts = isLocalScheme ? { signal } : { cache: "no-store", signal };
+      const res = await fetch(url, fetchOpts);
+      if (res.ok) {
+        if (as === "text") {
+          return await res.text();
+        }
+        const buf = await res.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        if (verifyPdfMagic && !isPdfHeaderBytes(bytes)) {
+          throw new Error("Invalid PDF binary header");
+        }
+        return bytes;
+      }
+      lastErr = new Error(`HTTP ${res.status}`);
+      if (!isRetryableStatus(res.status)) {
+        // Non-retryable (e.g. 403 package limit or 404): fall back to next candidate immediately
+        throw lastErr;
+      }
+    } catch (err) {
+      if (shouldAbort?.() || signal?.aborted || err?.name === "AbortError") {
+        throw err;
+      }
+      lastErr = err;
+      if (err?.message && /^HTTP (400|401|403|404|410|451)$/.test(err.message)) {
+        throw err;
+      }
+      if (err?.message === "Invalid PDF binary header") {
+        throw err;
+      }
+    }
+    if (attempt < FETCH_RETRY_DELAYS_MS.length && !isLocalScheme) {
+      await sleepWithAbort(FETCH_RETRY_DELAYS_MS[attempt], () => shouldAbort?.() || signal?.aborted);
+    }
+  }
+  throw lastErr;
+}
+
+export async function fetchBinaryWithFallback(urls, { file = null, signal = null, shouldAbort = null, verifyPdfMagic = false } = {}) {
+  const candidates = prioritizeCandidateUrls(urls, file);
+  let lastErr = new Error("No readable binary URL");
+  for (const url of candidates) {
+    if (shouldAbort?.() || signal?.aborted) {
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+    try {
+      return await fetchOneUrlWithRetry(url, { as: "arrayBuffer", signal, shouldAbort, verifyPdfMagic });
+    } catch (err) {
+      if (shouldAbort?.() || signal?.aborted || err?.name === "AbortError") {
+        throw err;
+      }
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+async function fetchTextWithFallback(file, { signal = null, shouldAbort = null } = {}) {
   const urls = getCandidateUrls(file);
   let lastErr = new Error("No readable URL");
   for (const url of urls) {
+    if (shouldAbort?.() || signal?.aborted) {
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
     try {
-      const res = await fetch(url, { cache: "no-store" });
-      if (res.ok) return await res.text();
-      lastErr = new Error(`HTTP ${res.status}`);
+      return await fetchOneUrlWithRetry(url, { as: "text", signal, shouldAbort });
     } catch (err) {
+      if (shouldAbort?.() || signal?.aborted || err?.name === "AbortError") {
+        throw err;
+      }
       lastErr = err;
     }
   }
@@ -345,27 +658,492 @@ function inferExt(file) {
   return idx > 0 ? name.slice(idx + 1).toLowerCase() : "";
 }
 
-function sanitizeHtml(rawHtml) {
-  const tpl = document.createElement("template");
-  tpl.innerHTML = rawHtml;
-  const blockedTags = ["script", "iframe", "object", "embed", "style", "form", "input", "meta", "link"];
-  tpl.content.querySelectorAll(blockedTags.join(",")).forEach((n) => n.remove());
-  tpl.content.querySelectorAll("*").forEach((el) => {
-    for (const attr of Array.from(el.attributes)) {
-      const name = attr.name.toLowerCase();
-      const val = attr.value.trim().toLowerCase();
-      if (name.startsWith("on")) {
-        el.removeAttribute(attr.name);
-      } else if ((name === "href" || name === "src") && val.startsWith("javascript:")) {
-        el.removeAttribute(attr.name);
+function isRenderCancelledError(err) {
+  if (!err) return false;
+  const name = String(err.name || "");
+  const msg = String(err.message || "");
+  return (
+    name === "RenderingCancelledException" ||
+    name === "AbortException" ||
+    name === "AbortError" ||
+    msg.includes("Rendering cancelled") ||
+    msg.includes("Worker was destroyed")
+  );
+}
+
+function cancelRenderTasks(taskSet) {
+  if (!taskSet) return;
+  for (const task of Array.from(taskSet)) {
+    try {
+      task.cancel();
+    } catch {
+      // ignore cancel errors
+    }
+  }
+  taskSet.clear();
+}
+
+function insertSheetInOrder(stackEl, sheetEl, pageNum, datasetKey) {
+  const existing = stackEl.children;
+  for (let i = 0; i < existing.length; i++) {
+    const otherPage = Number(existing[i]?.dataset?.[datasetKey] || 0);
+    if (otherPage > pageNum) {
+      stackEl.insertBefore(sheetEl, existing[i]);
+      return;
+    }
+  }
+  stackEl.appendChild(sheetEl);
+}
+
+const ALLOWED_HTML_TAGS = new Set([
+  "p", "br", "hr",
+  "h1", "h2", "h3", "h4", "h5", "h6",
+  "ul", "ol", "li",
+  "blockquote", "pre", "code",
+  "strong", "b", "em", "i", "del", "s", "sub", "sup",
+  "table", "thead", "tbody", "tr", "th", "td",
+  "a", "img",
+  "span", "div",
+  "details", "summary",
+  "input",
+]);
+
+const DROP_SUBTREE_TAGS = new Set([
+  "script", "style", "iframe", "frame", "frameset",
+  "object", "embed", "applet",
+  "svg", "math", "base", "template",
+  "form", "button", "textarea", "select", "option", "optgroup",
+  "noscript", "noembed", "noframes", "xmp",
+  "title", "head", "meta", "link",
+  "audio", "video", "source", "track", "canvas", "portal", "dialog",
+]);
+
+function isLocalMachinePath(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return false;
+  let decoded = trimmed;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    decoded = trimmed;
+  }
+  const matchesLocal = (s) =>
+    /^file:/i.test(s) ||
+    /^[a-zA-Z]:[\\/]/.test(s) ||
+    /^\\\\[^\\]/.test(s) ||
+    /^\/(?:Users|home|var|tmp|mnt|Volumes)\//.test(s) ||
+    /^~[\\/]/.test(s);
+  return matchesLocal(trimmed) || matchesLocal(decoded);
+}
+
+function sanitizeAnchorHref(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || hasAsciiControlChars(trimmed)) return null;
+  const compact = compactUrlForSchemeCheck(trimmed);
+  if (compact.startsWith("#") && trimmed.startsWith("#")) {
+    return { href: trimmed, isHash: true };
+  }
+  if (compact.startsWith("https://") || compact.startsWith("http://")) {
+    try {
+      const u = new URL(trimmed);
+      if (u.protocol === "https:" || u.protocol === "http:") {
+        return { href: u.href, isHash: false };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+  if (compact.startsWith("mailto:") && /^mailto:[^\s<>"]+$/i.test(trimmed)) {
+    return { href: trimmed, isHash: false };
+  }
+  return null;
+}
+
+export function resolveMarkdownImgUrl(rawSrc, file = null) {
+  const trimmed = String(rawSrc || "").trim();
+  if (!trimmed || hasAsciiControlChars(trimmed)) {
+    return { status: "blocked", src: "", fallbackSrc: "" };
+  }
+  if (isLocalMachinePath(trimmed)) {
+    return { status: "local", src: "", fallbackSrc: "" };
+  }
+  const compact = compactUrlForSchemeCheck(trimmed);
+  if (compact.startsWith("https://") || compact.startsWith("http://")) {
+    try {
+      const u = new URL(trimmed);
+      if (u.protocol === "https:" || u.protocol === "http:") {
+        return { status: "ok", src: u.href, fallbackSrc: "" };
+      }
+    } catch {
+      return { status: "blocked", src: "", fallbackSrc: "" };
+    }
+    return { status: "blocked", src: "", fallbackSrc: "" };
+  }
+  if (compact.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(compact)) {
+    return { status: "blocked", src: "", fallbackSrc: "" };
+  }
+
+  // Resolve repository-relative image path against file.repo and file.path directory
+  let owner = "AIAADC";
+  let repo = String(file?.repo || "").trim();
+  let branch = "main";
+  const rawUrlMatch = String(file?.rawUrl || "").match(
+    /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//
+  );
+  if (rawUrlMatch) {
+    owner = rawUrlMatch[1];
+    if (!repo) repo = rawUrlMatch[2];
+    branch = rawUrlMatch[3];
+  }
+  if (!repo || !/^[A-Za-z0-9._-]+$/.test(repo) || !/^[A-Za-z0-9._-]+$/.test(owner)) {
+    return { status: "blocked", src: "", fallbackSrc: "" };
+  }
+
+  const [pathOnly] = trimmed.split(/[?#]/);
+  const normalizedRel = pathOnly.replace(/\\/g, "/");
+  const isRootRelative = normalizedRel.startsWith("/");
+  const baseParts = isRootRelative
+    ? []
+    : String(file?.path || "")
+        .replace(/\\/g, "/")
+        .split("/")
+        .slice(0, -1)
+        .filter(Boolean);
+
+  const resolvedParts = baseParts.slice();
+  for (const rawSeg of normalizedRel.split("/")) {
+    if (!rawSeg || rawSeg === ".") continue;
+    if (rawSeg === "..") {
+      if (resolvedParts.length > 0) resolvedParts.pop();
+      continue;
+    }
+    let decodedSeg = rawSeg;
+    try {
+      decodedSeg = decodeURIComponent(rawSeg);
+    } catch {
+      decodedSeg = rawSeg;
+    }
+    resolvedParts.push(decodedSeg);
+  }
+  if (!resolvedParts.length) {
+    return { status: "blocked", src: "", fallbackSrc: "" };
+  }
+
+  const encodedPath = resolvedParts.map((seg) => encodeURIComponent(seg)).join("/");
+  return {
+    status: "ok",
+    src: `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${encodedPath}`,
+    fallbackSrc: `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${encodedPath}`,
+  };
+}
+
+export function sanitizeHtml(rawHtml, file = null) {
+  const htmlStr = String(rawHtml ?? "");
+  let parsedBody = null;
+  if (typeof DOMParser !== "undefined") {
+    const doc = new DOMParser().parseFromString(htmlStr, "text/html");
+    parsedBody = doc.body;
+  } else {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = htmlStr;
+    parsedBody = tpl.content;
+  }
+
+  const outRoot = document.createElement("div");
+
+  function sanitizeChildren(srcParent, dstParent) {
+    for (const child of Array.from(srcParent.childNodes)) {
+      if (child.nodeType === 3) {
+        dstParent.appendChild(document.createTextNode(child.nodeValue || ""));
+        continue;
+      }
+      if (child.nodeType !== 1) continue;
+
+      if (child.namespaceURI && child.namespaceURI !== "http://www.w3.org/1999/xhtml") {
+        continue;
+      }
+      const tag = String(child.tagName || "").toLowerCase();
+      if (DROP_SUBTREE_TAGS.has(tag)) {
+        continue;
+      }
+      if (!ALLOWED_HTML_TAGS.has(tag)) {
+        sanitizeChildren(child, dstParent);
+        continue;
+      }
+
+      if (tag === "input") {
+        const inputType = String(child.getAttribute("type") || "").trim().toLowerCase();
+        if (inputType !== "checkbox") continue;
+        const cleanInput = document.createElement("input");
+        cleanInput.setAttribute("type", "checkbox");
+        cleanInput.setAttribute("disabled", "");
+        if (child.hasAttribute("checked")) {
+          cleanInput.setAttribute("checked", "");
+        }
+        dstParent.appendChild(cleanInput);
+        continue;
+      }
+
+      if (tag === "img") {
+        const resolved = resolveMarkdownImgUrl(child.getAttribute("src"), file);
+        if (resolved.status === "local") {
+          const alt = String(child.getAttribute("alt") || "").trim();
+          const notice = document.createElement("span");
+          notice.className = "reader-md-local-img-note";
+          notice.textContent = alt
+            ? `原笔记引用了作者本机图片（${alt.slice(0, 60)} · 无法在线显示）`
+            : "原笔记引用了作者本机图片（无法在线显示）";
+          dstParent.appendChild(notice);
+          continue;
+        }
+        if (resolved.status !== "ok" || !resolved.src) continue;
+
+        const cleanImg = document.createElement("img");
+        cleanImg.setAttribute("src", resolved.src);
+        cleanImg.setAttribute("loading", "lazy");
+        if (resolved.fallbackSrc) {
+          cleanImg.setAttribute("data-fallback-src", resolved.fallbackSrc);
+        }
+        const alt = child.getAttribute("alt");
+        if (alt !== null) cleanImg.setAttribute("alt", alt);
+        const title = child.getAttribute("title");
+        if (title) cleanImg.setAttribute("title", title);
+        for (const dim of ["width", "height"]) {
+          const rawDim = String(child.getAttribute(dim) || "").trim();
+          if (/^\d{1,4}$/.test(rawDim)) {
+            const n = Number(rawDim);
+            if (n >= 1 && n <= 4096) cleanImg.setAttribute(dim, String(n));
+          }
+        }
+        dstParent.appendChild(cleanImg);
+        continue;
+      }
+
+      const cleanEl = document.createElement(tag);
+
+      if (tag === "a") {
+        const hrefInfo = sanitizeAnchorHref(child.getAttribute("href"));
+        if (hrefInfo) {
+          cleanEl.setAttribute("href", hrefInfo.href);
+          if (!hrefInfo.isHash) {
+            cleanEl.setAttribute("target", "_blank");
+            cleanEl.setAttribute("rel", "noopener noreferrer");
+          }
+        }
+        const rawAnchor = child.getAttribute("id") || child.getAttribute("name");
+        if (rawAnchor && rawAnchor.trim()) {
+          cleanEl.setAttribute("data-md-anchor", rawAnchor.trim().slice(0, 160));
+        }
+      } else if (/^h[1-6]$/.test(tag)) {
+        const rawId = child.getAttribute("id");
+        if (rawId && rawId.trim()) {
+          cleanEl.setAttribute("data-md-anchor", rawId.trim().slice(0, 160));
+        }
+      } else if (tag === "th" || tag === "td") {
+        const align = String(child.getAttribute("align") || "").trim().toLowerCase();
+        if (align === "left" || align === "center" || align === "right") {
+          cleanEl.setAttribute("align", align);
+        }
+        for (const spanAttr of ["colspan", "rowspan"]) {
+          const v = Number(child.getAttribute(spanAttr));
+          if (Number.isInteger(v) && v >= 1 && v <= 50) {
+            cleanEl.setAttribute(spanAttr, String(v));
+          }
+        }
+      } else if (tag === "ol") {
+        const start = Number(child.getAttribute("start"));
+        if (Number.isInteger(start) && start >= 0 && start <= 100000) {
+          cleanEl.setAttribute("start", String(start));
+        }
+      } else if (tag === "details") {
+        if (child.hasAttribute("open")) cleanEl.setAttribute("open", "");
+      } else if (tag === "code" || tag === "pre") {
+        const cls = String(child.getAttribute("class") || "");
+        const safeClasses = cls
+          .split(/\s+/)
+          .filter((tok) => /^language-[a-z0-9_+-]+$/i.test(tok));
+        if (safeClasses.length) cleanEl.setAttribute("class", safeClasses.join(" "));
+      } else if (tag === "li" || tag === "ul") {
+        const cls = String(child.getAttribute("class") || "");
+        const safeClasses = cls
+          .split(/\s+/)
+          .filter((tok) => tok === "task-list-item" || tok === "contains-task-list");
+        if (safeClasses.length) cleanEl.setAttribute("class", safeClasses.join(" "));
+      }
+
+      const title = child.getAttribute("title");
+      if (title) cleanEl.setAttribute("title", title);
+      const dir = String(child.getAttribute("dir") || "").trim().toLowerCase();
+      if (dir === "ltr" || dir === "rtl" || dir === "auto") {
+        cleanEl.setAttribute("dir", dir);
+      }
+
+      sanitizeChildren(child, cleanEl);
+      dstParent.appendChild(cleanEl);
+    }
+  }
+
+  if (parsedBody) {
+    sanitizeChildren(parsedBody, outRoot);
+  }
+  return outRoot.innerHTML;
+}
+
+function slugifyHeading(text) {
+  return String(text || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]+/gu, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function protectMarkdownMath(rawText) {
+  const src = String(rawText ?? "");
+  if (!src.includes("$")) {
+    return { text: src, blocks: [], hasMath: /\\[\(\[]/.test(src), nonce: "" };
+  }
+  const nonce = "MX" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const blocks = [];
+  let out = "";
+  let i = 0;
+  const n = src.length;
+  let inFence = false;
+  let fenceChar = "";
+  let fenceLen = 0;
+
+  while (i < n) {
+    const atLineStart = i === 0 || src[i - 1] === "\n";
+    if (atLineStart) {
+      let j = i;
+      while (j < n && src[j] === " " && j - i < 3) j++;
+      if (!inFence && (src[j] === "`" || src[j] === "~")) {
+        const ch = src[j];
+        let k = j;
+        while (k < n && src[k] === ch) k++;
+        if (k - j >= 3) {
+          inFence = true;
+          fenceChar = ch;
+          fenceLen = k - j;
+          const lineEnd = src.indexOf("\n", k);
+          const endIdx = lineEnd === -1 ? n : lineEnd + 1;
+          out += src.slice(i, endIdx);
+          i = endIdx;
+          continue;
+        }
+      } else if (inFence && src[j] === fenceChar) {
+        let k = j;
+        while (k < n && src[k] === fenceChar) k++;
+        if (k - j >= fenceLen) {
+          let rest = k;
+          while (rest < n && (src[rest] === " " || src[rest] === "\t" || src[rest] === "\r")) rest++;
+          if (rest === n || src[rest] === "\n") {
+            inFence = false;
+            const endIdx = rest === n ? n : rest + 1;
+            out += src.slice(i, endIdx);
+            i = endIdx;
+            continue;
+          }
+        }
       }
     }
-    if (el.tagName === "A") {
-      el.setAttribute("target", "_blank");
-      el.setAttribute("rel", "noreferrer");
+
+    if (inFence) {
+      const lineEnd = src.indexOf("\n", i);
+      const endIdx = lineEnd === -1 ? n : lineEnd + 1;
+      out += src.slice(i, endIdx);
+      i = endIdx;
+      continue;
     }
+
+    // Inline code span (`...`)
+    if (src[i] === "`") {
+      let ticks = 0;
+      while (i + ticks < n && src[i + ticks] === "`") ticks++;
+      const delim = "`".repeat(ticks);
+      const closeIdx = src.indexOf(delim, i + ticks);
+      if (closeIdx !== -1) {
+        out += src.slice(i, closeIdx + ticks);
+        i = closeIdx + ticks;
+        continue;
+      }
+    }
+
+    // Escaped dollar \$
+    if (src[i] === "\\" && src[i + 1] === "$") {
+      out += "\\$";
+      i += 2;
+      continue;
+    }
+
+    // Display math $$...$$
+    if (src[i] === "$" && src[i + 1] === "$") {
+      let close = i + 2;
+      while (close < n) {
+        if (src[close] === "\\" && close + 1 < n) {
+          close += 2;
+          continue;
+        }
+        if (src[close] === "$" && src[close + 1] === "$") {
+          break;
+        }
+        close++;
+      }
+      if (close < n && src[close] === "$" && src[close + 1] === "$") {
+        const mathRaw = src.slice(i, close + 2);
+        const idx = blocks.length;
+        blocks.push(mathRaw);
+        out += `${nonce}B${idx}Z`;
+        i = close + 2;
+        continue;
+      }
+    }
+
+    // Inline math $...$ (single line, no leading/trailing space inside $)
+    if (src[i] === "$" && src[i + 1] !== "$" && i + 1 < n && !/\s/.test(src[i + 1])) {
+      let close = i + 1;
+      let found = -1;
+      while (close < n && src[close] !== "\n") {
+        if (src[close] === "\\" && close + 1 < n) {
+          close += 2;
+          continue;
+        }
+        if (src[close] === "$") {
+          if (close > i + 1 && !/\s/.test(src[close - 1])) {
+            found = close;
+          }
+          break;
+        }
+        close++;
+      }
+      if (found !== -1) {
+        const mathRaw = src.slice(i, found + 1);
+        const idx = blocks.length;
+        blocks.push(mathRaw);
+        out += `${nonce}I${idx}Z`;
+        i = found + 1;
+        continue;
+      }
+    }
+
+    out += src[i];
+    i++;
+  }
+
+  return { text: out, blocks, hasMath: blocks.length > 0 || /\\[\(\[]/.test(src), nonce };
+}
+
+function restoreMarkdownMathHtml(sanitizedHtml, mathInfo) {
+  if (!mathInfo || !mathInfo.blocks.length || !mathInfo.nonce) return sanitizedHtml;
+  const re = new RegExp(`${mathInfo.nonce}[BI](\\d+)Z`, "g");
+  return sanitizedHtml.replace(re, (_, idxStr) => {
+    const idx = Number(idxStr);
+    return Number.isInteger(idx) && idx >= 0 && idx < mathInfo.blocks.length
+      ? escHtml(mathInfo.blocks[idx])
+      : "";
   });
-  return tpl.innerHTML;
 }
 
 export function createReader({
@@ -396,6 +1174,14 @@ export function createReader({
   let pdfTotalPages = 1;
   let pdfRenderedPages = 0;
   let pageObserver = null;
+  const renderedPages = new Set();
+  const renderingPages = new Set();
+  let renderQueue = Promise.resolve();
+  const activeRenderTasks = new Set();
+  let activeFetchController = null;
+  let pendingJumpPage = 0;
+  let suppressObserverUntil = 0;
+  let isRestoringInitialPage = false;
   let imageZoom = 1;
   let isEditingPageJump = false;
 
@@ -410,6 +1196,17 @@ export function createReader({
   let twinRenderedPages = 0;
   let twinPageObserver = null;
   let twinLazyObserver = null;
+  const twinRenderedPageSet = new Set();
+  const twinRenderingPageSet = new Set();
+  let twinRenderQueue = Promise.resolve();
+  const activeTwinRenderTasks = new Set();
+  let twinFetchController = null;
+  let twinPendingJumpPage = 0;
+  let twinSuppressObserverUntil = 0;
+  let twinIsRestoringInitialPage = false;
+  let twinResizeObserver = null;
+  let twinResizeTimer = null;
+  let twinLastObservedWidth = 0;
   let twinIsEditingPageJump = false;
 
   const railToggleBtn = $("#readerRailToggle");
@@ -425,11 +1222,13 @@ export function createReader({
   }
 
   function rememberCurrentPage() {
-    if (currentFile && pdfDoc && pdfCurrentPage >= 1) {
-      rememberPage(currentFile, pdfCurrentPage);
+    const primaryPage = pendingJumpPage || pdfCurrentPage;
+    if (currentFile && (pdfDoc || pendingJumpPage > 0) && primaryPage >= 1) {
+      rememberPage(currentFile, primaryPage);
     }
-    if (twinFile && twinPdfDoc && twinCurrentPage >= 1) {
-      rememberPage(twinFile, twinCurrentPage);
+    const secondaryPage = twinPendingJumpPage || twinCurrentPage;
+    if (twinFile && (twinPdfDoc || twinPendingJumpPage > 0) && secondaryPage >= 1) {
+      rememberPage(twinFile, secondaryPage);
     }
   }
 
@@ -530,10 +1329,29 @@ export function createReader({
   }
 
   function cleanupTwinPane() {
-    if (twinFile && twinPdfDoc && twinCurrentPage >= 1) {
-      rememberPage(twinFile, twinCurrentPage);
+    const secondaryPage = twinPendingJumpPage || twinCurrentPage;
+    if (twinFile && (twinPdfDoc || twinPendingJumpPage > 0) && secondaryPage >= 1) {
+      rememberPage(twinFile, secondaryPage);
     }
     twinRenderSeq += 1;
+    cancelRenderTasks(activeTwinRenderTasks);
+    if (twinFetchController) {
+      try {
+        twinFetchController.abort();
+      } catch {
+        // ignore
+      }
+      twinFetchController = null;
+    }
+    if (twinResizeTimer != null) {
+      window.clearTimeout(twinResizeTimer);
+      twinResizeTimer = null;
+    }
+    if (twinResizeObserver) {
+      twinResizeObserver.disconnect();
+      twinResizeObserver = null;
+    }
+    twinLastObservedWidth = 0;
     if (twinPageObserver) {
       twinPageObserver.disconnect();
       twinPageObserver = null;
@@ -550,10 +1368,16 @@ export function createReader({
       }
       twinPdfDoc = null;
     }
+    twinRenderedPageSet.clear();
+    twinRenderingPageSet.clear();
+    twinRenderQueue = Promise.resolve();
     twinFile = null;
     twinCurrentPage = 1;
     twinTotalPages = 1;
     twinRenderedPages = 0;
+    twinPendingJumpPage = 0;
+    twinSuppressObserverUntil = 0;
+    twinIsRestoringInitialPage = false;
     twinIsEditingPageJump = false;
     splitCompareActive = false;
 
@@ -565,6 +1389,15 @@ export function createReader({
 
   function cleanupPdfState() {
     rememberCurrentPage();
+    cancelRenderTasks(activeRenderTasks);
+    if (activeFetchController) {
+      try {
+        activeFetchController.abort();
+      } catch {
+        // ignore
+      }
+      activeFetchController = null;
+    }
     if (pageObserver) {
       pageObserver.disconnect();
       pageObserver = null;
@@ -577,10 +1410,16 @@ export function createReader({
       }
       pdfDoc = null;
     }
+    renderedPages.clear();
+    renderingPages.clear();
+    renderQueue = Promise.resolve();
     activeOfficePreview = null;
     pdfCurrentPage = 1;
     pdfTotalPages = 1;
     pdfRenderedPages = 0;
+    pendingJumpPage = 0;
+    suppressObserverUntil = 0;
+    isRestoringInitialPage = false;
     isEditingPageJump = false;
     $("#pdfPageInfo")?.classList.remove("is-editing");
     if (pdfControls) pdfControls.hidden = true;
@@ -721,78 +1560,147 @@ export function createReader({
   }
 
   function renderFallbackCard(host, file, headline, desc) {
-    const canDownload = Boolean(file.rawUrl) && inferExt(file) !== "project";
+    const safeDownloadUrl = inferExt(file) !== "project" ? safeExternalUrl(file.rawUrl, { allowBlob: true }) : "";
+    const safeViewUrl = safeExternalUrl(file.viewUrl);
     host.innerHTML = `
       <div class="reader-fallback-card">
         <h3>${escHtml(headline)}</h3>
         <p>${escHtml(desc)}</p>
         <div class="reader-fallback-actions">
           ${
-            canDownload
-              ? `<a class="btn-primary" href="${escHtml(file.rawUrl)}" target="_blank" rel="noreferrer" download="${escHtml(file.name)}">下载原文件</a>`
+            safeDownloadUrl
+              ? `<a class="btn-primary" href="${escHtml(safeDownloadUrl)}" target="_blank" rel="noopener noreferrer" download="${escHtml(file.name)}">下载原文件</a>`
               : ""
           }
           ${
-            file.viewUrl
-              ? `<a class="btn-soft" href="${escHtml(file.viewUrl)}" target="_blank" rel="noreferrer">在 GitHub 打开</a>`
+            safeViewUrl
+              ? `<a class="btn-soft" href="${escHtml(safeViewUrl)}" target="_blank" rel="noopener noreferrer">在 GitHub 打开</a>`
               : ""
           }
         </div>
       </div>`;
   }
 
-  async function renderPdfPages(token, startPage, endPage, stackEl) {
-    if (!pdfDoc || token !== renderSeq) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    for (let p = startPage; p <= endPage; p++) {
-      if (token !== renderSeq || !pdfDoc) return;
-      const page = await pdfDoc.getPage(p);
-      if (token !== renderSeq) return;
-
-      const viewport = page.getViewport({ scale: pdfScale });
-      const sheet = document.createElement("figure");
-      sheet.className = "pdf-page-sheet";
-      sheet.dataset.page = String(p);
-
-      const canvas = document.createElement("canvas");
-      canvas.className = "pdf-render-canvas";
-      canvas.width = Math.floor(viewport.width * dpr);
-      canvas.height = Math.floor(viewport.height * dpr);
-      canvas.style.width = `${Math.floor(viewport.width)}px`;
-      canvas.style.height = `${Math.floor(viewport.height)}px`;
-      canvas.setAttribute("aria-label", `第 ${p} 页`);
-
-      const caption = document.createElement("figcaption");
-      caption.className = "pdf-page-caption tabular-nums";
-      caption.textContent = `第 ${p} 页 / 共 ${pdfTotalPages} 页`;
-
-      sheet.appendChild(canvas);
-      sheet.appendChild(caption);
-      stackEl.appendChild(sheet);
-
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        await page.render({ canvasContext: ctx, viewport }).promise;
-      }
-      onAttachPdfPage?.(sheet, p);
-      pdfRenderedPages = Math.max(pdfRenderedPages, p);
-      pageObserver?.observe(sheet);
+  function syncPdfMoreWrap(host = $("#readerCanvasHost")) {
+    if (!host) return;
+    const moreWrap = host.querySelector(".pdf-more-wrap");
+    if (!moreWrap) return;
+    const remaining = Math.max(0, pdfTotalPages - renderedPages.size);
+    if (renderedPages.size >= pdfTotalPages || pdfRenderedPages >= pdfTotalPages || remaining <= 0) {
+      moreWrap.remove();
+      return;
     }
+    const moreBtn = moreWrap.querySelector("button");
+    if (moreBtn && !moreBtn.disabled) {
+      moreBtn.textContent = `继续渲染剩余 ${remaining} 页`;
+    }
+  }
+
+  function renderPdfPages(token, startPage, endPage, stackEl) {
+    const job = async () => {
+      if (!pdfDoc || token !== renderSeq || !stackEl || !stackEl.isConnected) return;
+      const host = $("#readerCanvasHost");
+      const from = Math.max(1, Math.floor(Number(startPage) || 1));
+      const to = Math.min(pdfTotalPages, Math.floor(Number(endPage) || from));
+      if (to < from) {
+        syncPdfMoreWrap(host);
+        return;
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      for (let p = from; p <= to; p++) {
+        if (token !== renderSeq || !pdfDoc || !stackEl.isConnected) return;
+        if (renderedPages.has(p) || renderingPages.has(p)) continue;
+        if (stackEl.querySelector(`.pdf-page-sheet[data-page="${p}"]`)) {
+          renderedPages.add(p);
+          pdfRenderedPages = Math.max(pdfRenderedPages, p);
+          continue;
+        }
+        renderingPages.add(p);
+        let sheet = null;
+        let renderTask = null;
+        try {
+          let page;
+          try {
+            page = await pdfDoc.getPage(p);
+          } catch (err) {
+            if (token !== renderSeq || isRenderCancelledError(err)) return;
+            throw err;
+          }
+          if (token !== renderSeq || !pdfDoc || !stackEl.isConnected) return;
+
+          const viewport = page.getViewport({ scale: pdfScale });
+          sheet = document.createElement("figure");
+          sheet.className = "pdf-page-sheet";
+          sheet.dataset.page = String(p);
+
+          const canvas = document.createElement("canvas");
+          canvas.className = "pdf-render-canvas";
+          canvas.width = Math.floor(viewport.width * dpr);
+          canvas.height = Math.floor(viewport.height * dpr);
+          canvas.style.width = `${Math.floor(viewport.width)}px`;
+          canvas.style.height = `${Math.floor(viewport.height)}px`;
+          canvas.setAttribute("aria-label", `第 ${p} 页`);
+
+          const caption = document.createElement("figcaption");
+          caption.className = "pdf-page-caption tabular-nums";
+          caption.textContent = `第 ${p} 页 / 共 ${pdfTotalPages} 页`;
+
+          sheet.appendChild(canvas);
+          sheet.appendChild(caption);
+          insertSheetInOrder(stackEl, sheet, p, "page");
+
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            renderTask = page.render({ canvasContext: ctx, viewport });
+            activeRenderTasks.add(renderTask);
+            try {
+              await renderTask.promise;
+            } catch (err) {
+              if (token !== renderSeq || isRenderCancelledError(err)) {
+                sheet.remove();
+                return;
+              }
+              throw err;
+            } finally {
+              activeRenderTasks.delete(renderTask);
+            }
+          }
+          if (token !== renderSeq || !pdfDoc || !stackEl.isConnected) {
+            sheet.remove();
+            return;
+          }
+          renderedPages.add(p);
+          pdfRenderedPages = Math.max(pdfRenderedPages, p);
+          onAttachPdfPage?.(sheet, p);
+          pageObserver?.observe(sheet);
+        } finally {
+          renderingPages.delete(p);
+        }
+      }
+      if (token === renderSeq) {
+        syncPdfMoreWrap(host);
+      }
+    };
+
+    const next = renderQueue.then(job, job);
+    renderQueue = next.catch(() => {});
+    return next;
   }
 
   function renderOfficePdfBar(host, token) {
     if (!activeOfficePreview || !host) return;
     const { file, ext } = activeOfficePreview;
+    const safeRawDownload = safeExternalUrl(file.rawUrl, { allowBlob: true });
     const bar = document.createElement("div");
     bar.className = "reader-office-pdf-bar";
     bar.innerHTML = `
       <span class="reader-office-pdf-msg">已启用高清 PDF 极速预览（支持批注 / 跳页 / 框选问 AI 与错题本）</span>
       <div class="reader-office-pdf-actions">
         ${
-          file.rawUrl
-            ? `<a class="btn-soft btn-xs" href="${escHtml(file.rawUrl)}" target="_blank" rel="noreferrer" download="${escHtml(file.name)}">下载原文件</a>`
+          safeRawDownload
+            ? `<a class="btn-soft btn-xs" href="${escHtml(safeRawDownload)}" target="_blank" rel="noopener noreferrer" download="${escHtml(file.name)}">下载原文件</a>`
             : ""
         }
         <button type="button" class="btn-soft btn-xs" id="officeSwitchOnlineBtn">切微软在线预览</button>
@@ -856,7 +1764,16 @@ export function createReader({
   async function rebuildPdfCanvas(token) {
     const host = $("#readerCanvasHost");
     if (!host || !pdfDoc || token !== renderSeq) return;
-    const savedPage = Math.max(1, Math.min(pdfTotalPages, pdfCurrentPage || 1));
+    const savedPage = Math.max(1, Math.min(pdfTotalPages, pendingJumpPage || pdfCurrentPage || 1));
+
+    cancelRenderTasks(activeRenderTasks);
+    renderedPages.clear();
+    renderingPages.clear();
+    renderQueue = Promise.resolve();
+
+    pendingJumpPage = savedPage;
+    isRestoringInitialPage = true;
+    suppressObserverUntil = performance.now() + 900;
 
     if (pageObserver) {
       pageObserver.disconnect();
@@ -881,6 +1798,9 @@ export function createReader({
             pageRatios.delete(pg);
           }
         }
+        if (token !== renderSeq || isRestoringInitialPage || performance.now() < suppressObserverUntil) {
+          return;
+        }
         let bestPg = 0;
         let bestRatio = -1;
         for (const [pg, ratio] of pageRatios.entries()) {
@@ -901,32 +1821,55 @@ export function createReader({
 
     const initialBatch = Math.min(pdfTotalPages, Math.max(12, savedPage));
     pdfRenderedPages = 0;
-    await renderPdfPages(token, 1, initialBatch, stack);
-    if (token !== renderSeq) return;
-    pdfCurrentPage = savedPage;
-    rememberPage(currentFile, pdfCurrentPage);
-    if (savedPage > 1) {
-      host.querySelector(`.pdf-page-sheet[data-page="${savedPage}"]`)?.scrollIntoView({ behavior: "instant", block: "start" });
+    try {
+      await renderPdfPages(token, 1, initialBatch, stack);
+    } catch (err) {
+      if (token !== renderSeq || isRenderCancelledError(err)) return;
+      throw err;
     }
+    if (token !== renderSeq) return;
 
-    if (pdfRenderedPages < pdfTotalPages) {
+    const targetPage = Math.max(1, Math.min(pdfTotalPages, pendingJumpPage || savedPage));
+    pdfCurrentPage = targetPage;
+    rememberPage(currentFile, pdfCurrentPage);
+    if (targetPage > 1) {
+      const targetSheet = host.querySelector(`.pdf-page-sheet[data-page="${targetPage}"]`);
+      if (targetSheet) {
+        targetSheet.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+    }
+    suppressObserverUntil = performance.now() + 900;
+    isRestoringInitialPage = false;
+    const restoredTarget = targetPage;
+    window.setTimeout(() => {
+      if (token === renderSeq && pendingJumpPage === restoredTarget) {
+        pendingJumpPage = 0;
+      }
+    }, 920);
+
+    if (renderedPages.size < pdfTotalPages) {
       const moreWrap = document.createElement("div");
       moreWrap.className = "pdf-more-wrap";
       const moreBtn = document.createElement("button");
       moreBtn.type = "button";
       moreBtn.className = "btn-soft";
       const updateMoreText = () => {
-        const left = pdfTotalPages - pdfRenderedPages;
+        const left = Math.max(0, pdfTotalPages - renderedPages.size);
         moreBtn.textContent = `继续渲染剩余 ${left} 页`;
       };
       updateMoreText();
       moreBtn.addEventListener("click", async () => {
+        if (token !== renderSeq) return;
         moreBtn.disabled = true;
         moreBtn.textContent = "正在渲染页面…";
-        const nextEnd = Math.min(pdfTotalPages, pdfRenderedPages + 12);
-        await renderPdfPages(token, pdfRenderedPages + 1, nextEnd, stack);
+        const nextEnd = Math.min(pdfTotalPages, Math.max(pdfRenderedPages, renderedPages.size) + 12);
+        try {
+          await renderPdfPages(token, 1, nextEnd, stack);
+        } catch (err) {
+          if (token !== renderSeq || isRenderCancelledError(err)) return;
+        }
         if (token !== renderSeq) return;
-        if (pdfRenderedPages >= pdfTotalPages) {
+        if (renderedPages.size >= pdfTotalPages) {
           moreWrap.remove();
         } else {
           moreBtn.disabled = false;
@@ -937,6 +1880,7 @@ export function createReader({
       host.appendChild(moreWrap);
     }
 
+    syncPdfMoreWrap(host);
     updatePdfToolbar();
   }
 
@@ -944,7 +1888,13 @@ export function createReader({
     if (!pdfDoc) return 1;
     const host = $("#readerCanvasHost");
     const stage = $("#readerStage");
-    const page1 = await pdfDoc.getPage(1);
+    let page1;
+    try {
+      page1 = await pdfDoc.getPage(1);
+    } catch (err) {
+      if (isRenderCancelledError(err)) return pdfScale || 1;
+      throw err;
+    }
     const vp = page1.getViewport({ scale: 1 });
     const gutter = window.innerWidth < 768 ? 8 : splitCompareActive ? 28 : 44;
     const containerW = splitCompareActive
@@ -957,6 +1907,9 @@ export function createReader({
   async function openPdf(file, token, initialPage = 1, overrideUrls = null) {
     const host = $("#readerCanvasHost");
     if (!host) return false;
+    const targetInitialPage = Math.max(1, Math.floor(Number(initialPage) || 1));
+    pendingJumpPage = targetInitialPage;
+    suppressObserverUntil = performance.now() + 900;
     setLoading(true, activeOfficePreview ? "正在加载高清 PDF 极速预览…" : "正在加载 PDF 引擎与文档页面…");
 
     try {
@@ -964,36 +1917,44 @@ export function createReader({
       if (token !== renderSeq) return false;
 
       const urls = Array.isArray(overrideUrls) && overrideUrls.length
-        ? overrideUrls
+        ? prioritizeCandidateUrls(overrideUrls, file)
         : getCandidateUrls(file);
-      let doc = null;
-      let lastErr = new Error("PDF URL unavailable");
-      for (const candidateUrl of urls) {
-        if (token !== renderSeq) return false;
-        try {
-          const loadingTask = pdfjsLib.getDocument({
-            url: candidateUrl,
-            withCredentials: false,
-            isEvalSupported: false,
-            cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
-            cMapPacked: true,
-            standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
-          });
-          doc = await loadingTask.promise;
-          break;
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      if (!doc) throw lastErr;
+      if (!urls.length) throw new Error("PDF URL unavailable");
+
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      activeFetchController = ctrl;
+      const pdfBytes = await fetchBinaryWithFallback(urls, {
+        file,
+        signal: ctrl?.signal || null,
+        shouldAbort: () => token !== renderSeq,
+        verifyPdfMagic: true,
+      });
+      if (activeFetchController === ctrl) activeFetchController = null;
+      if (token !== renderSeq) return false;
+
+      const loadingTask = pdfjsLib.getDocument({
+        data: pdfBytes,
+        withCredentials: false,
+        isEvalSupported: false,
+        cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
+        cMapPacked: true,
+        standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
+      });
+      const doc = await loadingTask.promise;
       if (token !== renderSeq) {
-        doc.destroy();
+        try {
+          doc.destroy();
+        } catch {
+          // ignore
+        }
         return false;
       }
 
       pdfDoc = doc;
       pdfTotalPages = doc.numPages || 1;
-      pdfCurrentPage = Math.max(1, Math.min(pdfTotalPages, Number(initialPage) || 1));
+      pdfCurrentPage = Math.max(1, Math.min(pdfTotalPages, targetInitialPage));
+      pendingJumpPage = pdfCurrentPage;
+      suppressObserverUntil = performance.now() + 900;
       rememberPage(file, pdfCurrentPage);
       pdfScale = await computeFitScale();
       if (token !== renderSeq) return false;
@@ -1010,7 +1971,7 @@ export function createReader({
       onPageChange?.(pdfCurrentPage);
       return true;
     } catch (err) {
-      if (token !== renderSeq) return false;
+      if (token !== renderSeq || isRenderCancelledError(err)) return false;
       console.warn("[AIAADC Reader] PDF.js render fallback:", err);
       setLoading(false);
       if (activeOfficePreview) {
@@ -1050,56 +2011,140 @@ export function createReader({
     if (!twinPdfDoc) return 1;
     const body = $("#readerTwinBody");
     const stage = $("#readerStage");
-    const page1 = await twinPdfDoc.getPage(1);
+    let page1;
+    try {
+      page1 = await twinPdfDoc.getPage(1);
+    } catch (err) {
+      if (isRenderCancelledError(err)) return twinScale || 1;
+      throw err;
+    }
     const vp = page1.getViewport({ scale: 1 });
-    const availW = Math.max(220, (body?.clientWidth || Math.floor((stage?.clientWidth || 960) / 2)) - 28);
+    const availW = Math.max(200, (body?.clientWidth || Math.floor((stage?.clientWidth || 960) / 2)) - 28);
     return Math.max(0.42, Math.min(1.85, availW / vp.width));
   }
 
-  async function renderTwinPages(token, startPage, endPage, stackEl) {
-    if (!twinPdfDoc || token !== twinRenderSeq || !stackEl) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    for (let p = startPage; p <= endPage; p++) {
-      if (token !== twinRenderSeq || !twinPdfDoc) return;
-      const page = await twinPdfDoc.getPage(p);
-      if (token !== twinRenderSeq) return;
-
-      const viewport = page.getViewport({ scale: twinScale });
-      const sheet = document.createElement("figure");
-      sheet.className = "twin-page-sheet";
-      sheet.dataset.twinPage = String(p);
-
-      const canvas = document.createElement("canvas");
-      canvas.className = "twin-render-canvas";
-      canvas.width = Math.floor(viewport.width * dpr);
-      canvas.height = Math.floor(viewport.height * dpr);
-      canvas.style.width = `${Math.floor(viewport.width)}px`;
-      canvas.style.height = `${Math.floor(viewport.height)}px`;
-      canvas.setAttribute("aria-label", `对照卷第 ${p} 页`);
-
-      const caption = document.createElement("figcaption");
-      caption.className = "pdf-page-caption tabular-nums";
-      caption.textContent = `第 ${p} 页 / 共 ${twinTotalPages} 页`;
-
-      sheet.appendChild(canvas);
-      sheet.appendChild(caption);
-      stackEl.appendChild(sheet);
-
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        await page.render({ canvasContext: ctx, viewport }).promise;
-      }
-      twinRenderedPages = Math.max(twinRenderedPages, p);
-      twinPageObserver?.observe(sheet);
+  function syncTwinMoreWrap(body = $("#readerTwinBody")) {
+    if (!body) return;
+    const moreWrap = body.querySelector(".twin-lazy-sentinel");
+    if (!moreWrap) return;
+    const remaining = Math.max(0, twinTotalPages - twinRenderedPageSet.size);
+    if (twinRenderedPageSet.size >= twinTotalPages || twinRenderedPages >= twinTotalPages || remaining <= 0) {
+      twinLazyObserver?.disconnect();
+      twinLazyObserver = null;
+      moreWrap.remove();
+      return;
     }
+    const moreBtn = moreWrap.querySelector("button");
+    if (moreBtn && !moreBtn.disabled) {
+      moreBtn.textContent = `继续渲染剩余 ${remaining} 页`;
+    }
+  }
+
+  function renderTwinPages(token, startPage, endPage, stackEl) {
+    const job = async () => {
+      if (!twinPdfDoc || token !== twinRenderSeq || !stackEl || !stackEl.isConnected) return;
+      const body = $("#readerTwinBody");
+      const from = Math.max(1, Math.floor(Number(startPage) || 1));
+      const to = Math.min(twinTotalPages, Math.floor(Number(endPage) || from));
+      if (to < from) {
+        syncTwinMoreWrap(body);
+        return;
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      for (let p = from; p <= to; p++) {
+        if (token !== twinRenderSeq || !twinPdfDoc || !stackEl.isConnected) return;
+        if (twinRenderedPageSet.has(p) || twinRenderingPageSet.has(p)) continue;
+        if (stackEl.querySelector(`.twin-page-sheet[data-twin-page="${p}"]`)) {
+          twinRenderedPageSet.add(p);
+          twinRenderedPages = Math.max(twinRenderedPages, p);
+          continue;
+        }
+        twinRenderingPageSet.add(p);
+        let sheet = null;
+        let renderTask = null;
+        try {
+          let page;
+          try {
+            page = await twinPdfDoc.getPage(p);
+          } catch (err) {
+            if (token !== twinRenderSeq || isRenderCancelledError(err)) return;
+            throw err;
+          }
+          if (token !== twinRenderSeq || !twinPdfDoc || !stackEl.isConnected) return;
+
+          const viewport = page.getViewport({ scale: twinScale });
+          sheet = document.createElement("figure");
+          sheet.className = "twin-page-sheet";
+          sheet.dataset.twinPage = String(p);
+
+          const canvas = document.createElement("canvas");
+          canvas.className = "twin-render-canvas";
+          canvas.width = Math.floor(viewport.width * dpr);
+          canvas.height = Math.floor(viewport.height * dpr);
+          canvas.style.width = `${Math.floor(viewport.width)}px`;
+          canvas.style.height = `${Math.floor(viewport.height)}px`;
+          canvas.setAttribute("aria-label", `对照卷第 ${p} 页`);
+
+          const caption = document.createElement("figcaption");
+          caption.className = "pdf-page-caption tabular-nums";
+          caption.textContent = `第 ${p} 页 / 共 ${twinTotalPages} 页`;
+
+          sheet.appendChild(canvas);
+          sheet.appendChild(caption);
+          insertSheetInOrder(stackEl, sheet, p, "twinPage");
+
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            renderTask = page.render({ canvasContext: ctx, viewport });
+            activeTwinRenderTasks.add(renderTask);
+            try {
+              await renderTask.promise;
+            } catch (err) {
+              if (token !== twinRenderSeq || isRenderCancelledError(err)) {
+                sheet.remove();
+                return;
+              }
+              throw err;
+            } finally {
+              activeTwinRenderTasks.delete(renderTask);
+            }
+          }
+          if (token !== twinRenderSeq || !twinPdfDoc || !stackEl.isConnected) {
+            sheet.remove();
+            return;
+          }
+          twinRenderedPageSet.add(p);
+          twinRenderedPages = Math.max(twinRenderedPages, p);
+          twinPageObserver?.observe(sheet);
+        } finally {
+          twinRenderingPageSet.delete(p);
+        }
+      }
+      if (token === twinRenderSeq) {
+        syncTwinMoreWrap(body);
+      }
+    };
+
+    const next = twinRenderQueue.then(job, job);
+    twinRenderQueue = next.catch(() => {});
+    return next;
   }
 
   async function rebuildTwinCanvas(token) {
     const body = $("#readerTwinBody");
     if (!body || !twinPdfDoc || token !== twinRenderSeq) return;
-    const savedPage = Math.max(1, Math.min(twinTotalPages, twinCurrentPage || 1));
+    const savedPage = Math.max(1, Math.min(twinTotalPages, twinPendingJumpPage || twinCurrentPage || 1));
+
+    cancelRenderTasks(activeTwinRenderTasks);
+    twinRenderedPageSet.clear();
+    twinRenderingPageSet.clear();
+    twinRenderQueue = Promise.resolve();
+
+    twinPendingJumpPage = savedPage;
+    twinIsRestoringInitialPage = true;
+    twinSuppressObserverUntil = performance.now() + 900;
 
     if (twinPageObserver) {
       twinPageObserver.disconnect();
@@ -1124,6 +2169,9 @@ export function createReader({
           if (entry.isIntersecting) ratios.set(pg, entry.intersectionRatio);
           else ratios.delete(pg);
         }
+        if (token !== twinRenderSeq || twinIsRestoringInitialPage || performance.now() < twinSuppressObserverUntil) {
+          return;
+        }
         let bestPg = 0;
         let bestRatio = -1;
         for (const [pg, ratio] of ratios.entries()) {
@@ -1143,16 +2191,30 @@ export function createReader({
 
     const initialBatch = Math.min(twinTotalPages, Math.max(6, savedPage + 2));
     twinRenderedPages = 0;
-    await renderTwinPages(token, 1, initialBatch, stack);
+    try {
+      await renderTwinPages(token, 1, initialBatch, stack);
+    } catch (err) {
+      if (token !== twinRenderSeq || isRenderCancelledError(err)) return;
+      throw err;
+    }
     if (token !== twinRenderSeq) return;
 
-    twinCurrentPage = savedPage;
+    const targetPage = Math.max(1, Math.min(twinTotalPages, twinPendingJumpPage || savedPage));
+    twinCurrentPage = targetPage;
     rememberPage(twinFile, twinCurrentPage);
-    if (savedPage > 1) {
-      body.querySelector(`.twin-page-sheet[data-twin-page="${savedPage}"]`)?.scrollIntoView({ behavior: "instant", block: "start" });
+    if (targetPage > 1) {
+      body.querySelector(`.twin-page-sheet[data-twin-page="${targetPage}"]`)?.scrollIntoView({ behavior: "instant", block: "start" });
     }
+    twinSuppressObserverUntil = performance.now() + 900;
+    twinIsRestoringInitialPage = false;
+    const restoredTwinTarget = targetPage;
+    window.setTimeout(() => {
+      if (token === twinRenderSeq && twinPendingJumpPage === restoredTwinTarget) {
+        twinPendingJumpPage = 0;
+      }
+    }, 920);
 
-    if (twinRenderedPages < twinTotalPages) {
+    if (twinRenderedPageSet.size < twinTotalPages) {
       const moreWrap = document.createElement("div");
       moreWrap.className = "pdf-more-wrap twin-lazy-sentinel";
       const moreBtn = document.createElement("button");
@@ -1161,19 +2223,19 @@ export function createReader({
       let loadingMore = false;
 
       const updateMoreText = () => {
-        const left = twinTotalPages - twinRenderedPages;
+        const left = Math.max(0, twinTotalPages - twinRenderedPageSet.size);
         moreBtn.textContent = `继续渲染剩余 ${left} 页`;
       };
       const loadNextBatch = async () => {
-        if (loadingMore || token !== twinRenderSeq || twinRenderedPages >= twinTotalPages) return;
+        if (loadingMore || token !== twinRenderSeq || twinRenderedPageSet.size >= twinTotalPages) return;
         loadingMore = true;
         moreBtn.disabled = true;
         moreBtn.textContent = "正在渲染页面…";
         try {
-          const nextEnd = Math.min(twinTotalPages, twinRenderedPages + 6);
-          await renderTwinPages(token, twinRenderedPages + 1, nextEnd, stack);
+          const nextEnd = Math.min(twinTotalPages, Math.max(twinRenderedPages, twinRenderedPageSet.size) + 6);
+          await renderTwinPages(token, 1, nextEnd, stack);
           if (token !== twinRenderSeq) return;
-          if (twinRenderedPages >= twinTotalPages) {
+          if (twinRenderedPageSet.size >= twinTotalPages) {
             twinLazyObserver?.disconnect();
             twinLazyObserver = null;
             moreWrap.remove();
@@ -1181,6 +2243,8 @@ export function createReader({
             moreBtn.disabled = false;
             updateMoreText();
           }
+        } catch (err) {
+          if (token !== twinRenderSeq || isRenderCancelledError(err)) return;
         } finally {
           loadingMore = false;
         }
@@ -1204,24 +2268,39 @@ export function createReader({
       }
     }
 
+    syncTwinMoreWrap(body);
     updateTwinToolbar();
   }
 
   async function scrollTwinToPage(targetPage) {
     if (!twinPdfDoc) return;
     const p = Math.max(1, Math.min(twinTotalPages, Number(targetPage) || 1));
-    const body = $("#readerTwinBody");
-    const stack = body?.querySelector(".twin-pages-stack");
-    if (p > twinRenderedPages && stack) {
-      await renderTwinPages(twinRenderSeq, twinRenderedPages + 1, p, stack);
-      if (twinRenderedPages >= twinTotalPages) {
-        body?.querySelector(".twin-lazy-sentinel")?.remove();
-      }
-    }
+    const token = twinRenderSeq;
+    twinPendingJumpPage = p;
+    twinSuppressObserverUntil = performance.now() + 900;
     twinCurrentPage = p;
     rememberPage(twinFile, twinCurrentPage);
     updateTwinToolbar();
+
+    const body = $("#readerTwinBody");
+    const stack = body?.querySelector(".twin-pages-stack");
+    if (!twinRenderedPageSet.has(p) && stack) {
+      try {
+        await renderTwinPages(token, 1, p, stack);
+      } catch (err) {
+        if (token !== twinRenderSeq || isRenderCancelledError(err)) return;
+        throw err;
+      }
+      if (token !== twinRenderSeq) return;
+      syncTwinMoreWrap(body);
+    }
+    twinSuppressObserverUntil = performance.now() + 900;
     body?.querySelector(`.twin-page-sheet[data-twin-page="${p}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => {
+      if (token === twinRenderSeq && twinPendingJumpPage === p) {
+        twinPendingJumpPage = 0;
+      }
+    }, 920);
   }
 
   async function refitPrimaryPdfAfterLayout() {
@@ -1232,9 +2311,17 @@ export function createReader({
       else window.setTimeout(r, 16);
     });
     if (token !== renderSeq || !pdfDoc) return;
-    pdfScale = await computeFitScale();
-    if (token !== renderSeq || !pdfDoc) return;
-    await rebuildPdfCanvas(token);
+    try {
+      const nextScale = await computeFitScale();
+      if (token !== renderSeq || !pdfDoc) return;
+      pdfScale = nextScale;
+      const rebuildToken = ++renderSeq;
+      await rebuildPdfCanvas(rebuildToken);
+    } catch (err) {
+      if (!isRenderCancelledError(err)) {
+        console.warn("[AIAADC Reader] Refit primary PDF error:", err);
+      }
+    }
   }
 
   function exitSplitCompare({ refit = true } = {}) {
@@ -1333,14 +2420,22 @@ export function createReader({
       twinScale = Math.max(0.42, Number((twinScale - 0.15).toFixed(2)));
       updateTwinToolbar();
       const zoomToken = ++twinRenderSeq;
-      await rebuildTwinCanvas(zoomToken);
+      try {
+        await rebuildTwinCanvas(zoomToken);
+      } catch (err) {
+        if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Twin zoom out failed:", err);
+      }
     });
     pane.querySelector("#twinZoomInBtn")?.addEventListener("click", async () => {
       if (!twinPdfDoc) return;
       twinScale = Math.min(2.2, Number((twinScale + 0.15).toFixed(2)));
       updateTwinToolbar();
       const zoomToken = ++twinRenderSeq;
-      await rebuildTwinCanvas(zoomToken);
+      try {
+        await rebuildTwinCanvas(zoomToken);
+      } catch (err) {
+        if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Twin zoom in failed:", err);
+      }
     });
     pane.querySelector("#twinSwapBtn")?.addEventListener("click", () => {
       stage.classList.toggle("is-split-swapped");
@@ -1348,6 +2443,43 @@ export function createReader({
     pane.querySelector("#twinCloseBtn")?.addEventListener("click", () => {
       exitSplitCompare({ refit: true });
     });
+
+    // Observe #readerTwinPane width changes (e.g., side drawer toggle / rail toggle / window resize) and auto-refit
+    if (typeof ResizeObserver !== "undefined") {
+      twinLastObservedWidth = Math.round(pane.clientWidth || 0);
+      twinResizeObserver = new ResizeObserver(() => {
+        if (!splitCompareActive || !twinPdfDoc || !pane.isConnected) return;
+        const curW = Math.round(pane.clientWidth || 0);
+        if (curW < 120) return;
+        if (twinLastObservedWidth === 0) {
+          twinLastObservedWidth = curW;
+          return;
+        }
+        if (Math.abs(curW - twinLastObservedWidth) < 12) return;
+        if (twinResizeTimer != null) window.clearTimeout(twinResizeTimer);
+        twinResizeTimer = window.setTimeout(async () => {
+          twinResizeTimer = null;
+          if (!splitCompareActive || !twinPdfDoc || !pane.isConnected) return;
+          const latestW = Math.round(pane.clientWidth || 0);
+          if (latestW < 120 || Math.abs(latestW - twinLastObservedWidth) < 12) return;
+          twinLastObservedWidth = latestW;
+          try {
+            const nextScale = await computeTwinFitScale();
+            if (!splitCompareActive || !twinPdfDoc || !pane.isConnected) return;
+            if (Math.abs(nextScale - twinScale) < 0.02) return;
+            twinScale = nextScale;
+            updateTwinToolbar();
+            const resizeToken = ++twinRenderSeq;
+            await rebuildTwinCanvas(resizeToken);
+          } catch (err) {
+            if (!isRenderCancelledError(err)) {
+              console.warn("[AIAADC Reader] Twin auto-refit failed:", err);
+            }
+          }
+        }, 160);
+      });
+      twinResizeObserver.observe(pane);
+    }
 
     // Refit left PDF in parallel while loading right PDF
     if (pdfDoc) {
@@ -1363,32 +2495,37 @@ export function createReader({
       if (OFFICE_PREVIEW_EXTS.has(twinExt)) {
         const previewInfo = await Promise.resolve(resolveOfficePreviewUrl?.(pair.counterpart));
         if (token !== twinRenderSeq) return;
-        const previewUrls = normalizePreviewUrls(previewInfo);
+        const previewUrls = normalizePreviewUrls(previewInfo, pair.counterpart);
         if (previewUrls.length) urls = previewUrls;
       }
+      if (!urls.length) throw new Error("Twin PDF URL unavailable");
 
-      let doc = null;
-      let lastErr = new Error("Twin PDF URL unavailable");
-      for (const candidateUrl of urls) {
-        if (token !== twinRenderSeq) return;
-        try {
-          const loadingTask = pdfjsLib.getDocument({
-            url: candidateUrl,
-            withCredentials: false,
-            isEvalSupported: false,
-            cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
-            cMapPacked: true,
-            standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
-          });
-          doc = await loadingTask.promise;
-          break;
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      if (!doc) throw lastErr;
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      twinFetchController = ctrl;
+      const pdfBytes = await fetchBinaryWithFallback(urls, {
+        file: pair.counterpart,
+        signal: ctrl?.signal || null,
+        shouldAbort: () => token !== twinRenderSeq,
+        verifyPdfMagic: true,
+      });
+      if (twinFetchController === ctrl) twinFetchController = null;
+      if (token !== twinRenderSeq) return;
+
+      const loadingTask = pdfjsLib.getDocument({
+        data: pdfBytes,
+        withCredentials: false,
+        isEvalSupported: false,
+        cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
+        cMapPacked: true,
+        standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
+      });
+      const doc = await loadingTask.promise;
       if (token !== twinRenderSeq) {
-        doc.destroy();
+        try {
+          doc.destroy();
+        } catch {
+          // ignore
+        }
         return;
       }
 
@@ -1396,13 +2533,16 @@ export function createReader({
       twinTotalPages = doc.numPages || 1;
       const remembered = pageMemory.get(getFileMemoryKey(pair.counterpart));
       twinCurrentPage = Math.max(1, Math.min(twinTotalPages, Number(remembered) || 1));
+      twinPendingJumpPage = twinCurrentPage;
+      twinSuppressObserverUntil = performance.now() + 900;
       twinScale = await computeTwinFitScale();
       if (token !== twinRenderSeq) return;
 
+      twinLastObservedWidth = Math.round(pane.clientWidth || 0);
       updateTwinToolbar();
       await rebuildTwinCanvas(token);
     } catch (err) {
-      if (token !== twinRenderSeq) return;
+      if (token !== twinRenderSeq || isRenderCancelledError(err)) return;
       console.warn("[AIAADC Reader] Twin PDF render failed:", err);
       const body = $("#readerTwinBody");
       if (body) {
@@ -1464,26 +2604,148 @@ export function createReader({
     setLoading(true, "正在加载 Markdown 文档…");
 
     try {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      activeFetchController = ctrl;
       const [marked, rawText] = await Promise.all([
         ensureMarked(),
-        fetchTextWithFallback(file),
+        fetchTextWithFallback(file, { signal: ctrl?.signal || null, shouldAbort: () => token !== renderSeq }),
       ]);
+      if (activeFetchController === ctrl) activeFetchController = null;
       if (token !== renderSeq) return;
 
-      const html = sanitizeHtml(marked.parse(rawText, { gfm: true, breaks: true }));
+      const mathInfo = protectMarkdownMath(rawText);
+      const parsedHtml = marked.parse(mathInfo.text, { gfm: true, breaks: true });
+      const cleanHtml = restoreMarkdownMathHtml(sanitizeHtml(parsedHtml, file), mathInfo);
+
       setLoading(false);
       host.innerHTML = `
         <div class="reader-doc-bar">
           <span class="chip chip-neutral">Markdown 文档</span>
           <button type="button" class="btn-soft btn-xs" id="readerCopySourceBtn">复制 Markdown 源码</button>
         </div>
-        <article class="reader-prose">${html}</article>`;
+        <article class="reader-prose">${cleanHtml}</article>`;
+
+      const proseEl = host.querySelector(".reader-prose");
+      if (proseEl) {
+        // Attach programmatic jsDelivr fallback for rewritten repo-relative images (zero inline onerror)
+        proseEl.querySelectorAll("img[data-fallback-src]").forEach((img) => {
+          img.addEventListener("error", () => {
+            if (img.dataset.fallbackTried === "1") return;
+            const fb = safeExternalUrl(img.dataset.fallbackSrc);
+            if (!fb) return;
+            img.dataset.fallbackTried = "1";
+            img.src = fb;
+          });
+        });
+
+        // Index headings for reliable in-document #anchor smooth scrolling
+        const slugCounts = new Map();
+        const headingEntries = [];
+        proseEl.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((h) => {
+          const rawTxt = (h.textContent || "").trim();
+          const baseSlug = slugifyHeading(rawTxt);
+          if (baseSlug) {
+            const count = slugCounts.get(baseSlug) || 0;
+            slugCounts.set(baseSlug, count + 1);
+            const uniqueSlug = count === 0 ? baseSlug : `${baseSlug}-${count}`;
+            h.dataset.mdSlug = uniqueSlug;
+          }
+          headingEntries.push({
+            el: h,
+            slug: h.dataset.mdSlug || "",
+            baseSlug,
+            anchor: (h.dataset.mdAnchor || "").trim().toLowerCase(),
+            textLower: rawTxt.toLowerCase(),
+          });
+        });
+
+        proseEl.addEventListener("click", (e) => {
+          const link = e.target?.closest?.('a[href^="#"]');
+          if (!link || !proseEl.contains(link)) return;
+          const rawHref = link.getAttribute("href") || "";
+          if (!rawHref.startsWith("#")) return;
+          e.preventDefault();
+          const rawHash = rawHref.slice(1);
+          if (!rawHash) {
+            host.scrollTo?.({ top: 0, behavior: "smooth" });
+            $("#readerStage")?.scrollTo?.({ top: 0, behavior: "smooth" });
+            return;
+          }
+          let decoded = rawHash;
+          try {
+            decoded = decodeURIComponent(rawHash);
+          } catch {
+            decoded = rawHash;
+          }
+          const decodedTrim = decoded.trim();
+          const decodedLower = decodedTrim.toLowerCase();
+          const targetSlug = slugifyHeading(decodedTrim);
+
+          let targetEl = null;
+          for (const item of headingEntries) {
+            if (
+              (item.anchor && item.anchor === decodedLower) ||
+              (item.slug && (item.slug === decodedLower || item.slug === targetSlug)) ||
+              (item.baseSlug && item.baseSlug === targetSlug) ||
+              (item.textLower && item.textLower === decodedLower)
+            ) {
+              targetEl = item.el;
+              break;
+            }
+          }
+          if (!targetEl) {
+            proseEl.querySelectorAll("[data-md-anchor]").forEach((cand) => {
+              if (!targetEl && (cand.dataset.mdAnchor || "").trim().toLowerCase() === decodedLower) {
+                targetEl = cand;
+              }
+            });
+          }
+          if (!targetEl && targetSlug) {
+            for (const item of headingEntries) {
+              if (item.baseSlug && item.baseSlug.includes(targetSlug)) {
+                targetEl = item.el;
+                break;
+              }
+            }
+          }
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+
+        // On-demand KaTeX math rendering (non-blocking, 5s timeout, safe offline degradation)
+        if (mathInfo.hasMath) {
+          ensureKatex()
+            .then((renderMathInElement) => {
+              if (token !== renderSeq || !proseEl.isConnected) return;
+              try {
+                renderMathInElement(proseEl, {
+                  delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false },
+                    { left: "\\(", right: "\\)", display: false },
+                    { left: "\\[", right: "\\]", display: true },
+                  ],
+                  throwOnError: false,
+                  strict: false,
+                  trust: false,
+                  ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+                });
+              } catch (renderErr) {
+                console.warn("[AIAADC Reader] KaTeX render skipped:", renderErr);
+              }
+            })
+            .catch(() => {
+              // Offline or CDN timeout: keep raw LaTeX text cleanly visible
+            });
+        }
+      }
 
       $("#readerCopySourceBtn")?.addEventListener("click", () => {
         copyText?.(rawText, "已复制 Markdown 源码");
       });
     } catch (err) {
-      if (token !== renderSeq) return;
+      if (token !== renderSeq || isRenderCancelledError(err)) return;
       console.warn("[AIAADC Reader] Markdown load error:", err);
       setLoading(false);
       renderFallbackCard(host, file, "Markdown 文档加载失败", "请检查网络连接，或直接前往 GitHub 查看原始内容。");
@@ -1496,7 +2758,10 @@ export function createReader({
     setLoading(true, "正在加载文本 / 代码内容…");
 
     try {
-      const rawText = await fetchTextWithFallback(file);
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      activeFetchController = ctrl;
+      const rawText = await fetchTextWithFallback(file, { signal: ctrl?.signal || null, shouldAbort: () => token !== renderSeq });
+      if (activeFetchController === ctrl) activeFetchController = null;
       if (token !== renderSeq) return;
 
       const lines = rawText.replace(/\r\n/g, "\n").split("\n");
@@ -1580,7 +2845,9 @@ export function createReader({
     if (!host) return;
     setLoading(false);
     imageZoom = 1;
-    const imgSrc = getCandidateUrls(file)[0] || file.rawUrl;
+    const candidates = getCandidateUrls(file);
+    const imgSrc = candidates[0] || safeExternalUrl(file.rawUrl, { allowBlob: true }) || file.rawUrl || "";
+    const fallbackSrc = candidates[1] || "";
 
     host.innerHTML = `
       <div class="reader-doc-bar">
@@ -1597,24 +2864,62 @@ export function createReader({
         <img id="readerImageEl" src="${escHtml(imgSrc)}" alt="${escHtml(file.name)}" />
       </div>`;
 
+    const imgEl = $("#readerImageEl");
+    if (imgEl) {
+      imgEl.style.flex = "none";
+      imgEl.style.maxWidth = "none";
+      if (fallbackSrc) {
+        imgEl.addEventListener("error", () => {
+          if (imgEl.dataset.fallbackTried === "1") return;
+          imgEl.dataset.fallbackTried = "1";
+          imgEl.src = fallbackSrc;
+        });
+      }
+    }
+
+    const computeBaseImgWidth = (img) => {
+      const imgStage = host.querySelector(".reader-image-stage");
+      const hostW = host.clientWidth || $("#readerStage")?.clientWidth || 800;
+      const hostMax = Math.max(200, Math.floor(hostW - 36));
+      let stageInnerMax = hostMax;
+      if (imgStage && imgStage.clientWidth > 0) {
+        const cs = typeof window !== "undefined" && typeof window.getComputedStyle === "function"
+          ? window.getComputedStyle(imgStage)
+          : null;
+        const padX = cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 40;
+        stageInnerMax = Math.max(200, Math.floor(imgStage.clientWidth - padX - 4));
+      }
+      const fitCap = Math.max(200, Math.min(hostMax, stageInnerMax));
+      return Math.min(img.naturalWidth || fitCap, fitCap);
+    };
+
     const applyImgZoom = () => {
       const img = $("#readerImageEl");
       const lbl = $("#imgZoomLabel");
       if (img) {
-        const baseW = img.dataset.baseW ? Number(img.dataset.baseW) : (img.naturalWidth || 640);
+        const baseW = img.dataset.baseW ? Number(img.dataset.baseW) : computeBaseImgWidth(img);
         img.dataset.baseW = String(baseW);
+        img.style.flex = "none";
+        img.style.maxWidth = "none";
         img.style.width = `${Math.max(120, Math.round(baseW * imageZoom))}px`;
+        img.style.height = "auto";
         img.style.transform = "none";
       }
       if (lbl) lbl.textContent = `${Math.round(imageZoom * 100)}%`;
     };
-    $("#readerImageEl")?.addEventListener("load", () => {
+    const initImgSize = () => {
       const img = $("#readerImageEl");
       if (!img) return;
-      const stageW = Math.max(240, ($("#readerStage")?.clientWidth || 800) - 48);
-      img.dataset.baseW = String(Math.min(img.naturalWidth || stageW, stageW));
+      img.dataset.baseW = String(computeBaseImgWidth(img));
       applyImgZoom();
-    }, { once: true });
+    };
+    if (imgEl) {
+      if (imgEl.complete && imgEl.naturalWidth > 0) {
+        initImgSize();
+      } else {
+        imgEl.addEventListener("load", initImgSize, { once: true });
+      }
+    }
 
     $("#imgZoomOutBtn")?.addEventListener("click", () => {
       imageZoom = Math.max(0.4, Number((imageZoom - 0.2).toFixed(2)));
@@ -1682,7 +2987,7 @@ export function createReader({
           ${hasSavedPreview ? `<button type="button" class="btn-soft btn-xs" id="officeBackPdfBtn">切回高清 PDF 预览</button>` : ""}
           <button type="button" class="btn-soft btn-xs is-active" id="officeEngineMs">微软 Office 预览</button>
           <button type="button" class="btn-soft btn-xs" id="officeEngineGoogle">Google 文档预览</button>
-          <a class="btn-soft btn-xs" id="officeOpenNewTab" href="${escHtml(msUrl)}" target="_blank" rel="noreferrer">新标签打开</a>
+          <a class="btn-soft btn-xs" id="officeOpenNewTab" href="${escHtml(msUrl)}" target="_blank" rel="noopener noreferrer">新标签打开</a>
           <button type="button" class="btn-soft btn-xs wb-capture-btn" id="officeAddWbBtn" title="记录当前课件并支持 Ctrl+V 粘贴截图入错题本">+ 加入错题本</button>
         </div>
         <span class="muted-small" id="officeHintText">正在连接微软在线预览服务，若 10 秒内空白可点「下载」本地查看</span>
@@ -1694,6 +2999,7 @@ export function createReader({
         title="${escHtml(file.name)}"
         loading="lazy"
         referrerpolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
       ></iframe>`;
     const officeHint = $("#officeHintText");
     window.setTimeout(() => {
@@ -1918,6 +3224,10 @@ export function createReader({
     updateTwinButtons();
 
     const ext = inferExt(file);
+    if (ext === "pdf" || OFFICE_PREVIEW_EXTS.has(ext)) {
+      pendingJumpPage = resolvedInitialPage;
+      suppressObserverUntil = performance.now() + 900;
+    }
     const titleEl = $("#readerFileTitle");
     const metaEl = $("#readerFileMeta");
     const dlBtn = $("#readerDownloadBtn");
@@ -1937,35 +3247,44 @@ export function createReader({
       metaEl.textContent = parts.join(" · ") || "在线文档阅览";
     }
 
+    const safeRawHref = ext !== "project" ? safeExternalUrl(file.rawUrl, { allowBlob: true }) : "";
+    const safeGhHref = safeExternalUrl(file.viewUrl);
+
     if (dlBtn) {
-      const hasDownload = Boolean(file.rawUrl) && ext !== "project";
+      const hasDownload = Boolean(safeRawHref);
       dlBtn.hidden = !hasDownload;
       if (hasDownload) {
-        dlBtn.href = file.rawUrl;
+        dlBtn.href = safeRawHref;
         dlBtn.setAttribute("download", file.name || "download");
       }
     }
 
     if (ghBtn) {
-      const hasGh = Boolean(file.viewUrl);
+      const hasGh = Boolean(safeGhHref);
       ghBtn.hidden = !hasGh;
-      if (hasGh) ghBtn.href = file.viewUrl;
+      if (hasGh) {
+        ghBtn.href = safeGhHref;
+        ghBtn.setAttribute("rel", "noopener noreferrer");
+      }
     }
 
     const mDlBtn = $("#mSheetDownloadBtn");
     if (mDlBtn) {
-      const hasDownload = Boolean(file.rawUrl) && ext !== "project";
+      const hasDownload = Boolean(safeRawHref);
       mDlBtn.hidden = !hasDownload;
       if (hasDownload) {
-        mDlBtn.href = file.rawUrl;
+        mDlBtn.href = safeRawHref;
         mDlBtn.setAttribute("download", file.name || "download");
       }
     }
     const mGhBtn = $("#mSheetGithubBtn");
     if (mGhBtn) {
-      const hasGh = Boolean(file.viewUrl);
+      const hasGh = Boolean(safeGhHref);
       mGhBtn.hidden = !hasGh;
-      if (hasGh) mGhBtn.href = file.viewUrl;
+      if (hasGh) {
+        mGhBtn.href = safeGhHref;
+        mGhBtn.setAttribute("rel", "noopener noreferrer");
+      }
     }
     const mSheetTitle = $("#mSheetTitle");
     if (mSheetTitle) mSheetTitle.textContent = file.name || "阅读工具与操作";
@@ -1983,7 +3302,7 @@ export function createReader({
     } else if (OFFICE_PREVIEW_EXTS.has(ext)) {
       const previewInfo = await Promise.resolve(resolveOfficePreviewUrl?.(file));
       if (token !== renderSeq) return;
-      const previewUrls = normalizePreviewUrls(previewInfo);
+      const previewUrls = normalizePreviewUrls(previewInfo, file);
       if (previewUrls.length > 0) {
         activeOfficePreview = {
           file,
@@ -2080,6 +3399,11 @@ export function createReader({
       readerLayout.classList.add("is-rail-collapsed");
       railToggleBtn.setAttribute("aria-expanded", "false");
     }
+    if (pdfDoc && typeof window !== "undefined" && window.innerWidth >= 960) {
+      window.setTimeout(() => {
+        if (pdfDoc) refitPrimaryPdfAfterLayout();
+      }, 80);
+    }
   });
 
   $("#readerRailList")?.addEventListener("click", (e) => {
@@ -2102,34 +3426,56 @@ export function createReader({
   let isJumping = false;
   $("#pdfPrevBtn")?.addEventListener("click", () => {
     if (!pdfDoc || pdfCurrentPage <= 1 || isJumping) return;
-    pdfCurrentPage -= 1;
+    const prevPg = pdfCurrentPage - 1;
+    const token = renderSeq;
+    pendingJumpPage = prevPg;
+    suppressObserverUntil = performance.now() + 900;
+    pdfCurrentPage = prevPg;
     rememberPage(currentFile, pdfCurrentPage);
     updatePdfToolbar();
     onPageChange?.(pdfCurrentPage);
     $("#readerCanvasHost")
       ?.querySelector(`.pdf-page-sheet[data-page="${pdfCurrentPage}"]`)
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => {
+      if (token === renderSeq && pendingJumpPage === prevPg) pendingJumpPage = 0;
+    }, 920);
   });
 
   $("#pdfNextBtn")?.addEventListener("click", async () => {
     if (!pdfDoc || pdfCurrentPage >= pdfTotalPages || isJumping) return;
     const nextPg = pdfCurrentPage + 1;
+    const token = renderSeq;
     isJumping = true;
     try {
+      pendingJumpPage = nextPg;
+      suppressObserverUntil = performance.now() + 900;
       const host = $("#readerCanvasHost");
       let sheet = host?.querySelector(`.pdf-page-sheet[data-page="${nextPg}"]`);
-      if (!sheet && nextPg > pdfRenderedPages) {
+      if (!sheet && !renderedPages.has(nextPg)) {
         const stack = host?.querySelector(".pdf-pages-stack");
         if (stack) {
-          await renderPdfPages(renderSeq, pdfRenderedPages + 1, Math.min(pdfTotalPages, nextPg + 5), stack);
+          try {
+            await renderPdfPages(token, 1, Math.min(pdfTotalPages, nextPg + 5), stack);
+          } catch (err) {
+            if (token !== renderSeq || isRenderCancelledError(err)) return;
+            throw err;
+          }
+          if (token !== renderSeq) return;
+          syncPdfMoreWrap(host);
           sheet = host?.querySelector(`.pdf-page-sheet[data-page="${nextPg}"]`);
         }
       }
+      if (token !== renderSeq) return;
       pdfCurrentPage = nextPg;
       rememberPage(currentFile, pdfCurrentPage);
       updatePdfToolbar();
       onPageChange?.(pdfCurrentPage);
+      suppressObserverUntil = performance.now() + 900;
       sheet?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.setTimeout(() => {
+        if (token === renderSeq && pendingJumpPage === nextPg) pendingJumpPage = 0;
+      }, 920);
     } finally {
       isJumping = false;
     }
@@ -2175,7 +3521,11 @@ export function createReader({
     pdfScale = Math.max(0.42, Number((pdfScale - 0.15).toFixed(2)));
     updatePdfToolbar();
     const zoomToken = ++renderSeq;
-    await rebuildPdfCanvas(zoomToken);
+    try {
+      await rebuildPdfCanvas(zoomToken);
+    } catch (err) {
+      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Zoom out failed:", err);
+    }
   });
 
   $("#pdfZoomInBtn")?.addEventListener("click", async () => {
@@ -2183,15 +3533,26 @@ export function createReader({
     pdfScale = Math.min(2.2, Number((pdfScale + 0.15).toFixed(2)));
     updatePdfToolbar();
     const zoomToken = ++renderSeq;
-    await rebuildPdfCanvas(zoomToken);
+    try {
+      await rebuildPdfCanvas(zoomToken);
+    } catch (err) {
+      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Zoom in failed:", err);
+    }
   });
 
   $("#pdfFitBtn")?.addEventListener("click", async () => {
     if (!pdfDoc) return;
-    pdfScale = await computeFitScale();
-    updatePdfToolbar();
-    const zoomToken = ++renderSeq;
-    await rebuildPdfCanvas(zoomToken);
+    const startSeq = renderSeq;
+    try {
+      const nextScale = await computeFitScale();
+      if (startSeq !== renderSeq || !pdfDoc) return;
+      pdfScale = nextScale;
+      updatePdfToolbar();
+      const zoomToken = ++renderSeq;
+      await rebuildPdfCanvas(zoomToken);
+    } catch (err) {
+      if (!isRenderCancelledError(err)) console.warn("[AIAADC Reader] Fit width failed:", err);
+    }
   });
 
   $("#readerFullscreenBtn")?.addEventListener("click", async () => {
@@ -2224,20 +3585,40 @@ export function createReader({
   async function scrollToPage(pageNum) {
     if (!pdfDoc) return;
     const p = Math.max(1, Math.min(pdfTotalPages, Number(pageNum) || 1));
+    const token = renderSeq;
+    pendingJumpPage = p;
+    suppressObserverUntil = performance.now() + 900;
     pdfCurrentPage = p;
     rememberPage(currentFile, pdfCurrentPage);
     updatePdfToolbar();
     onPageChange?.(p);
+
     const host = $("#readerCanvasHost");
     let sheet = host?.querySelector(`.pdf-page-sheet[data-page="${p}"]`);
-    if (!sheet && p > pdfRenderedPages) {
+    if (!sheet && !renderedPages.has(p)) {
       const stack = host?.querySelector(".pdf-pages-stack");
       if (stack) {
-        await renderPdfPages(renderSeq, pdfRenderedPages + 1, p, stack);
+        try {
+          await renderPdfPages(token, 1, p, stack);
+        } catch (err) {
+          if (token !== renderSeq || isRenderCancelledError(err)) return;
+          throw err;
+        }
+        if (token !== renderSeq) return;
+        syncPdfMoreWrap(host);
         sheet = host?.querySelector(`.pdf-page-sheet[data-page="${p}"]`);
       }
+    } else {
+      syncPdfMoreWrap(host);
     }
+    if (token !== renderSeq) return;
+    suppressObserverUntil = performance.now() + 900;
     sheet?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => {
+      if (token === renderSeq && pendingJumpPage === p) {
+        pendingJumpPage = 0;
+      }
+    }, 920);
   }
 
   const jumpToPage = scrollToPage;

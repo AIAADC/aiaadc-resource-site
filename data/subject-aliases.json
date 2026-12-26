@@ -461,8 +461,8 @@
         "Circuit Theory",
         "电路分析"
       ],
-      "grade": "大一/大二",
-      "relation": "overlap_zero_dup_grade_mismatch",
+      "grade": "大一",
+      "relation": "overlap_zero_dup",
       "sources": [
         {
           "kind": "hub",
@@ -550,7 +550,7 @@
       "relatedSubjectIds": [
         "electronic-circuit-lab-1"
       ],
-      "tip": "零重复 100% 互补且年级错位（独立仓标为大二，真题在大一总仓）：独立仓含第 1–16 章课件（缺第 6 章）；总仓含历年真题与 5 套 v2.1 双卷；Note-Sharing 另有 9 份实验报告。"
+      "tip": "零重复 100% 互补（均归属大一）：独立仓含第 1–16 章课件（缺第 6 章）；总仓含历年真题与 5 套 v2.1 双卷；Note-Sharing 另有 9 份实验报告。"
     },
     {
       "id": "ideology-ethics-law",

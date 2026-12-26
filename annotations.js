@@ -148,6 +148,15 @@ function ensureAnnoUxStyles() {
   top: auto;
   right: auto;
 }
+#annoWbSnipBtn.is-active,
+html[data-theme="dark"] #annoWbSnipBtn.is-active {
+  background: var(--purple, #7C3AED) !important;
+  border-color: var(--purple, #7C3AED) !important;
+  color: var(--on-purple, #ffffff) !important;
+}
+:where(.pdf-snip-size) {
+  line-height: 1.35;
+}
 `;
   document.head.appendChild(style);
 }
@@ -466,9 +475,16 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       }
     }
     activeTool = tool;
+    const isWbSnip = tool === "snip" && snipIntent === "wrongbook";
     document.querySelectorAll("#annoRibbon [data-anno-tool]").forEach((b) => {
-      b.classList.toggle("is-active", b.dataset.annoTool === tool);
+      const shouldActive = b.dataset.annoTool === tool && !(b.dataset.annoTool === "snip" && isWbSnip);
+      b.classList.toggle("is-active", shouldActive);
     });
+    const wbSnipBtn = $("#annoWbSnipBtn");
+    if (wbSnipBtn) {
+      wbSnipBtn.classList.toggle("is-active", isWbSnip);
+      wbSnipBtn.setAttribute("aria-pressed", String(isWbSnip));
+    }
     const host = $("#readerCanvasHost");
     if (host) {
       host.dataset.annoTool = tool;
@@ -499,7 +515,15 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
 
   function toggleRibbon(force) {
     ribbonOpen = typeof force === "boolean" ? force : !ribbonOpen;
-    if (ribbonOpen) document.body.classList.remove("is-reader-zen");
+    if (ribbonOpen) {
+      document.body.classList.remove("is-reader-zen");
+      if (typeof window !== "undefined" && window.innerWidth < 960) {
+        const sp = $("#readerSidePanel");
+        if (panelOpen || (sp && !sp.hidden)) {
+          closePanel();
+        }
+      }
+    }
     const el = $("#annoRibbon");
     if (el) el.hidden = !ribbonOpen;
     $("#readerAnnoToggleBtn")?.classList.toggle("is-active", ribbonOpen);
@@ -513,9 +537,22 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
     panelTab = tab;
     panelOpen = true;
     document.body.classList.remove("is-reader-zen");
+    if (typeof window !== "undefined" && window.innerWidth < 960) {
+      const rb = $("#annoRibbon");
+      if (ribbonOpen || (rb && !rb.hidden)) {
+        toggleRibbon(false);
+      }
+    }
     const layout = $("#readerLayout");
     layout?.classList.add("is-anno-open");
-    if (typeof window !== "undefined" && window.innerWidth < 1280) {
+    const railEl = $("#readerFileRail");
+    const railHiddenByCss = Boolean(
+      railEl &&
+        typeof window !== "undefined" &&
+        typeof window.getComputedStyle === "function" &&
+        window.getComputedStyle(railEl).display === "none"
+    );
+    if ((typeof window !== "undefined" && window.innerWidth <= 1520) || railHiddenByCss) {
       layout?.classList.add("is-rail-collapsed");
       $("#readerRailToggle")?.setAttribute("aria-expanded", "false");
     }
@@ -1673,11 +1710,11 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       const outBytes = await pdfDoc.save();
       downloadBlob(new Blob([outBytes], { type: "application/pdf" }), `${safeFileStem(data.docName)}_已批注.pdf`);
       const hasTextNotes = (data.pins || []).length > 0 || (data.notes || []).length > 0;
+      markExported();
       if (!hasTextNotes) {
-        markExported();
         onToast?.("已下载带批注 PDF！");
       } else {
-        onToast?.("已下载带手绘/角标 PDF；你还有文字便签/笔记未导出，建议同时点「导出笔记 (.md)」！");
+        onToast?.("已下载带手绘/角标 PDF（如需纯文本文字笔记也可另点「导出笔记 (.md)」）");
       }
       return true;
     } catch (err) {
@@ -1740,6 +1777,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
       });
       wrap.querySelector("#exitSavePdf")?.addEventListener("click", async () => {
         const ok = await exportAnnotatedPdf();
+        if (ok !== false) markExported();
         done(ok !== false);
       });
     });
@@ -1850,6 +1888,12 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
           e.preventDefault();
           redoLastStroke();
         }
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth < 960 && panelOpen && ribbonOpen) {
+        toggleRibbon(false);
       }
     });
 

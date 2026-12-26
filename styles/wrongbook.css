@@ -35,10 +35,10 @@
   --wb-strong-bg: rgba(5, 150, 105, 0.10);
   --wb-strong-border: rgba(5, 150, 105, 0.28);
 
-  /* Star rating colors */
-  --wb-star-empty: rgba(100, 89, 126, 0.34);
-  --wb-star-filled: #CF8E14;
-  --wb-star-glow: rgba(207, 142, 20, 0.28);
+  /* Star rating colors (WCAG UI >= 3:1 verified) */
+  --wb-star-empty: #8B7FA8;
+  --wb-star-filled: #B87300;
+  --wb-star-glow: rgba(184, 115, 0, 0.28);
 
   /* Structured note block palettes (Light) */
   --wb-note-think-bg: rgba(243, 236, 255, 0.82);
@@ -95,9 +95,9 @@ html[data-theme="dark"] {
   --wb-strong-bg: rgba(16, 185, 129, 0.18);
   --wb-strong-border: rgba(110, 231, 183, 0.38);
 
-  --wb-star-empty: rgba(198, 166, 250, 0.28);
-  --wb-star-filled: #F6CE6E;
-  --wb-star-glow: rgba(246, 206, 110, 0.42);
+  --wb-star-empty: #8E80B0;
+  --wb-star-filled: #F7C948;
+  --wb-star-glow: rgba(247, 201, 72, 0.42);
 
   /* Structured note block palettes (Dark — AAA readable) */
   --wb-note-think-bg: rgba(41, 27, 72, 0.84);
@@ -2563,8 +2563,17 @@ html[data-theme="dark"] .wb-paste-zone.has-image {
   border: 0;
 }
 
-/* Editor Form Fields */
-.wb-field {
+/* Editor Form Fields (supports both .wb-field and .field inside wrongbook modals) */
+.wb-editor-source-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 132px);
+  gap: 10px;
+  min-width: 0;
+}
+
+.wb-field,
+.wb-editor-card .field,
+.wb-share-card .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2586,7 +2595,9 @@ html[data-theme="dark"] .wb-paste-zone.has-image {
 }
 
 .wb-field > label,
-.wb-field-label {
+.wb-field-label,
+.wb-editor-card .field > span,
+.wb-share-card .field > span {
   font-size: 12.5px;
   font-weight: 650;
   color: var(--ink-soft);
@@ -2597,9 +2608,25 @@ html[data-theme="dark"] .wb-paste-zone.has-image {
 
 .wb-field input[type="text"],
 .wb-field input[type="number"],
+.wb-field input[type="url"],
+.wb-field input[type="email"],
 .wb-field input[type="search"],
 .wb-field select,
 .wb-field textarea,
+.wb-editor-card .field input[type="text"],
+.wb-editor-card .field input[type="number"],
+.wb-editor-card .field input[type="url"],
+.wb-editor-card .field input[type="email"],
+.wb-editor-card .field input[type="search"],
+.wb-editor-card .field select,
+.wb-editor-card .field textarea,
+.wb-share-card .field input[type="text"],
+.wb-share-card .field input[type="number"],
+.wb-share-card .field input[type="url"],
+.wb-share-card .field input[type="email"],
+.wb-share-card .field input[type="search"],
+.wb-share-card .field select,
+.wb-share-card .field textarea,
 .wb-input,
 .wb-textarea {
   width: 100%;
@@ -2616,6 +2643,8 @@ html[data-theme="dark"] .wb-paste-zone.has-image {
 }
 
 .wb-field textarea,
+.wb-editor-card .field textarea,
+.wb-share-card .field textarea,
 .wb-textarea {
   min-height: 88px;
   resize: vertical;
@@ -2624,6 +2653,12 @@ html[data-theme="dark"] .wb-paste-zone.has-image {
 .wb-field input:focus,
 .wb-field select:focus,
 .wb-field textarea:focus,
+.wb-editor-card .field input:focus,
+.wb-editor-card .field select:focus,
+.wb-editor-card .field textarea:focus,
+.wb-share-card .field input:focus,
+.wb-share-card .field select:focus,
+.wb-share-card .field textarea:focus,
 .wb-input:focus,
 .wb-textarea:focus {
   border-color: var(--purple-mid);
@@ -2632,9 +2667,25 @@ html[data-theme="dark"] .wb-paste-zone.has-image {
 
 html[data-theme="dark"] .wb-field input[type="text"],
 html[data-theme="dark"] .wb-field input[type="number"],
+html[data-theme="dark"] .wb-field input[type="url"],
+html[data-theme="dark"] .wb-field input[type="email"],
 html[data-theme="dark"] .wb-field input[type="search"],
 html[data-theme="dark"] .wb-field select,
 html[data-theme="dark"] .wb-field textarea,
+html[data-theme="dark"] .wb-editor-card .field input[type="text"],
+html[data-theme="dark"] .wb-editor-card .field input[type="number"],
+html[data-theme="dark"] .wb-editor-card .field input[type="url"],
+html[data-theme="dark"] .wb-editor-card .field input[type="email"],
+html[data-theme="dark"] .wb-editor-card .field input[type="search"],
+html[data-theme="dark"] .wb-editor-card .field select,
+html[data-theme="dark"] .wb-editor-card .field textarea,
+html[data-theme="dark"] .wb-share-card .field input[type="text"],
+html[data-theme="dark"] .wb-share-card .field input[type="number"],
+html[data-theme="dark"] .wb-share-card .field input[type="url"],
+html[data-theme="dark"] .wb-share-card .field input[type="email"],
+html[data-theme="dark"] .wb-share-card .field input[type="search"],
+html[data-theme="dark"] .wb-share-card .field select,
+html[data-theme="dark"] .wb-share-card .field textarea,
 html[data-theme="dark"] .wb-input,
 html[data-theme="dark"] .wb-textarea {
   background: rgba(255, 255, 255, 0.055);
@@ -2644,9 +2695,13 @@ html[data-theme="dark"] .wb-textarea {
 
 html[data-theme="dark"] .wb-field input::placeholder,
 html[data-theme="dark"] .wb-field textarea::placeholder,
+html[data-theme="dark"] .wb-editor-card .field input::placeholder,
+html[data-theme="dark"] .wb-editor-card .field textarea::placeholder,
+html[data-theme="dark"] .wb-share-card .field input::placeholder,
+html[data-theme="dark"] .wb-share-card .field textarea::placeholder,
 html[data-theme="dark"] .wb-input::placeholder,
 html[data-theme="dark"] .wb-textarea::placeholder {
-  color: #A598C4;
+  color: #B4A8D1;
   opacity: 1;
 }
 
@@ -3483,6 +3538,15 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
   }
 }
 
+@media (max-width: 959px) {
+  .wb-star-btn,
+  .wb-rater-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
+  }
+}
+
 @media (max-width: 760px) {
   .wb-studio {
     gap: 14px;
@@ -3762,15 +3826,32 @@ html[data-theme="dark"] .wb-snip-save-btn:hover {
     padding: 14px 16px;
   }
 
-  .wb-field-row {
+  .wb-field-row,
+  .wb-editor-source-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .wb-field input[type="text"],
   .wb-field input[type="number"],
+  .wb-field input[type="url"],
+  .wb-field input[type="email"],
   .wb-field input[type="search"],
   .wb-field select,
   .wb-field textarea,
+  .wb-editor-card .field input[type="text"],
+  .wb-editor-card .field input[type="number"],
+  .wb-editor-card .field input[type="url"],
+  .wb-editor-card .field input[type="email"],
+  .wb-editor-card .field input[type="search"],
+  .wb-editor-card .field select,
+  .wb-editor-card .field textarea,
+  .wb-share-card .field input[type="text"],
+  .wb-share-card .field input[type="number"],
+  .wb-share-card .field input[type="url"],
+  .wb-share-card .field input[type="email"],
+  .wb-share-card .field input[type="search"],
+  .wb-share-card .field select,
+  .wb-share-card .field textarea,
   .wb-input,
   .wb-textarea {
     min-height: 44px;

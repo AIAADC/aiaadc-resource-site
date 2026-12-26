@@ -320,10 +320,10 @@ function findRepo(name) {
   return state.resources.find((r) => r.name === name) || null;
 }
 
-function getRepoFiles(repoName, dir = "") {
+function getRepoFiles(repoName, dir = "", { includeTex = false } = {}) {
   return state.files.filter((f) => {
     if (f.repo !== repoName) return false;
-    if (f.ext === "tex") return false;
+    if (!includeTex && f.ext === "tex") return false;
     if (!dir) return true;
     return f.path === dir || f.path.startsWith(`${dir}/`);
   });
@@ -359,50 +359,167 @@ function isHiddenTexFile(f, query = "") {
 }
 
 function extractFileYear(f) {
-  const hay = `${f?.name || ""} ${f?.path || ""}`;
-  // 1) Explicit 4-digit academic/calendar year like 2025, 2024, 2021-2022
-  const m4 = hay.match(/(?:^|[^0-9])(20[0-2]\d)(?:[-~～—](20[0-2]\d))?(?:[^0-9]|$)/);
-  if (m4) return Number(m4[2] || m4[1]);
-  // 2) Short academic year pair like 23-24, 21-22, 18-19
-  const m2 = hay.match(/(?:^|[^0-9])([12]\d)[-~～—]([12]\d)(?:[^0-9]|$)/);
-  if (m2) {
-    const a = Number(m2[1]);
-    const b = Number(m2[2]);
-    if (b === a + 1 && a >= 10 && b <= 30) return 2000 + b;
+  const raw = `${f?.name || ""} ${f?.path || ""}`;
+  // Strip known software versions so VC2018 / VS2022 / Office2019 / MATLAB20xx / Keil are not mistaken for exam years
+  const cleaned = raw
+    .replace(
+      /(?:^|[^a-z])(?:vc|vs|vcredist|visual\s*studio|office|matlab|keil|uvision|proteus|multisim|quartus|vivado|solidworks|autocad|windows)[\s._-]*(?:199\d|20[0-2]\d)[a-z]?(?![0-9])/gi,
+      " "
+    )
+    .replace(/keil[^/\\]*/gi, " ");
+
+  const years = [];
+  const pushYear = (y) => {
+    const n = Number(y);
+    if (n >= 1990 && n <= 2029) years.push(n);
+  };
+
+  // 1) Academic year ranges with 4-digit start and 2-digit or 4-digit end: 2023～24, 2023-24, 2021-2022, 2024_2025
+  for (const m of cleaned.matchAll(
+    /(?:^|[^0-9])(199\d|20[0-2]\d)\s*[-~～—_/]\s*(?:(199\d|20[0-2]\d)|([0-2]\d))(?![0-9])/g
+  )) {
+    const y1 = Number(m[1]);
+    pushYear(y1);
+    if (m[2]) {
+      pushYear(Number(m[2]));
+    } else if (m[3]) {
+      const shortEnd = Number(m[3]);
+      const cand = Math.floor(y1 / 100) * 100 + shortEnd;
+      if (cand === y1 + 1 || (cand > y1 && cand - y1 <= 5)) pushYear(cand);
+    }
   }
-  return 0;
+
+  // 2) Explicit 8-digit (or 12-digit YYYYMMDDHHMM) date stamps like 20240115, 202511031607, 20140322
+  for (const m of cleaned.matchAll(
+    /(?:^|[^0-9])(199\d|20[0-2]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:\d{4})?(?![0-9])/g
+  )) {
+    pushYear(Number(m[1]));
+  }
+
+  // 3) All standalone 4-digit years 1990-2029 (multi-year like 2021_2022_2023 or 2018、2019与2020 takes latest)
+  for (const m of cleaned.matchAll(/(?:^|[^0-9])(199\d|20[0-2]\d)(?![0-9])/g)) {
+    pushYear(Number(m[1]));
+  }
+
+  // 4) Short academic year pairs like 23-24, 21-22, 18-19
+  for (const m of cleaned.matchAll(/(?:^|[^0-9])([12]\d)[-~～—]([12]\d)(?![0-9])/g)) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    if (b === a + 1 && a >= 10 && b <= 29) pushYear(2000 + b);
+  }
+
+  // 5) Short 2-digit year with 年 like AIA24年, 24年春, 25年秋
+  for (const m of cleaned.matchAll(/(?:^|[^0-9])([12]\d)年/g)) {
+    const a = Number(m[1]);
+    if (a >= 10 && a <= 29) pushYear(2000 + a);
+  }
+
+  return years.length ? Math.max(...years) : 0;
 }
 
 function classifyFileCategory(f) {
   const ext = String(f?.ext || "").toLowerCase();
+  const repo = String(f?.repo || "");
   const name = String(f?.name || "").toLowerCase();
   const path = String(f?.path || "").toLowerCase();
-  const text = `${name} ${path}`;
+  const nameNoMath = name.replace(/解析函数|解析几何/g, "");
+  const pathNoMath = path.replace(/解析函数|解析几何/g, "");
 
-  // 1) Filename takes STRICT priority (fixes *_试题打印版.pdf inside 高清重排与详解/ being mis-tagged as 解析!)
-  if (/(试题打印版|空白打印版|空白卷|试题版|原题卷|考试卷|模拟试题|模拟卷)/.test(name) && !/(解析|答案|详解|解答)/.test(name)) {
+  // 1) Explicit negative/blank/print-version exam markers take strict priority (fixes *_无答案.pdf mis-tagged as sol)
+  if (/(无答案|不含答案|无解析|空白卷|试题打印版|空白打印版|试题版|原题卷)/.test(name)) {
     return "exam";
   }
-  if (/(参考答案|详细解析|答案与解析|试题解答|试卷解析|解析版|详解|题解|答案|solution|answer|评分标准)/.test(name)) {
-    return "sol";
-  }
-  if (/(真题|试卷|期中|期末|模拟考|考试题|考题|midterm|final|exam|test)/.test(name)) {
-    return "exam";
-  }
-  if (["ppt", "pptx", "key"].includes(ext) || /(课件|讲义|幻灯片|chapter|lecture|slide|第.+章|复习提纲|知识总结|笔记)/.test(name)) {
+
+  // 2) Presentation files (.ppt/.pptx/.key) default to ppt unless explicitly marked as an exam paper
+  if (["ppt", "pptx", "key"].includes(ext)) {
+    if (/(真题|试卷|试题|模拟卷|考试题)/.test(name)) return "exam";
     return "ppt";
   }
-  if (["c", "cpp", "py", "m", "v", "sv", "java", "js", "ts", "sql", "project"].includes(ext) || /(实验|作业|lab|homework|hw\d|上机|源码|代码|报告)/.test(name)) {
+
+  // 3) Filename explicit solution/answer markers (excluding mathematical terms 解析函数/解析几何)
+  if (
+    /(参考答案|详细解析|答案与解析|试题解答|试卷解析|解析版|详解|题解|解答|答案|solution|answer|评分标准)/.test(
+      nameNoMath
+    )
+  ) {
+    return "sol";
+  }
+
+  // 4) Filename explicit exam/test markers (excluding review outlines/notes/slides/guides)
+  const isReviewDoc =
+    /(复习提纲|复习大纲|复习指南|专题复习|考前提纲|考前打印版提纲|考前终极|知识总结|复习总结|复习笔记|解题笔记|知识点|复习重点|背诵重点|笔记|讲义|课件|讲座|串讲|要点|guide)/.test(
+      name
+    );
+  if (
+    !isReviewDoc &&
+    /(真题|试卷|试题|期中|期末|模拟卷|模拟考|考试题|考题|题库|小测验|小测|样卷|练手题|题目版|midterm|final|exam|test|[（(]?[ab][）)]?卷|卷-[ab])/.test(
+      name
+    )
+  ) {
+    return "exam";
+  }
+
+  // 5) Code / Lab / Homework / Report (before 第.+章 so 第二章作业.docx classifies as lab)
+  if (
+    ["c", "cpp", "py", "m", "v", "sv", "java", "js", "ts", "sql", "project"].includes(ext) ||
+    /(实验|作业|lab|homework|hw\d|上机|源码|代码|报告)/.test(name)
+  ) {
     return "lab";
   }
 
-  // 2) Fallback to parent directory hints only when filename is ambiguous
-  if (/(^|\/)(解析|答案|详解|解答)(\/|$)/.test(path)) return "sol";
-  if (/(^|\/)(真题|试卷|考题)(\/|$)/.test(path)) return "exam";
-  if (/(^|\/)(ppt|课件|讲义)(\/|$)/.test(path)) return "ppt";
-  if (/(^|\/)(实验|作业|代码|源码)(\/|$)/.test(path)) return "lab";
-  if (/(参考答案|详细解析|答案与解析|详解|题解|答案|solution|answer)/.test(text)) return "sol";
+  // 6) Specific exercise-solution directory override (e.g. 习题解析/第1章...)
+  if (/(^|\/)(习题解析|作业答案)(\/|$)/.test(pathNoMath) && !isReviewDoc) {
+    return "sol";
+  }
+
+  // 7) Courseware / Slides / Lectures / Notes / Circuit-Theory chapter PDFs
+  if (
+    (repo === "Circuit-Theory" && ext === "pdf") ||
+    /(课件|讲义|幻灯片|chapter|lecture|slide|第.+章|复习提纲|复习大纲|复习指南|专题复习|总复习|考前提纲|考前终极|知识总结|知识点|复习重点|背诵重点|复习总表|参考公式|速查表|冲刺|笔记|绪论|概要|串讲|讲解|总结|大纲|点评|guide)/.test(
+      name
+    )
+  ) {
+    return "ppt";
+  }
+
+  // 8) Fallback to parent directory only when filename is ambiguous (never override 无答案)
+  if (
+    /(^|\/)(解析|答案|详解|解答|习题解析|作业答案)(\/|$)/.test(pathNoMath) &&
+    !/(无答案|不含答案|无解析)/.test(path)
+  ) {
+    return "sol";
+  }
+  if (
+    /(^|\/)(真题|试卷|考题|历年真题|期末试题|期中试卷|真题及答案|大学物理真题及答案|概率论真题|c语言真题及答案)(\/|$)/.test(
+      path
+    )
+  ) {
+    return "exam";
+  }
+  if (/(^|\/)[^/]*(ppt|课件|讲义|笔记|复习)[^/]*(\/|$)/.test(path)) {
+    return "ppt";
+  }
+  if (/(^|\/)(实验|作业|代码|源码)(\/|$)/.test(path)) {
+    return "lab";
+  }
+  if (
+    /(参考答案|详细解析|答案与解析|详解|题解|答案|solution|answer)/.test(pathNoMath) &&
+    !/(无答案|不含答案|无解析)/.test(path)
+  ) {
+    return "sol";
+  }
   return "other";
+}
+
+function isExamOrSolFile(f) {
+  const cat = classifyFileCategory(f);
+  if (cat === "exam" || cat === "sol") return true;
+  const name = String(f?.name || "").toLowerCase();
+  if (/(解析函数|解析几何)/.test(name) && !/(真题|试卷|试题|习题|答案|解答|题解)/.test(name)) {
+    return false;
+  }
+  if (cat === "ppt") return false;
+  return Boolean(f?.exam || f?.answered);
 }
 
 const COURSE_ALIASES = {
@@ -493,8 +610,8 @@ function resolveOfficePreviewUrl(file) {
   return {
     pages: Number(entry.pages || 0),
     pdfUrls: [
-      `https://cdn.jsdelivr.net/gh/AIAADC/office-previews@main/pdfs/${h}.pdf`,
       `https://raw.githubusercontent.com/AIAADC/office-previews/main/pdfs/${h}.pdf`,
+      `https://cdn.jsdelivr.net/gh/AIAADC/office-previews@main/pdfs/${h}.pdf`,
     ],
   };
 }
@@ -533,36 +650,115 @@ function resolveTwinPair(file) {
     }
   }
 
-  // 2) Smart sibling match in same folder (e.g. *_试题打印版.pdf <-> *_参考答案与详细解析.pdf or 试题 <-> 答案)
+  // 2) Smart sibling match in same folder (handles 试题A <-> A答案, 期末试题 <-> 期末解答, 试题 <-> 答案, A/B卷 variants)
   if (!file.repo || !file.path) return null;
   const dir = file.path.includes("/") ? file.path.slice(0, file.path.lastIndexOf("/")) : "";
-  const stemKey = (name) =>
-    String(name || "")
-      .replace(/\.pdf$/i, "")
-      .replace(/[_\-\s·]*(试题打印版|空白打印版|空白卷|试题版|参考答案与详细解析|答案与解析|详细解析|参考答案|解析版|解析|答案|试题|试卷)/g, "")
-      .trim()
-      .toLowerCase();
-
   const myCat = classifyFileCategory(file);
   if (myCat !== "exam" && myCat !== "sol") return null;
   const targetCat = myCat === "exam" ? "sol" : "exam";
-  const myStem = stemKey(file.name);
-  if (myStem.length < 3) return null;
 
-  const hit = state.files.find((cand) => {
+  const isTextVer = (n) => /文字版/.test(String(n || ""));
+  const extractPaperAB = (n) => {
+    const s = String(n || "").toUpperCase();
+    const cleanedA = s.replace(/A卷|试题A|A答案|\(A\)|（A）/g, "");
+    const hasA =
+      /(?:[（(\s_-]|试题|试卷|期末|期中|线代|C|卷)A(?:卷|[）)\s_.-]|答案|解答|解析|试题|$)/.test(s) &&
+      !/AIA|LA|NA|MATLAB/.test(cleanedA);
+    const hasB =
+      /(?:[（(\s_-]|试题|试卷|期末|期中|线代|C|卷)B(?:卷|[）)\s_.-]|答案|解答|解析|试题|$)/.test(s) &&
+      !/微积分\(?B\)?|高数B/.test(s);
+    if (hasA && !hasB) return "A";
+    if (hasB && !hasA) return "B";
+    return "";
+  };
+  const extractTermType = (n) => {
+    const s = String(n || "");
+    const hasMid = /期中/.test(s);
+    const hasFin = /期末/.test(s);
+    if (hasMid && !hasFin) return "mid";
+    if (hasFin && !hasMid) return "fin";
+    return "";
+  };
+
+  const makeStem = (name, relaxed = false) => {
+    let s = String(name || "")
+      .replace(/\.pdf$/i, "")
+      .replace(/[（(]\s*\d+\s*[）)]/g, "")
+      .replace(/_?文字版/g, "")
+      .replace(
+        /(?:参考答案与详细解析|答案与解析|答案及评分标准|及自制答案|及仅供参考的答案|试题及答案|试卷及答案|试题解答|试卷解答|试卷解析|详细解析|参考答案|参考解答|答案解析版|LaTeX正式试卷版|正式试卷版|试题打印版|空白打印版|空白卷|试题版|原题卷|答案版|解析版|题目版|含选择答案|含答案|附答案|无答案|不含答案|无解析|部分答案|回忆版|官方版|第一版|评分标准|解析|答案|解答|详解|题解|考试试题|考试试卷|试题|试卷|考试|真题|题目)/gi,
+        ""
+      );
+    if (relaxed) {
+      s = s
+        .replace(/[（(]?[ab][）)]?卷/gi, "")
+        .replace(/学年第?[12一二]学期|学年|级|年/g, "")
+        .replace(/（一）|\(一\)|（二）|\(二\)/g, "")
+        .replace(/大学物理/g, "物理")
+        .replace(/大物二/g, "物理二")
+        .replace(/下半年/g, "");
+    }
+    return s.replace(/[\s_\-·.,，。()（）【】[\]《》]+/g, "").toLowerCase();
+  };
+
+  const myTextVer = isTextVer(file.name);
+  const myAB = extractPaperAB(file.name);
+  const myTerm = extractTermType(file.name);
+
+  const cands = state.files.filter((cand) => {
     if (cand.repo !== file.repo || cand.path === file.path || cand.ext !== "pdf") return false;
     const cDir = cand.path.includes("/") ? cand.path.slice(0, cand.path.lastIndexOf("/")) : "";
     if (cDir !== dir) return false;
     if (classifyFileCategory(cand) !== targetCat) return false;
-    return stemKey(cand.name) === myStem;
+    const cAB = extractPaperAB(cand.name);
+    if (myAB && cAB && myAB !== cAB) return false;
+    const cTerm = extractTermType(cand.name);
+    if (myTerm && cTerm && myTerm !== cTerm) return false;
+    return true;
   });
+  if (!cands.length) return null;
 
-  if (!hit) return null;
-  return {
+  const sortPref = (arr) =>
+    arr.slice().sort((a, b) => {
+      const aTextMatch = isTextVer(a.name) === myTextVer ? 0 : 1;
+      const bTextMatch = isTextVer(b.name) === myTextVer ? 0 : 1;
+      if (aTextMatch !== bTextMatch) return aTextMatch - bTextMatch;
+      const aDup = /[（(]\d+[）)]/.test(a.name) ? 1 : 0;
+      const bDup = /[（(]\d+[）)]/.test(b.name) ? 1 : 0;
+      return aDup - bDup;
+    });
+
+  const pickResult = (hit) => ({
     kind: myCat === "exam" ? "print" : "sol",
     counterpart: hit,
     counterpartLabel: targetCat === "sol" ? "解析版" : "试题版",
-  };
+  });
+
+  // Pass 1: strict normalized stem match (preserves A/B & 期中/期末)
+  const myStrict = makeStem(file.name, false);
+  if (myStrict.length >= 2) {
+    const exactHits = cands.filter((c) => makeStem(c.name, false) === myStrict);
+    if (exactHits.length) return pickResult(sortPref(exactHits)[0]);
+  }
+
+  // Pass 2: relaxed stem match (strips A卷/B卷/学年/级/(一), supports swapped order like 18-19线代 <-> 线代18-19)
+  const myRelax = makeStem(file.name, true);
+  if (myRelax.length >= 3) {
+    const charSig = (str) => Array.from(str).sort().join("");
+    const mySig = charSig(myRelax);
+    const relaxHits = cands.filter((c) => {
+      const cs = makeStem(c.name, true);
+      if (!cs || cs.length < 3) return false;
+      if (cs === myRelax || (cs.length === myRelax.length && charSig(cs) === mySig)) return true;
+      // Allow missing 期末/期中 on one side when the other side didn't conflict (e.g. 2016-2017计网期末考试1 <-> 2016-2017计网答案1)
+      const csNoTerm = cs.replace(/期末|期中/g, "");
+      const myNoTerm = myRelax.replace(/期末|期中/g, "");
+      return myNoTerm.length >= 4 && csNoTerm === myNoTerm;
+    });
+    if (relaxHits.length) return pickResult(sortPref(relaxHits)[0]);
+  }
+
+  return null;
 }
 
 function getReaderLaunchSamples() {
@@ -665,9 +861,20 @@ function openInReader(file, siblings = null, returnContext = null, { initialPage
   studyHub?.recordRecent?.(file, startPage);
   syncReaderFavBtn();
 
-  const backLabelMap = { files: "返回文件", exams: "返回真题", overview: "返回首页", upload: "返回审核" };
+  const backLabelMap = {
+    files: "返回文件",
+    exams: "返回真题",
+    overview: "返回首页",
+    wrongbook: "返回错题本",
+  };
   const backSpan = $("#readerBackBtn span");
-  if (backSpan) backSpan.textContent = backLabelMap[state.readerReturn?.view] || "返回目录";
+  if (backSpan) {
+    if (state.readerReturn?.view === "upload") {
+      backSpan.textContent = state.readerReturn.uploadTab === "admin" ? "返回审核" : "返回投稿";
+    } else {
+      backSpan.textContent = backLabelMap[state.readerReturn?.view] || "返回目录";
+    }
+  }
 
   navigateTo("reader", {
     updateHash: Boolean(file.repo && file.path),
@@ -723,6 +930,23 @@ function initTheme() {
 /* ---------- Sidebar Collapse & Mobile Slide-Out Drawer ---------- */
 function isMobileViewport() {
   return window.matchMedia("(max-width: 959px)").matches;
+}
+
+function isAnyModalOpen() {
+  const modalSelectors = [
+    "#authModal",
+    "#noteModal",
+    "#wbEditorModal",
+    "#wbShareModal",
+    "#wbLightbox",
+    "#annoExitModal",
+    "#annoPinDialog",
+    "#mobileReaderSheet",
+  ];
+  return modalSelectors.some((sel) => {
+    const el = $(sel);
+    return Boolean(el && !el.hidden);
+  });
 }
 
 function syncBodyScrollLock() {
@@ -825,8 +1049,11 @@ function initSidebarShell() {
   let wasMobileViewport = isMobileViewport();
   window.addEventListener("resize", () => {
     const nowMobile = isMobileViewport();
-    if (!nowMobile && $("#appSidebar")?.classList.contains("is-open")) {
+    if (!nowMobile) {
       closeMobileSidebar();
+      closeMobileReaderSheet();
+      closeMobileSearch();
+      document.body.classList.remove("is-reader-zen");
     }
     // Shrinking wide screen -> narrow mobile: automatically collapse sidebar & reader rail
     if (!wasMobileViewport && nowMobile) {
@@ -978,9 +1205,44 @@ function syncNavHighlight() {
   renderSidebarTree();
 }
 
+function buildReaderHash(file) {
+  if (file?.repo && file?.path) {
+    const p = new URLSearchParams();
+    p.set("repo", file.repo);
+    p.set("path", file.path);
+    return `#reader?${p.toString()}`;
+  }
+  return "#reader";
+}
+
+function restoreReaderHashIfNeeded() {
+  if (state.activeView !== "reader") return;
+  const expected = buildReaderHash(state.currentReaderFile || reader?.getCurrentFile?.());
+  if (location.hash !== expected) {
+    history.replaceState(null, "", expected);
+  }
+}
+
+function resetGlobalFileFilters() {
+  state.fileGrade = "";
+  state.fileRepo = "";
+  state.fileCat = "all";
+  state.fileExt = "all";
+  state.examOnly = false;
+  state.fileLimit = 24;
+  if ($("#fileGradeSelect")) $("#fileGradeSelect").value = "";
+  if ($("#fileCatSelect")) $("#fileCatSelect").value = "all";
+  if ($("#examOnlyToggle")) $("#examOnlyToggle").checked = false;
+  $$("#view-files .pill[data-ext]").forEach((btn) => {
+    const active = btn.dataset.ext === "all";
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function navigateTo(
   targetView,
-  { grade, repo, dir, query, readerFile, uploadTab, updateHash = true, scrollTop = true } = {}
+  { grade, repo, dir, query, readerFile, uploadTab, shareId, resetFilters = false, updateHash = true, scrollTop = true } = {}
 ) {
   const view = VIEW_META[targetView] ? targetView : "overview";
   if (
@@ -990,10 +1252,24 @@ function navigateTo(
     annotations?.isDirty?.()
   ) {
     annotations.confirmLeaveIfDirty().then((allow) => {
-      if (!allow) return;
+      if (!allow) {
+        restoreReaderHashIfNeeded();
+        return;
+      }
       bypassLeaveGuard = true;
       try {
-        navigateTo(targetView, { grade, repo, dir, query, readerFile, uploadTab, updateHash, scrollTop });
+        navigateTo(targetView, {
+          grade,
+          repo,
+          dir,
+          query,
+          readerFile,
+          uploadTab,
+          shareId,
+          resetFilters,
+          updateHash,
+          scrollTop,
+        });
       } finally {
         bypassLeaveGuard = false;
       }
@@ -1004,6 +1280,7 @@ function navigateTo(
   document.body.classList.toggle("is-reader-active", view === "reader");
   document.body.classList.remove("is-reader-zen");
   if (view !== "reader") {
+    reader?.exitSplitCompare?.({ refit: false });
     annotations?.toggleRibbon?.(false);
     annotations?.closePanel?.();
   }
@@ -1054,6 +1331,9 @@ function navigateTo(
 
     renderExplorer();
   } else if (view === "files") {
+    if (resetFilters) {
+      resetGlobalFileFilters();
+    }
     if (query !== undefined) {
       state.fileQuery = query || "";
       state.fileLimit = 24;
@@ -1063,6 +1343,8 @@ function navigateTo(
     renderFiles();
   } else if (view === "wrongbook") {
     wbUI?.render?.();
+    if (shareId) wbUI?.openSharedWrongbook?.(shareId);
+    else if (shareId === "") wbUI?.exitSharedMode?.();
   } else if (view === "wall") {
     renderWall();
     syncPublicWallNotesOnce();
@@ -1088,10 +1370,7 @@ function navigateTo(
       const qs = p.toString();
       if (qs) nextHash = `#explorer?${qs}`;
     } else if (view === "reader" && readerFile?.repo && readerFile?.path) {
-      const p = new URLSearchParams();
-      p.set("repo", readerFile.repo);
-      p.set("path", readerFile.path);
-      nextHash = `#reader?${p.toString()}`;
+      nextHash = buildReaderHash(readerFile);
     }
     if (location.hash !== nextHash) {
       history.pushState(null, "", nextHash);
@@ -1125,9 +1404,7 @@ function applyHashRoute() {
 
   if (view === "wrongbook") {
     const shareId = params.get("share") || "";
-    navigateTo("wrongbook", { updateHash: false });
-    if (shareId) wbUI?.openSharedWrongbook?.(shareId);
-    else wbUI?.exitSharedMode?.();
+    navigateTo("wrongbook", { shareId, updateHash: false });
     return;
   }
 
@@ -1458,6 +1735,11 @@ function renderExplorer() {
     backUpBtn.hidden = !repoObj && !activeGrade;
   }
 
+  // Always remove dynamic per-course banners/category pills/load-more before rendering ANY level (fixes P1-02 zombie DOM at Level 0!)
+  $("#explorerOverlapBanner")?.remove();
+  $("#explorerCatBar")?.remove();
+  $("#explorerLoadMoreWrap")?.remove();
+
   // 2. LEVEL 0: All Courses or Grade Directory Grid
   if (!repoObj) {
     if (releasesWrap) releasesWrap.hidden = true;
@@ -1466,7 +1748,7 @@ function renderExplorer() {
       if (activeGrade && r.grade !== activeGrade) return false;
       if (!q) return true;
       const hay = [r.name, r.title, r.description, r.grade, r.type, ...(r.tags || [])].join(" ").toLowerCase();
-      return hay.includes(q);
+      return matchesMultiWord(hay, q);
     });
 
     if (badgesEl) {
@@ -1517,22 +1799,41 @@ function renderExplorer() {
         .join("");
     }
 
-    // Show matching files below ONLY if searching or filtering exam-only
+    // Show matching files below ONLY if searching or filtering exam-only (unified with searchFilesQuick & #files!)
     const showFilesHere = Boolean(q) || state.explorerExamOnly;
     if (filesWrap) filesWrap.hidden = !showFilesHere;
     if (showFilesHere) {
       const matchedFiles = state.files.filter((f) => {
+        if (isHiddenTexFile(f, q)) return false;
         if (activeGrade && f.grade !== activeGrade) return false;
-        if (state.explorerExamOnly && !f.exam && !f.answered) return false;
+        if (state.explorerExamOnly && !isExamOrSolFile(f)) return false;
         if (!q) return true;
-        return `${f.name} ${f.path} ${f.repoTitle} ${f.repo}`.toLowerCase().includes(q);
+        return matchesMultiWord(`${f.name} ${f.path} ${f.repoTitle} ${f.repo} ${f.grade}`, q);
       });
       lastExplorerShownFiles = matchedFiles.slice(0, state.explorerFileLimit);
       if (fileCountEl) {
-        fileCountEl.textContent = `匹配到 ${matchedFiles.length} 份文件（显示前 ${lastExplorerShownFiles.length} 份）`;
+        fileCountEl.textContent =
+          matchedFiles.length > lastExplorerShownFiles.length
+            ? `匹配到 ${matchedFiles.length} 份文件（显示前 ${lastExplorerShownFiles.length} 份）`
+            : `匹配到 ${matchedFiles.length} 份文件`;
       }
       if (emptyEl) emptyEl.hidden = lastExplorerShownFiles.length > 0;
       renderFileTableAndCards({ tbody, cardList, files: lastExplorerShownFiles });
+      if (matchedFiles.length > lastExplorerShownFiles.length && filesWrap) {
+        const moreWrap = document.createElement("div");
+        moreWrap.id = "explorerLoadMoreWrap";
+        moreWrap.className = "load-more-wrap";
+        const moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.className = "btn-soft";
+        moreBtn.textContent = `加载更多文件（剩余 ${matchedFiles.length - lastExplorerShownFiles.length} 份）`;
+        moreBtn.addEventListener("click", () => {
+          state.explorerFileLimit += 60;
+          renderExplorer();
+        });
+        moreWrap.appendChild(moreBtn);
+        filesWrap.appendChild(moreWrap);
+      }
     }
     return;
   }
@@ -1648,14 +1949,9 @@ function renderExplorer() {
 
   // Files inside this Repo / Folder (supports merged complementary subject view + PPT/Exam/Solution split!)
   const overlapGroup = findSubjectOverlap(repoObj.name, dir);
-  const oldBanner = $("#explorerOverlapBanner");
-  if (oldBanner) oldBanner.remove();
-  const oldCatBar = $("#explorerCatBar");
-  if (oldCatBar) oldCatBar.remove();
-  const oldLoadMore = $("#explorerLoadMoreWrap");
-  if (oldLoadMore) oldLoadMore.remove();
+  const includeTexInRepo = q.includes("tex");
 
-  let baseFiles = getRepoFiles(repoObj.name, dir);
+  let baseFiles = getRepoFiles(repoObj.name, dir, { includeTex: includeTexInRepo });
   const validSources = overlapGroup ? (overlapGroup.sources || []).filter((s) => !s.isStub) : [];
   if (overlapGroup && validSources.length > 1) {
     const normCur = String(dir || "").replace(/\/+$/, "");
@@ -1666,7 +1962,7 @@ function renderExplorer() {
     const totalMergedMap = new Map();
     for (const s of validSources) {
       const pfx = String(s.pathPrefix || "").replace(/\/+$/, "");
-      for (const f of getRepoFiles(s.repo, pfx)) {
+      for (const f of getRepoFiles(s.repo, pfx, { includeTex: includeTexInRepo })) {
         const dedupKey = `${String(f.name || "").toLowerCase()}::${f.size || 0}`;
         if (!totalMergedMap.has(dedupKey)) totalMergedMap.set(dedupKey, f);
       }
@@ -1738,7 +2034,7 @@ function renderExplorer() {
   }
 
   const filteredFiles = baseFiles.filter((f) => {
-    if (state.explorerExamOnly && !f.exam && !f.answered) return false;
+    if (state.explorerExamOnly && !isExamOrSolFile(f)) return false;
     if (state.explorerCat !== "all" && classifyFileCategory(f) !== state.explorerCat) return false;
     if (!q) return true;
     return matchesMultiWord(`${f.name} ${f.path} ${f.repoTitle || ""}`, q);
@@ -1793,13 +2089,40 @@ function renderExplorer() {
   }
 }
 
+function isValidIsoDate(str) {
+  const m = String(str || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() + 1 === mo && dt.getDate() === d;
+}
+
+function parseExamCsvLine(line) {
+  const cols = [];
+  let start = 0;
+  for (let i = 0; i < line.length && cols.length < 3; i += 1) {
+    const ch = line[i];
+    if (ch === "," || ch === "，" || ch === "\t") {
+      cols.push(line.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  cols.push(line.slice(start).trim());
+  return cols;
+}
+
 function renderExamCountdown() {
   const host = $("#examCountdownHost");
   if (!host) return;
   let customCourses = [];
   try {
     const raw = JSON.parse(localStorage.getItem("aiaadc-custom-exams-v1") || "[]");
-    if (Array.isArray(raw)) customCourses = raw;
+    if (Array.isArray(raw)) {
+      customCourses = raw.filter((x) => x && isValidIsoDate(x.date));
+    }
   } catch {}
   const baseMilestones = state.examSchedule?.milestones || [];
   const baseCourses = state.examSchedule?.courses || [];
@@ -1814,7 +2137,13 @@ function renderExamCountdown() {
     .map((m) => {
       const target = new Date(`${m.date}T00:00:00`);
       const diff = Math.ceil((target - nowDay) / 86400000);
-      const dayText = diff > 0 ? `${diff}<small>天</small>` : diff === 0 ? `今天` : `<small>已过</small>`;
+      const dayText = Number.isNaN(diff)
+        ? `<small>无效</small>`
+        : diff > 0
+          ? `${diff}<small>天</small>`
+          : diff === 0
+            ? `今天`
+            : `<small>已过</small>`;
       return `
         <div class="countdown-pill">
           <div class="countdown-pill-copy">
@@ -1854,21 +2183,36 @@ function renderExamCountdown() {
   });
   host.querySelector("#saveCustomExamCsvBtn")?.addEventListener("click", () => {
     const txt = host.querySelector("#customExamCsvInput")?.value || "";
-    const rows = txt
+    const lines = txt
       .split(/\r?\n/)
       .map((l) => l.trim())
-      .filter(Boolean)
-      .map((l) => l.split(/[,，\t]+/).map((x) => x.trim()))
-      .filter((cols) => cols.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(cols[2]))
-      .map((cols) => ({ grade: cols[0], title: cols[1], date: cols[2], note: cols[3] || "" }));
+      .filter(Boolean);
+    const rows = [];
+    let skipped = 0;
+    for (const line of lines) {
+      const cols = parseExamCsvLine(line);
+      const grade = cols[0] || "自填";
+      const title = cols[1] || "";
+      const dateStr = cols[2] || "";
+      const note = cols[3] || "";
+      if (cols.length >= 3 && title && isValidIsoDate(dateStr)) {
+        rows.push({ grade, title, date: dateStr, note });
+      } else {
+        skipped += 1;
+      }
+    }
     if (!rows.length) {
-      showToast("未解析出有效日期行，格式：年级,课程名,YYYY-MM-DD,备注");
+      showToast("未解析出有效日历日期行，请按「年级,课程名,YYYY-MM-DD,备注」格式填写合法日期");
       return;
     }
     try {
       localStorage.setItem("aiaadc-custom-exams-v1", JSON.stringify(rows));
     } catch {}
-    showToast(`已添加 ${rows.length} 门考试倒计时`);
+    showToast(
+      skipped > 0
+        ? `已添加 ${rows.length} 门考试倒计时（已拦截 ${skipped} 行非法日期或空课程名）`
+        : `已添加 ${rows.length} 门考试倒计时`
+    );
     renderExamCountdown();
   });
   host.querySelector("#clearCustomExamCsvBtn")?.addEventListener("click", () => {
@@ -2005,7 +2349,7 @@ function getFilteredGlobalFiles() {
     if (state.fileGrade && f.grade !== state.fileGrade) return false;
     if (state.fileRepo && f.repo !== state.fileRepo) return false;
     if (state.fileCat !== "all" && classifyFileCategory(f) !== state.fileCat) return false;
-    if (state.examOnly && !f.exam && !f.answered) return false;
+    if (state.examOnly && !isExamOrSolFile(f)) return false;
     if (state.fileExt === "ppt" && !["ppt", "pptx"].includes(f.ext)) return false;
     else if (state.fileExt === "doc" && !["doc", "docx"].includes(f.ext)) return false;
     else if (!["all", "ppt", "doc"].includes(state.fileExt) && f.ext !== state.fileExt) return false;
@@ -2091,7 +2435,7 @@ function searchFilesQuick(query) {
     if (!matchesMultiWord(hay, q)) continue;
     let score = 1;
     if (name.includes(q)) score += 5;
-    if (f.exam || f.answered) score += 1.5;
+    if (isExamOrSolFile(f)) score += 1.5;
     matches.push({ f, score });
   }
   matches.sort((a, b) => b.score - a.score);
@@ -2171,16 +2515,22 @@ function renderSearchPopover(query) {
   if (emptyEl) emptyEl.hidden = totalMatches > 0;
   if (footerEl) {
     footerEl.hidden = totalMatches === 0;
-    footerEl.innerHTML = `
+    const footerBtns = [];
+    if (repoMatches.length > 0) {
+      footerBtns.push(`
       <button type="button" class="popover-jump-btn" data-popover-jump="explorer">
         <span>在课程目录查看（${repoMatches.length}）</span>
         ${icon("arrowRight", "icon-xs")}
-      </button>
+      </button>`);
+    }
+    if (fileMatches.length > 0) {
+      footerBtns.push(`
       <button type="button" class="popover-jump-btn" data-popover-jump="files">
         <span>在全库文件查看（${fileMatches.length}）</span>
         ${icon("arrowRight", "icon-xs")}
-      </button>
-    `;
+      </button>`);
+    }
+    footerEl.innerHTML = footerBtns.join("");
   }
 
   state.popoverIndex = -1;
@@ -2445,16 +2795,20 @@ function updateUploadPreview() {
   if ($("#uploadWebBtn")) $("#uploadWebBtn").href = r?.uploadUrl || `${ghBase}/upload/main`;
   if ($("#uploadIssueBtn")) {
     const issueBase = r?.issuesUrl || `${ghBase}/issues/new`;
+    const safeTargetPath = targetPath.replace(/`/g, "'");
+    const issueTitle = `[补档] ${note.replace(/[\r\n]+/g, " ").slice(0, 120)}`;
+    let issueBody = `- 目标课程：${r?.title || repoName}\n- 归档目录：\`${safeTargetPath}\`\n- 署名：${author}\n- 资料说明：${note}${fileNames ? `\n- 待传文件：${fileNames}` : ""}`;
+    if (issueBody.length > 2500) {
+      issueBody = `${issueBody.slice(0, 2484)}\n...(内容过长已截断)`;
+    }
     $("#uploadIssueBtn").href = `${issueBase}?title=${encodeURIComponent(
-      `[补档] ${note}`
-    )}&body=${encodeURIComponent(
-      `- 目标课程：${r?.title || repoName}\n- 归档目录：\`${targetPath}\`\n- 署名：${author}\n- 资料说明：${note}${fileNames ? `\n- 待传文件：${fileNames}` : ""}`
-    )}`;
+      issueTitle
+    )}&body=${encodeURIComponent(issueBody)}`;
   }
 
   const checks = $$("#uploadChecklist input[type='checkbox']");
   const checkLabels = [
-    "不含个人手机号、学号表、密码或 API Key 等隐私信息",
+    "已检查不含手机号、学号表、密码或 API Key 等隐私信息",
     "单文件小于 25 MB，常用文档已解压而非整包 .rar/.exe",
     "非重复副本（已避免 xxx (1).pdf 类重复命名）",
     "已注明来源或授课教师，仅供校内非商业学习交流",
@@ -2477,13 +2831,19 @@ function updateUploadPreview() {
   ].join("\n");
   if ($("#uploadPrPreview")) $("#uploadPrPreview").textContent = prText;
 
+  const safeGitNote = note
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/`/g, "\\`")
+    .replace(/\$/g, "\\$")
+    .replace(/[\r\n]+/g, " ");
   const gitText = [
     `git clone https://github.com/<你的用户名>/${realGhRepo}.git`,
     `cd ${realGhRepo}`,
     "git checkout -b feat/add-resource",
     `# 把文件放到 ${targetPath}`,
     "git add .",
-    `git commit -m "docs: add ${note}"`,
+    `git commit -m "docs: add ${safeGitNote}"`,
     "git push origin feat/add-resource",
   ].join("\n");
   if ($("#uploadGitPreview")) $("#uploadGitPreview").textContent = gitText;
@@ -2519,12 +2879,20 @@ function renderStagedFiles() {
     .join("");
 }
 
+const FORBIDDEN_UPLOAD_EXTS = new Set(["exe", "msi", "bat", "cmd", "sh", "dll"]);
+
 function handleStageFiles(fileList) {
   const files = Array.from(fileList || []);
   if (!files.length) return;
+  const blocked = [];
+  let added = 0;
   for (const file of files) {
     const idx = file.name.lastIndexOf(".");
     const ext = idx > 0 ? file.name.slice(idx + 1).toLowerCase() : "";
+    if (FORBIDDEN_UPLOAD_EXTS.has(ext)) {
+      blocked.push(file.name);
+      continue;
+    }
     const blobUrl = URL.createObjectURL(file);
     state.stagedFiles.push({
       name: file.name,
@@ -2533,10 +2901,17 @@ function handleStageFiles(fileList) {
       rawUrl: blobUrl,
       viewUrl: "",
     });
+    added += 1;
   }
   renderStagedFiles();
   updateUploadPreview();
-  showToast(`已添加 ${files.length} 个文件，可点「在线预览」确认效果`);
+  if (blocked.length && added > 0) {
+    showToast(`已添加 ${added} 个文件，已拦截禁止上传的可执行文件：${blocked.join("、")}`);
+  } else if (blocked.length) {
+    showToast(`禁止暂存可执行/脚本文件（.exe/.msi/.bat/.cmd/.sh/.dll）：${blocked.join("、")}`);
+  } else if (added > 0) {
+    showToast(`已添加 ${added} 个文件，可点「在线预览」确认效果`);
+  }
 }
 
 function statusBadgeHtml(status) {
@@ -3381,7 +3756,7 @@ function bindEvents() {
     if (repoMatches.length > 0) {
       navigateTo("explorer", { grade: "", repo: "", dir: "", query: q });
     } else {
-      navigateTo("files", { query: q });
+      navigateTo("files", { query: q, resetFilters: true });
     }
   });
 
@@ -3417,7 +3792,7 @@ function bindEvents() {
       if (target === "explorer") {
         navigateTo("explorer", { grade: "", repo: "", dir: "", query: q });
       } else {
-        navigateTo("files", { query: q });
+        navigateTo("files", { query: q, resetFilters: true });
       }
     }
   });
@@ -3607,6 +3982,16 @@ function bindEvents() {
       openAuthModal("student");
       return;
     }
+
+    const checks = $$("#uploadChecklist input[type='checkbox']");
+    const firstUnchecked = checks.find((cb) => !cb.checked);
+    if (firstUnchecked) {
+      showToast("请先勾选完成上传前全部 4 项自查确认后再提交！");
+      firstUnchecked.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      firstUnchecked.focus();
+      return;
+    }
+
     const grade = $("#uploadGradeSelect")?.value || "大一";
     const repoName = $("#uploadRepoSelect")?.value || "Resources-for-freshman-in-AIA";
     const repoObj = findRepo(repoName);
@@ -3617,33 +4002,61 @@ function bindEvents() {
     const author = $("#uploadAuthorInput")?.value.trim() || "匿名同学";
     const note = $("#uploadNoteInput")?.value.trim() || "学生上传课程资料，待维护同学审核。";
 
-    const firstFile = state.stagedFiles[0];
     const nowStr = new Date().toISOString().replace("T", " ").slice(0, 16);
+    const nowTs = Date.now();
 
-    const record = {
-      id: `sub-${Date.now()}`,
-      fileName: firstFile ? firstFile.name : `${repoObj?.title || repoName}_补充资料.pdf`,
-      ext: firstFile ? firstFile.ext || "pdf" : "pdf",
-      size: firstFile ? firstFile.size : 0,
-      grade,
-      repo: repoName,
-      repoTitle: repoObj?.title || repoName,
-      folder,
-      author,
-      note,
-      status: "pending",
-      score: 0,
-      comment: "",
-      createdAt: nowStr,
-      rawUrl: firstFile?.rawUrl || state.exams.completed?.[0]?.rawUrl || "",
-      viewUrl: repoObj?.githubUrl || "",
-    };
-
-    state.submissions.unshift(record);
-    saveSubmissions();
-    renderMySubmissions();
-    renderAdminWorkbench();
-    showToast("已提交至待审核队列！可在「管理员审核台」体验在线阅览打分");
+    if (state.stagedFiles.length > 0) {
+      const newRecords = state.stagedFiles.map((f, idx) => ({
+        id: `sub-${nowTs}-${idx}`,
+        fileName: f.name,
+        ext: f.ext || "file",
+        size: Number(f.size || 0),
+        grade,
+        repo: repoName,
+        repoTitle: repoObj?.title || repoName,
+        folder,
+        author,
+        note,
+        status: "pending",
+        score: 0,
+        comment: "",
+        createdAt: nowStr,
+        rawUrl: f.rawUrl || "",
+        viewUrl: repoObj?.githubUrl || "",
+      }));
+      state.submissions.unshift(...newRecords);
+      state.stagedFiles = [];
+      renderStagedFiles();
+      updateUploadPreview();
+      saveSubmissions();
+      renderMySubmissions();
+      renderAdminWorkbench();
+      showToast(`已批量提交 ${newRecords.length} 份资料至待审核队列！可在「管理员审核台」在线阅览打分`);
+    } else {
+      const record = {
+        id: `sub-${nowTs}`,
+        fileName: `${repoObj?.title || repoName}_补充资料说明`,
+        ext: "md",
+        size: 0,
+        grade,
+        repo: repoName,
+        repoTitle: repoObj?.title || repoName,
+        folder,
+        author,
+        note,
+        status: "pending",
+        score: 0,
+        comment: "",
+        createdAt: nowStr,
+        rawUrl: "",
+        viewUrl: repoObj?.githubUrl || "",
+      };
+      state.submissions.unshift(record);
+      saveSubmissions();
+      renderMySubmissions();
+      renderAdminWorkbench();
+      showToast("已提交补档说明至待审核队列（未附本地文件，可前往 GitHub 直传）");
+    }
   });
 
   // Unified Account Modal & Auth Flows
@@ -4294,27 +4707,32 @@ function bindEvents() {
       return;
     }
 
-    const activeTag = document.activeElement?.tagName || "";
+    const activeEl = document.activeElement;
+    if (activeEl === searchInput) return;
+
+    const activeTag = activeEl?.tagName || "";
     const isEditable =
-      /INPUT|TEXTAREA|SELECT/.test(activeTag) || document.activeElement?.isContentEditable;
+      /INPUT|TEXTAREA|SELECT/.test(activeTag) || Boolean(activeEl?.isContentEditable);
+
+    if (isEditable || isAnyModalOpen()) return;
 
     const isSlashShortcut =
       (e.key === "/" || (e.code === "Slash" && !e.shiftKey)) &&
-      !isEditable &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey;
-    const isCmdK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+    const isCmdK = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k";
 
     if (isSlashShortcut || isCmdK) {
       if (!searchInput) return;
       e.preventDefault();
       e.stopPropagation();
-      // Focus on next frame so the Slash key never leaks into the input box under any IME/browser
-      window.requestAnimationFrame(() => {
-        searchInput.focus();
-        searchInput.select();
-      });
+      if (isMobileViewport() && $("#commandBar") && !$("#commandBar").classList.contains("is-search-open")) {
+        $("#commandBar").classList.add("is-search-open");
+        $("#mobileSearchToggleBtn")?.setAttribute("aria-expanded", "true");
+      }
+      searchInput.focus();
+      searchInput.select();
     }
   });
 
@@ -4424,12 +4842,12 @@ async function boot() {
         bypassLeaveGuard = false;
       }
     },
-    onSelectSibling: async (file, siblings) => {
+    onSelectSibling: async (file, siblings, opts = {}) => {
       if (annotations?.isDirty?.()) {
         const allow = await annotations.confirmLeaveIfDirty();
         if (!allow) return;
       }
-      openInReader(file, siblings, state.readerReturn);
+      openInReader(file, siblings, state.readerReturn, opts);
     },
     onToast: showToast,
     copyText,
@@ -4453,7 +4871,30 @@ async function boot() {
   bindEvents();
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || swReloading) return;
+      const activeEl = document.activeElement;
+      const isEditing =
+        /INPUT|TEXTAREA|SELECT/.test(activeEl?.tagName || "") ||
+        Boolean(activeEl?.isContentEditable) ||
+        isAnyModalOpen() ||
+        Boolean(annotations?.isDirty?.()) ||
+        state.stagedFiles.length > 0;
+      if (isEditing) {
+        showToast("检测到站点新版本，保存当前内容后刷新即可生效");
+        return;
+      }
+      swReloading = true;
+      location.reload();
+    });
+    navigator.serviceWorker
+      .register("./service-worker.js", { updateViaCache: "none" })
+      .then((reg) => {
+        reg.update().catch(() => {});
+      })
+      .catch(() => {});
   }
 
   try {
