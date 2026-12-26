@@ -1189,6 +1189,16 @@
 
             <!-- Panel 1: Student Upload Workbench -->
             <div id="uploadStudentPanel" class="upload-tab-panel">
+              <div id="uploadLoginGateBanner" class="explorer-overlap-banner" hidden>
+                <div class="explorer-overlap-copy">
+                  <strong>提交补充资料需要登录 A 院同学账号</strong>
+                  <span>为保障资料库安全与署名可追溯，浏览/预览保持免登录，提交审核前请先用学号注册或登录。</span>
+                </div>
+                <div class="explorer-overlap-actions">
+                  <button type="button" class="btn-primary btn-xs" id="uploadGateLoginBtn">登录</button>
+                  <button type="button" class="btn-soft btn-xs" id="uploadGateRegisterBtn">首次注册</button>
+                </div>
+              </div>
               <div class="upload-layout">
                 <div class="panel glass-surface upload-studio-left">
                   <h3 class="panel-step-title">
@@ -1517,8 +1527,12 @@
                         <span>开启全站 AI 助教与框选讲解</span>
                       </label>
                       <label class="toggle-chip">
-                        <input type="checkbox" id="adminAiRequireLoginToggle" />
-                        <span>仅限学号登录后使用 AI</span>
+                        <input type="checkbox" id="adminAiRequireLoginToggle" checked />
+                        <span>仅限登录后使用 AI（保护额度/Key）</span>
+                      </label>
+                      <label class="toggle-chip">
+                        <input type="checkbox" id="adminAiRequireUploadLoginToggle" checked />
+                        <span>仅限登录后提交上传资料</span>
                       </label>
                     </div>
 
@@ -1845,8 +1859,9 @@
 
         <div id="authLoggedOutBody" class="modal-body">
           <div class="segmented-tabs auth-tabs" role="tablist">
-            <button type="button" class="segmented-tab is-active" data-auth-tab="student">同学登录（学号）</button>
-            <button type="button" class="segmented-tab" data-auth-tab="admin">管理员登录</button>
+            <button type="button" class="segmented-tab is-active" data-auth-tab="student">同学登录</button>
+            <button type="button" class="segmented-tab" data-auth-tab="register">首次注册</button>
+            <button type="button" class="segmented-tab" data-auth-tab="admin">管理员</button>
           </div>
 
           <form id="authStudentForm" class="auth-form">
@@ -1855,11 +1870,33 @@
               <input id="authStuId" type="text" placeholder="如：U202412345" autocomplete="username" required />
             </label>
             <label class="field">
-              <span>姓名</span>
-              <input id="authStuName" type="text" placeholder="输入真实姓名" required />
+              <span>登录密码</span>
+              <input id="authStuPwd" type="password" placeholder="输入你注册时设定的密码" autocomplete="current-password" required />
             </label>
             <p id="authStuHint" class="muted-small"></p>
-            <button type="submit" class="btn-primary">以同学身份登录</button>
+            <button type="submit" class="btn-primary">登录同学账号</button>
+            <button type="button" class="link-btn" id="authJumpRegisterBtn" style="align-self:center">还没注册？用学号和姓名首次注册 →</button>
+          </form>
+
+          <form id="authRegisterForm" class="auth-form" hidden>
+            <label class="field">
+              <span>学号</span>
+              <input id="authRegId" type="text" placeholder="如：U202412345" autocomplete="username" required />
+            </label>
+            <label class="field">
+              <span>真实姓名（核验本院身份）</span>
+              <input id="authRegName" type="text" placeholder="与学院名册一致的姓名" required />
+            </label>
+            <label class="field">
+              <span>设定登录密码</span>
+              <input id="authRegPwd" type="password" placeholder="至少 6 位，建议字母+数字" autocomplete="new-password" required />
+            </label>
+            <label class="field">
+              <span>确认密码</span>
+              <input id="authRegConfirm" type="password" placeholder="再次输入密码" autocomplete="new-password" required />
+            </label>
+            <p id="authRegHint" class="muted-small"></p>
+            <button type="submit" class="btn-primary">完成核验并注册登录</button>
           </form>
 
           <form id="authAdminForm" class="auth-form" hidden>
@@ -1893,6 +1930,14 @@
               <div class="auth-quota-bar"><span id="authQuotaFill"></span></div>
             </div>
           </div>
+          <details id="authStuPwdDetails" class="admin-bulk-details" hidden>
+            <summary>修改我的登录密码</summary>
+            <form id="authStuChangePwdForm" class="auth-form" style="margin-top:8px">
+              <input id="authStuOldPwd" type="password" placeholder="当前密码" autocomplete="current-password" required />
+              <input id="authStuNewPwd" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password" required />
+              <button type="submit" class="btn-soft btn-xs">保存新密码</button>
+            </form>
+          </details>
           <div class="auth-profile-actions">
             <button type="button" class="btn-primary" id="authGoAdminBtn" hidden>进入管理员控制台</button>
             <button type="button" class="btn-soft" id="authLogoutBtn">退出登录</button>

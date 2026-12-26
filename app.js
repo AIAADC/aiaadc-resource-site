@@ -2150,7 +2150,7 @@ function openAuthModal(tab = "student") {
   const modal = $("#authModal");
   const backdrop = $("#authModalBackdrop");
   if (!modal || !auth) return;
-  state.authModalTab = tab === "admin" ? "admin" : "student";
+  state.authModalTab = ["student", "register", "admin"].includes(tab) ? tab : "student";
   modal.hidden = false;
   if (backdrop) backdrop.hidden = false;
   renderAuthModal();
@@ -2196,21 +2196,30 @@ function renderAuthModal() {
       }
     }
     if ($("#authGoAdminBtn")) $("#authGoAdminBtn").hidden = !isAdmin;
+    if ($("#authStuPwdDetails")) $("#authStuPwdDetails").hidden = isAdmin;
     return;
   }
 
   if ($("#authModalTitle")) $("#authModalTitle").textContent = "AIAADC 账号登录";
   $$("[data-auth-tab]").forEach((b) => b.classList.toggle("is-active", b.dataset.authTab === state.authModalTab));
   if ($("#authStudentForm")) $("#authStudentForm").hidden = state.authModalTab !== "student";
+  if ($("#authRegisterForm")) $("#authRegisterForm").hidden = state.authModalTab !== "register";
   if ($("#authAdminForm")) $("#authAdminForm").hidden = state.authModalTab !== "admin";
 
   const stuHint = $("#authStuHint");
   if (stuHint) {
     stuHint.textContent = st.isRemoteMode
-      ? "由管理员导入的全院名册核验（学号 + 姓名），登录后可使用学院 AI 助教。"
+      ? "请输入学号和注册时设定的密码（AI 助教与上传资料须登录后使用）。"
+      : "请输入学号和密码登录；首次使用请切换到「首次注册」核验学号姓名并设定密码。";
+  }
+
+  const regHint = $("#authRegHint");
+  if (regHint) {
+    regHint.textContent = st.isRemoteMode
+      ? "核对管理员导入的全院名册（学号 + 姓名），注册成功后即可自设密码登录。"
       : st.policy.studentLoginMode === "roster"
-        ? `当前为严格名册模式（已导入 ${st.rosterCount} 名同学）。`
-        : "输入 10 位华科学号（如 U202412345）和真实姓名即可开启个人独立批注空间。";
+        ? `严格名册模式：仅限已导入名册的 ${st.rosterCount} 名同学核验注册。`
+        : "请输入 10 位华科学号（如 U202412345）和真实姓名完成首次注册并设定密码。";
   }
 
   const isSetup = !st.isRemoteMode && !st.hasLocalAdmin;
@@ -2256,7 +2265,9 @@ async function renderAdminRoster() {
           <span class="muted-small">${esc(s.className || "未填班级")} · 今日 AI 已用 ${s.usedToday || 0}/${s.dailyQuota} 次</span>
         </div>
         <div class="admin-roster-ctrls">
+          <span class="chip ${s.registered ? "chip-gold" : "chip-neutral"}">${s.registered ? "已注册" : "待注册"}</span>
           <span class="status-badge ${s.enabled ? "status-badge--approved" : "status-badge--rejected"}">${s.enabled ? "已启用" : "已停用"}</span>
+          ${s.registered ? `<button type="button" class="btn-soft btn-xs" data-stu-reset="${esc(s.studentId)}" title="清空密码让该同学重新注册设密">重置密码</button>` : ""}
           <button type="button" class="btn-soft btn-xs" data-stu-toggle="${esc(s.studentId)}" data-stu-enabled="${s.enabled ? "1" : "0"}">${s.enabled ? "停用" : "启用"}</button>
           <button type="button" class="btn-danger-ghost btn-xs" data-stu-del="${esc(s.studentId)}">删除</button>
         </div>
@@ -2265,12 +2276,25 @@ async function renderAdminRoster() {
     .join("");
 }
 
+function renderUploadLoginGate() {
+  const banner = $("#uploadLoginGateBanner");
+  if (!banner || !auth) return;
+  const st = auth.getState();
+  const mustLogin = Boolean(st.policy.requireLoginForUpload && !st.session);
+  banner.hidden = !mustLogin;
+  const authorInp = $("#uploadAuthorInput");
+  if (authorInp && !authorInp.value.trim() && st.isStudent) {
+    authorInp.value = `${st.session.className || "A院"}-${st.session.name}`;
+  }
+}
+
 async function renderAdminAiSettings() {
   if (!auth) return;
   const st = auth.getState();
   const cfg = await auth.fetchAdminAiConfig().catch(() => st.policy);
   if ($("#adminAiEnabledToggle")) $("#adminAiEnabledToggle").checked = Boolean(cfg.aiEnabled ?? cfg.ai_enabled ?? true);
-  if ($("#adminAiRequireLoginToggle")) $("#adminAiRequireLoginToggle").checked = Boolean(cfg.requireLoginForAi ?? cfg.require_login ?? false);
+  if ($("#adminAiRequireLoginToggle")) $("#adminAiRequireLoginToggle").checked = Boolean(cfg.requireLoginForAi ?? cfg.require_login ?? true);
+  if ($("#adminAiRequireUploadLoginToggle")) $("#adminAiRequireUploadLoginToggle").checked = Boolean(cfg.requireLoginForUpload ?? true);
   if ($("#adminAiEndpointInput")) $("#adminAiEndpointInput").value = cfg.aiEndpoint || cfg.endpoint || "";
   if ($("#adminAiModelInput")) $("#adminAiModelInput").value = cfg.aiModel || cfg.model || "";
   if ($("#adminAiQuotaInput")) $("#adminAiQuotaInput").value = String(cfg.defaultDailyQuota ?? cfg.default_daily_quota ?? 20);
@@ -2941,6 +2965,12 @@ function bindEvents() {
   });
 
   $("#uploadSubmitLocalBtn")?.addEventListener("click", () => {
+    const authSt = auth?.getState?.();
+    if (authSt?.policy?.requireLoginForUpload && !authSt.session) {
+      showToast("请先登录或注册 A 院同学账号后再提交资料");
+      openAuthModal("student");
+      return;
+    }
     const grade = $("#uploadGradeSelect")?.value || "大一";
     const repoName = $("#uploadRepoSelect")?.value || "Resources-for-freshman-in-AIA";
     const repoObj = findRepo(repoName);
@@ -2994,13 +3024,53 @@ function bindEvents() {
   $("#authStudentForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
-      const s = await auth.loginStudent($("#authStuId")?.value, $("#authStuName")?.value);
+      const s = await auth.loginStudent($("#authStuId")?.value, $("#authStuPwd")?.value);
+      if ($("#authStuPwd")) $("#authStuPwd").value = "";
       closeAuthModal();
-      showToast(`欢迎回来，${s.name}！`);
+      showToast(`欢迎回来，${s.name || s.studentId}！`);
     } catch (err) {
       showToast(err.message);
     }
   });
+
+  $("#authJumpRegisterBtn")?.addEventListener("click", () => {
+    state.authModalTab = "register";
+    renderAuthModal();
+  });
+
+  $("#authRegisterForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p1 = $("#authRegPwd")?.value || "";
+    const p2 = $("#authRegConfirm")?.value || "";
+    if (p1 !== p2) {
+      showToast("两次输入的密码不一致");
+      return;
+    }
+    try {
+      const s = await auth.registerStudent($("#authRegId")?.value, $("#authRegName")?.value, p1);
+      if ($("#authRegPwd")) $("#authRegPwd").value = "";
+      if ($("#authRegConfirm")) $("#authRegConfirm").value = "";
+      closeAuthModal();
+      showToast(`注册成功，欢迎你 ${s.name}！`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("#authStuChangePwdForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await auth.changeStudentPassword($("#authStuOldPwd")?.value || "", $("#authStuNewPwd")?.value || "");
+      if ($("#authStuOldPwd")) $("#authStuOldPwd").value = "";
+      if ($("#authStuNewPwd")) $("#authStuNewPwd").value = "";
+      showToast("密码已修改");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("#uploadGateLoginBtn")?.addEventListener("click", () => openAuthModal("student"));
+  $("#uploadGateRegisterBtn")?.addEventListener("click", () => openAuthModal("register"));
 
   $("#authAdminForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -3139,6 +3209,13 @@ function bindEvents() {
   });
 
   $("#adminRosterList")?.addEventListener("click", async (e) => {
+    const rst = e.target.closest("[data-stu-reset]");
+    if (rst) {
+      await auth.resetStudentPassword(rst.dataset.stuReset);
+      renderAdminRoster();
+      showToast(`已重置 ${rst.dataset.stuReset} 的密码，同学可重新注册设密`);
+      return;
+    }
     const tog = e.target.closest("[data-stu-toggle]");
     if (tog) {
       await auth.updateStudent(tog.dataset.stuToggle, { enabled: tog.dataset.stuEnabled !== "1" });
@@ -3158,6 +3235,7 @@ function bindEvents() {
     const patch = {
       aiEnabled: Boolean($("#adminAiEnabledToggle")?.checked),
       requireLoginForAi: Boolean($("#adminAiRequireLoginToggle")?.checked),
+      requireLoginForUpload: Boolean($("#adminAiRequireUploadLoginToggle")?.checked),
       aiEndpoint: $("#adminAiEndpointInput")?.value.trim() || "",
       aiModel: $("#adminAiModelInput")?.value.trim() || "",
       defaultDailyQuota: Math.max(0, Number($("#adminAiQuotaInput")?.value || 20)),
@@ -3450,11 +3528,13 @@ async function boot() {
     siteConfig: SITE_CONFIG,
     onChange: () => {
       syncAccountButton();
+      renderUploadLoginGate();
       annotations?.refreshScope?.();
       if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
     },
   });
   syncAccountButton();
+  renderUploadLoginGate();
 
   annotations = createAnnotationManager({
     siteConfig: SITE_CONFIG,

@@ -1,4 +1,4 @@
-const CACHE_NAME = "aiaadc-portal-v18";
+const CACHE_NAME = "aiaadc-portal-v19";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -281,6 +281,14 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
   }
 
   function setTool(tool) {
+    if (tool === "snip") {
+      const rt = auth?.getAiRuntime?.();
+      if (rt?.requireLoginForAi && !auth?.getState?.().session && !rt?.hasPersonalKey) {
+        onToast?.("请先登录或注册 A 院同学账号后再使用框选问 AI");
+        onRequestLogin?.("student");
+        return;
+      }
+    }
     activeTool = tool;
     document.querySelectorAll("#annoRibbon [data-anno-tool]").forEach((b) => {
       b.classList.toggle("is-active", b.dataset.annoTool === tool);
@@ -898,6 +906,7 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
         : readyLive
           ? `已连接 · ${savedCfg.model}`
           : "框选截图 & 提问词就绪";
+      const needsAiLogin = Boolean(rt.requireLoginForAi && !auth?.getState?.().session && !rt.hasPersonalKey);
 
       aiBody.innerHTML = `
         <div class="anno-ai-status">
@@ -907,6 +916,18 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
           </div>
           <small>已关联当前文档${itemCnt ? `及 ${itemCnt} 处标记/笔记` : ""}${pendingSnip ? ` · 已附第 ${pendingSnip.page} 页截图` : ""}</small>
         </div>
+
+        ${
+          needsAiLogin
+            ? `<div class="anno-snip-preview" style="text-align:center;gap:8px;padding:10px">
+                <small style="color:var(--ink-soft)">为保护 API 额度与账号安全，AI 助教与框选讲解需登录后使用</small>
+                <div style="display:flex;gap:6px;justify-content:center">
+                  <button type="button" class="btn-primary btn-xs" id="aiPanelLoginBtn">登录</button>
+                  <button type="button" class="btn-soft btn-xs" id="aiPanelRegBtn">首次注册</button>
+                </div>
+              </div>`
+            : ""
+        }
 
         ${
           isPdf
@@ -974,6 +995,8 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
           </div>
         </details>`;
 
+      aiBody.querySelector("#aiPanelLoginBtn")?.addEventListener("click", () => onRequestLogin?.("student"));
+      aiBody.querySelector("#aiPanelRegBtn")?.addEventListener("click", () => onRequestLogin?.("register"));
       aiBody.querySelector("#aiStartSnipBtn")?.addEventListener("click", () => {
         startSnipTool();
       });
@@ -1087,6 +1110,12 @@ export function createAnnotationManager({ siteConfig, auth, onRequestLogin, onTo
   }
 
   function startSnipTool() {
+    const rt = auth?.getAiRuntime?.();
+    if (rt?.requireLoginForAi && !auth?.getState?.().session && !rt?.hasPersonalKey) {
+      onToast?.("请先登录或注册 A 院同学账号后再使用框选问 AI");
+      onRequestLogin?.("student");
+      return;
+    }
     if (!isPdf) {
       onToast?.("框选截图适用于 PDF，其他格式可直接在右侧输入问题");
       openPanel("ai");

@@ -26,7 +26,8 @@ const DEFAULT_SYSTEM_PROMPT = `你是华中科技大学人工智能与自动化�
 const DEFAULT_POLICY = {
   studentLoginMode: "format", // "roster" | "format" (open HUST student ID format before roster import)
   aiEnabled: true,
-  requireLoginForAi: false,
+  requireLoginForAi: true, // Mandatory login gate protects AI API quota & assets!
+  requireLoginForUpload: true, // Mandatory login gate ensures traceable submissions!
   aiMode: "prompt-only", // "proxy" | "direct" | "prompt-only"
   aiEndpoint: "",
   aiModel: "",
@@ -321,16 +322,18 @@ export function createAuthManager({ siteConfig, onChange }) {
     return { username: cred.username, password_hash: cred.hash, updated_at: cred.updatedAt };
   }
 
-  /* ---------- Student Auth (学号 + 姓名) ---------- */
-  async function loginStudent(rawId, rawName) {
+  /* ---------- Student Auth: Register (学号+姓名核验 → 自设密码) & Login (学号+密码) ---------- */
+  async function registerStudent(rawId, rawName, rawPassword) {
     const studentId = normalizeStudentId(rawId);
     const name = String(rawName || "").trim();
+    const password = String(rawPassword || "");
     if (!studentId || !name) throw new Error("请完整填写学号和姓名");
+    if (password.length < 6) throw new Error("请设置至少 6 位登录密码");
 
     if (isRemoteMode) {
-      const data = await apiFetch("/api/auth/student/login", {
+      const data = await apiFetch("/api/auth/student/register", {
         method: "POST",
-        body: JSON.stringify({ student_id: studentId, name }),
+        body: JSON.stringify({ student_id: studentId, name, password }),
       });
       saveSession({
         role: "student",
@@ -346,32 +349,134 @@ export function createAuthManager({ siteConfig, onChange }) {
       return session;
     }
 
-    const roster = getRoster();
-    const hit = roster.find((s) => normalizeStudentId(s.studentId) === studentId);
+    const list = getRoster();
+    const idx = list.findIndex((s) => normalizeStudentId(s.studentId) === studentId);
+    const hit = idx >= 0 ? list[idx] : null;
     if (policy.studentLoginMode === "roster") {
       if (!hit) throw new Error("名册中未找到该学号，请联系学院管理员导入名册");
       if (!hit.enabled) throw new Error("该账号已被管理员暂停，请联系管理员");
       if (hit.name.trim() !== name) throw new Error("学号与姓名不匹配，请核对后重试");
+      if (hit.passwordHash) throw new Error("该学号已完成注册，请直接切换到「同学登录」用学号和密码登录");
     } else {
       if (hit && !hit.enabled) throw new Error("该账号已被管理员暂停");
       if (hit && hit.name.trim() !== name) throw new Error("学号与名册中的姓名不匹配");
+      if (hit && hit.passwordHash) throw new Error("该学号已完成注册，请直接切换到「同学登录」用学号和密码登录");
       if (!isValidHustStudentId(studentId)) {
         throw new Error("学号格式应为 10 位校内学号（如 U202412345 / M202512345）");
       }
       if (name.length < 2) throw new Error("请输入真实姓名（至少 2 个字）");
     }
 
-    saveSession({
-      role: "student",
-      mode: "local",
+    const passwordHash = await hashPassword(password, randomSaltHex(16));
+    const entry = {
       studentId,
       name: hit?.name || name,
       className: hit?.className || "人工智能与自动化学院",
       dailyQuota: Number(hit?.dailyQuota ?? policy.defaultDailyQuota),
-      identity: `${hit?.name || name} · ${studentId}`,
+      enabled: true,
+      passwordHash,
+      registeredAt: new Date().toISOString(),
+    };
+    if (idx >= 0) list[idx] = { ...list[idx], ...entry };
+    else list.unshift(entry);
+    saveRoster(list);
+
+    saveSession({
+      role: "student",
+      mode: "local",
+      studentId,
+      name: entry.name,
+      className: entry.className,
+      dailyQuota: entry.dailyQuota,
+      identity: `${entry.name} · ${studentId}`,
       loginAt: Date.now(),
     });
     return session;
+  }
+
+  async function loginStudent(rawId, rawPassword) {
+    const studentId = normalizeStudentId(rawId);
+    const password = String(rawPassword || "");
+    if (!studentId || !password) throw new Error("请输入学号和密码");
+
+    if (isRemoteMode) {
+      const data = await apiFetch("/api/auth/student/login", {
+        method: "POST",
+        body: JSON.stringify({ student_id: studentId, password }),
+      });
+      saveSession({
+        role: "student",
+        mode: "remote",
+        studentId: data.student?.student_id || studentId,
+        name: data.student?.name || "",
+        className: data.student?.class_name || "",
+        dailyQuota: Number(data.student?.daily_quota ?? policy.defaultDailyQuota),
+        identity: `${data.student?.name || studentId} · ${data.student?.student_id || studentId}`,
+        token: data.token,
+        loginAt: Date.now(),
+      });
+      return session;
+    }
+
+    const hit = getRoster().find((s) => normalizeStudentId(s.studentId) === studentId);
+    if (!hit) throw new Error("学号或密码错误（首次使用请切换到「首次注册」）");
+    if (!hit.enabled) throw new Error("该账号已被管理员暂停，请联系管理员");
+    if (!hit.passwordHash) throw new Error("该学号尚未注册，请先切换到「首次注册」设置密码");
+    const ok = await verifyPassword(password, hit.passwordHash);
+    if (!ok) throw new Error("学号或密码错误");
+
+    saveSession({
+      role: "student",
+      mode: "local",
+      studentId,
+      name: hit.name,
+      className: hit.className || "人工智能与自动化学院",
+      dailyQuota: Number(hit.dailyQuota ?? policy.defaultDailyQuota),
+      identity: `${hit.name} · ${studentId}`,
+      loginAt: Date.now(),
+    });
+    return session;
+  }
+
+  async function changeStudentPassword(oldPassword, newPassword) {
+    if (!session || session.role !== "student") throw new Error("请先登录同学账号");
+    if (String(newPassword || "").length < 6) throw new Error("新密码至少需要 6 位");
+
+    if (isRemoteMode) {
+      const data = await apiFetch("/api/auth/student/change-password", {
+        method: "POST",
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+      if (data.token) saveSession({ ...session, token: data.token });
+      return true;
+    }
+
+    const list = getRoster();
+    const idx = list.findIndex((s) => normalizeStudentId(s.studentId) === normalizeStudentId(session.studentId));
+    if (idx < 0 || !list[idx].passwordHash) throw new Error("未找到同学注册记录");
+    const ok = await verifyPassword(oldPassword, list[idx].passwordHash);
+    if (!ok) throw new Error("原密码不正确");
+    list[idx].passwordHash = await hashPassword(newPassword, randomSaltHex(16));
+    saveRoster(list);
+    return true;
+  }
+
+  async function resetStudentPassword(studentId) {
+    const id = normalizeStudentId(studentId);
+    if (isRemoteMode) {
+      await apiFetch(`/api/admin/students/${encodeURIComponent(id)}/reset-password`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      return true;
+    }
+    const list = getRoster();
+    const idx = list.findIndex((s) => normalizeStudentId(s.studentId) === id);
+    if (idx < 0) return false;
+    delete list[idx].passwordHash;
+    delete list[idx].registeredAt;
+    saveRoster(list);
+    return true;
   }
 
   function logout() {
@@ -388,11 +493,13 @@ export function createAuthManager({ siteConfig, onChange }) {
         className: s.class_name || "",
         dailyQuota: Number(s.daily_quota ?? policy.defaultDailyQuota),
         enabled: Boolean(s.enabled),
+        registered: Boolean(s.registered),
         usedToday: Number(s.used_today || 0),
       }));
     }
     return getRoster().map((s) => ({
       ...s,
+      registered: Boolean(s.passwordHash),
       usedToday: getTodayUsed(`stu_${normalizeStudentId(s.studentId)}`),
     }));
   }
@@ -555,7 +662,8 @@ export function createAuthManager({ siteConfig, onChange }) {
           : "";
     return {
       aiEnabled: policy.aiEnabled,
-      requireLoginForAi: policy.requireLoginForAi,
+      requireLoginForAi: Boolean(policy.requireLoginForAi),
+      requireLoginForUpload: Boolean(policy.requireLoginForUpload),
       canUseLive: isLive,
       mode: hasPersonalKey ? "personal" : canProxy ? "proxy" : hasAdminDirectKey ? "admin-direct" : "prompt-only",
       modelLabel,
@@ -640,7 +748,10 @@ export function createAuthManager({ siteConfig, onChange }) {
     loginAdmin,
     changeAdminCredentials,
     exportAdminCredentialHash,
+    registerStudent,
     loginStudent,
+    changeStudentPassword,
+    resetStudentPassword,
     logout,
     fetchStudents,
     upsertStudent,
