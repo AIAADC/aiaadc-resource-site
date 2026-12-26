@@ -1409,32 +1409,61 @@
                   使用你自己设定的管理员账号与密码登录。密码仅以加盐 PBKDF2-SHA256 哈希保存，仓库内不包含任何明文密码。
                 </p>
 
-                <form id="adminGateForm" class="admin-login-fields" autocomplete="off">
-                  <label class="field">
-                    <span id="adminAccountLabel">管理员账号</span>
-                    <input id="adminAccountInput" type="text" placeholder="自定义账号（如 admin 或你的昵称）" autocomplete="username" required />
+                <form id="adminGateForm" class="admin-login-fields" autocomplete="off" novalidate>
+                  <div class="auth-alert" id="adminGateAlert" role="alert" hidden></div>
+                  <label class="auth-field">
+                    <span id="adminAccountLabel" class="auth-label">管理员账号</span>
+                    <div class="auth-input-wrap">
+                      <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="8.2" r="3.6" />
+                        <path d="M5 19.5c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5" />
+                      </svg>
+                      <input id="adminAccountInput" type="text" placeholder="输入管理员账号" autocomplete="username" />
+                    </div>
                   </label>
-                  <label class="field">
-                    <span id="adminTokenLabel">管理员密码</span>
-                    <input
-                      id="adminTokenInput"
-                      type="password"
-                      placeholder="至少 6 位，建议字母+数字"
-                      autocomplete="current-password"
-                      required
-                    />
+                  <label class="auth-field">
+                    <span id="adminTokenLabel" class="auth-label">管理员密码</span>
+                    <div class="auth-input-wrap">
+                      <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+                        <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+                      </svg>
+                      <input
+                        id="adminTokenInput"
+                        type="password"
+                        placeholder="输入管理员密码"
+                        autocomplete="current-password"
+                      />
+                      <button type="button" class="auth-pwd-toggle" data-pwd-toggle="adminTokenInput" aria-label="显示或隐藏密码" aria-pressed="false">
+                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                      </button>
+                    </div>
                   </label>
-                  <label class="field" id="adminConfirmWrap" hidden>
-                    <span>确认密码</span>
-                    <input
-                      id="adminConfirmInput"
-                      type="password"
-                      placeholder="再次输入管理员密码"
-                      autocomplete="new-password"
-                    />
+                  <label class="auth-field" id="adminConfirmWrap" hidden>
+                    <span class="auth-label">确认密码</span>
+                    <div class="auth-input-wrap">
+                      <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3.5 5 6.2v5.3c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6.2L12 3.5Z" />
+                        <path d="m9.2 12.2 2 2 3.8-4" />
+                      </svg>
+                      <input
+                        id="adminConfirmInput"
+                        type="password"
+                        placeholder="再次输入管理员密码"
+                        autocomplete="new-password"
+                      />
+                      <button type="button" class="auth-pwd-toggle" data-pwd-toggle="adminConfirmInput" aria-label="显示或隐藏密码" aria-pressed="false">
+                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                      </button>
+                    </div>
                   </label>
                   <div class="admin-login-actions">
-                    <button id="adminLoginBtn" class="btn-primary" type="submit">登录管理员端</button>
+                    <button id="adminLoginBtn" class="auth-submit-btn" type="submit">
+                      <span class="auth-btn-spinner" aria-hidden="true"></span>
+                      <span class="auth-btn-label">登录管理员端</span>
+                    </button>
                   </div>
                 </form>
                 <p id="adminModeHint" class="muted-small admin-mode-hint"></p>
@@ -1879,103 +1908,305 @@
       <p class="m-sheet-tip">小技巧：在浏览模式下轻点 PDF 空白处，可一键隐藏/恢复上下工具栏进入全屏沉浸阅读。</p>
     </div>
 
-    <!-- Unified Login / Student & Admin Account Modal -->
-    <div id="authModalBackdrop" class="modal-backdrop" hidden></div>
-    <div id="authModal" class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
-      <div class="modal-card glass-surface-strong auth-modal-card">
-        <div class="modal-head">
-          <h3 id="authModalTitle">AIAADC 账号登录</h3>
-          <button id="authCloseBtn" class="icon-btn" type="button" aria-label="关闭登录窗口">
-            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </div>
+    <!-- Unified Login / Student & Admin Account Modal (Flagship Split-Panel) -->
+    <div id="authModalBackdrop" class="modal-backdrop auth-backdrop" hidden></div>
+    <div id="authModal" class="modal-shell auth-modal-shell" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+      <div class="modal-card auth-modal-card">
+        <!-- Left Imperial Velvet-Plum Brand Panel -->
+        <aside class="auth-brand-panel" aria-hidden="true">
+          <div class="auth-brand-glow auth-brand-glow--a"></div>
+          <div class="auth-brand-glow auth-brand-glow--b"></div>
+          <div class="auth-brand-grid"></div>
 
-        <div id="authLoggedOutBody" class="modal-body">
-          <div class="segmented-tabs auth-tabs" role="tablist">
-            <button type="button" class="segmented-tab is-active" data-auth-tab="student">同学登录</button>
-            <button type="button" class="segmented-tab" data-auth-tab="register">首次注册</button>
-            <button type="button" class="segmented-tab" data-auth-tab="admin">管理员</button>
-          </div>
-
-          <form id="authStudentForm" class="auth-form">
-            <label class="field">
-              <span>学号</span>
-              <input id="authStuId" type="text" placeholder="如：U202412345" autocomplete="username" required />
-            </label>
-            <label class="field">
-              <span>登录密码</span>
-              <input id="authStuPwd" type="password" placeholder="输入你注册时设定的密码" autocomplete="current-password" required />
-            </label>
-            <p id="authStuHint" class="muted-small"></p>
-            <button type="submit" class="btn-primary">登录同学账号</button>
-            <button type="button" class="link-btn" id="authJumpRegisterBtn" style="align-self:center">还没注册？用学号和姓名首次注册 →</button>
-          </form>
-
-          <form id="authRegisterForm" class="auth-form" hidden>
-            <label class="field">
-              <span>学号</span>
-              <input id="authRegId" type="text" placeholder="如：U202412345" autocomplete="username" required />
-            </label>
-            <label class="field">
-              <span>真实姓名（核验本院身份）</span>
-              <input id="authRegName" type="text" placeholder="与学院名册一致的姓名" required />
-            </label>
-            <label class="field">
-              <span>设定登录密码</span>
-              <input id="authRegPwd" type="password" placeholder="至少 6 位，建议字母+数字" autocomplete="new-password" required />
-            </label>
-            <label class="field">
-              <span>确认密码</span>
-              <input id="authRegConfirm" type="password" placeholder="再次输入密码" autocomplete="new-password" required />
-            </label>
-            <p id="authRegHint" class="muted-small"></p>
-            <button type="submit" class="btn-primary">完成核验并注册登录</button>
-          </form>
-
-          <form id="authAdminForm" class="auth-form" hidden>
-            <label class="field">
-              <span>管理员账号</span>
-              <input id="authAdmUser" type="text" placeholder="自定义账号" autocomplete="username" required />
-            </label>
-            <label class="field">
-              <span id="authAdmPwdLabel">管理员密码</span>
-              <input id="authAdmPwd" type="password" placeholder="至少 6 位" autocomplete="current-password" required />
-            </label>
-            <label class="field" id="authAdmConfirmWrap" hidden>
-              <span>确认密码</span>
-              <input id="authAdmConfirm" type="password" placeholder="再次输入密码" autocomplete="new-password" />
-            </label>
-            <p id="authAdmHint" class="muted-small"></p>
-            <button type="submit" class="btn-primary" id="authAdmSubmitBtn">登录管理员端</button>
-          </form>
-        </div>
-
-        <div id="authProfileBody" class="modal-body" hidden>
-          <div class="auth-profile-box">
-            <span id="authProfileBadge" class="chip chip-gold">已登录</span>
-            <strong id="authProfileTitle">—</strong>
-            <p id="authProfileMeta" class="muted-small">—</p>
-            <div id="authQuotaWrap" class="auth-quota-wrap">
-              <div class="auth-quota-row">
-                <span>今日 AI 助教提问额度</span>
-                <strong id="authQuotaText" class="tabular-nums">0 / 20</strong>
-              </div>
-              <div class="auth-quota-bar"><span id="authQuotaFill"></span></div>
+          <div class="auth-brand-top">
+            <div class="auth-brand-emblem">
+              <img src="./assets/brand/aiaadc-medal.png" alt="AIAADC 院标" width="46" height="46" />
+            </div>
+            <div class="auth-brand-id">
+              <span class="auth-brand-eyebrow">HUST · AIAADC</span>
+              <strong>人工智能与自动化学院</strong>
+              <span class="auth-brand-sub">学业发展与支持中心 · 学习资源库</span>
             </div>
           </div>
-          <details id="authStuPwdDetails" class="admin-bulk-details" hidden>
-            <summary>修改我的登录密码</summary>
-            <form id="authStuChangePwdForm" class="auth-form" style="margin-top:8px">
-              <input id="authStuOldPwd" type="password" placeholder="当前密码" autocomplete="current-password" required />
-              <input id="authStuNewPwd" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password" required />
-              <button type="submit" class="btn-soft btn-xs">保存新密码</button>
+
+          <div class="auth-brand-hero">
+            <p class="auth-brand-headline">一份账号，<br />连接你的<em>A院学业空间</em></p>
+            <ul class="auth-brand-perks">
+              <li>
+                <span class="auth-perk-ic">
+                  <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z" /><path d="M9 12h6M9 16h4M14 4v4h4" /></svg>
+                </span>
+                <div>
+                  <b>批注与错题独立隔离</b>
+                  <span>按学号保存阅读进度、收藏与笔记</span>
+                </div>
+              </li>
+              <li>
+                <span class="auth-perk-ic">
+                  <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z" /><path d="M18.5 16.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" /></svg>
+                </span>
+                <div>
+                  <b>框选试卷直连 AI 助教</b>
+                  <span>高清截取题目，分步剖析考点与易错点</span>
+                </div>
+              </li>
+              <li>
+                <span class="auth-perk-ic">
+                  <svg viewBox="0 0 24 24"><path d="M12 3.5 5 6.2v5.3c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6.2L12 3.5Z" /><path d="m9.2 12.2 2 2 3.8-4" /></svg>
+                </span>
+                <div>
+                  <b>AES-256 加密 · 仅限本院</b>
+                  <span>API Key 云端托管，同学端零泄露</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="auth-brand-foot">
+            <span id="authConnBadge" class="auth-conn-pill is-checking">
+              <span class="auth-conn-dot"></span>
+              <span id="authConnText">正在连接云端服务…</span>
+            </span>
+          </div>
+        </aside>
+
+        <!-- Right Interactive Form Panel -->
+        <div class="auth-main-panel">
+          <div class="auth-main-head">
+            <div class="auth-head-text">
+              <span id="authModalEyebrow" class="auth-modal-eyebrow">STUDENT ACCESS</span>
+              <h3 id="authModalTitle">欢迎回来</h3>
+              <p id="authModalSubtitle" class="auth-modal-subtitle">使用学号与密码登录，解锁 AI 助教与资料上传</p>
+            </div>
+            <button id="authCloseBtn" class="auth-close-btn" type="button" aria-label="关闭登录窗口">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="authLoggedOutBody" class="auth-main-body">
+            <div class="auth-tabs" role="tablist" aria-label="登录方式切换" data-active-index="0">
+              <span class="auth-tab-thumb" aria-hidden="true"></span>
+              <button type="button" class="auth-tab is-active" role="tab" aria-selected="true" data-auth-tab="student">同学登录</button>
+              <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="register">首次注册</button>
+              <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="admin">管理员</button>
+            </div>
+
+            <!-- Form 1: Student Login -->
+            <form id="authStudentForm" class="auth-form" novalidate>
+              <div id="authStuAlert" class="auth-alert" role="alert" hidden></div>
+
+              <label class="auth-field">
+                <span class="auth-label">学号</span>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+                    <circle cx="9.2" cy="11" r="2" />
+                    <path d="M6.5 16c.6-1.7 1.6-2.5 2.7-2.5s2.1.8 2.7 2.5M14.5 10h3.5M14.5 13.5h2.5" />
+                  </svg>
+                  <input id="authStuId" type="text" placeholder="如：U202412345" autocomplete="username" autocapitalize="characters" spellcheck="false" />
+                </div>
+              </label>
+
+              <label class="auth-field">
+                <span class="auth-label">登录密码</span>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+                    <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+                  </svg>
+                  <input id="authStuPwd" type="password" placeholder="输入注册时设定的密码" autocomplete="current-password" />
+                  <button type="button" class="auth-pwd-toggle" data-pwd-toggle="authStuPwd" aria-label="显示或隐藏密码" aria-pressed="false">
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                  </button>
+                </div>
+              </label>
+
+              <p id="authStuHint" class="auth-hint"></p>
+
+              <button type="submit" id="authStuSubmitBtn" class="auth-submit-btn">
+                <span class="auth-btn-spinner" aria-hidden="true"></span>
+                <span class="auth-btn-label">登录同学账号</span>
+                <svg class="auth-btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+
+              <div class="auth-form-foot">
+                <span>首次使用本平台？</span>
+                <button type="button" class="auth-switch-link" id="authJumpRegisterBtn">用学号与姓名激活账号 →</button>
+              </div>
             </form>
-          </details>
-          <div class="auth-profile-actions">
-            <button type="button" class="btn-primary" id="authGoAdminBtn" hidden>进入管理员控制台</button>
-            <button type="button" class="btn-soft" id="authLogoutBtn">退出登录</button>
+
+            <!-- Form 2: First-Time Student Register -->
+            <form id="authRegisterForm" class="auth-form" hidden novalidate>
+              <div id="authRegAlert" class="auth-alert" role="alert" hidden></div>
+
+              <div class="auth-field-row">
+                <label class="auth-field">
+                  <span class="auth-label">学号</span>
+                  <div class="auth-input-wrap">
+                    <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+                      <path d="M7 10h10M7 14h6" />
+                    </svg>
+                    <input id="authRegId" type="text" placeholder="U202412345" autocomplete="username" autocapitalize="characters" spellcheck="false" />
+                  </div>
+                </label>
+
+                <label class="auth-field">
+                  <span class="auth-label">真实姓名</span>
+                  <div class="auth-input-wrap">
+                    <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="8.2" r="3.4" />
+                      <path d="M5.5 19.2c.8-3.3 3.3-5.2 6.5-5.2s5.7 1.9 6.5 5.2" />
+                    </svg>
+                    <input id="authRegName" type="text" placeholder="与名册一致" />
+                  </div>
+                </label>
+              </div>
+
+              <label class="auth-field">
+                <span class="auth-label">设定登录密码</span>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+                    <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+                  </svg>
+                  <input id="authRegPwd" type="password" placeholder="至少 6 位，建议字母 + 数字" autocomplete="new-password" />
+                  <button type="button" class="auth-pwd-toggle" data-pwd-toggle="authRegPwd" aria-label="显示或隐藏密码" aria-pressed="false">
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                  </button>
+                </div>
+              </label>
+
+              <label class="auth-field">
+                <span class="auth-label">确认密码</span>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5 5 6.2v5.3c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6.2L12 3.5Z" />
+                    <path d="m9.2 12.2 2 2 3.8-4" />
+                  </svg>
+                  <input id="authRegConfirm" type="password" placeholder="再次输入以确认" autocomplete="new-password" />
+                  <button type="button" class="auth-pwd-toggle" data-pwd-toggle="authRegConfirm" aria-label="显示或隐藏密码" aria-pressed="false">
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                  </button>
+                </div>
+              </label>
+
+              <p id="authRegHint" class="auth-hint"></p>
+
+              <button type="submit" id="authRegSubmitBtn" class="auth-submit-btn">
+                <span class="auth-btn-spinner" aria-hidden="true"></span>
+                <span class="auth-btn-label">核验身份并注册登录</span>
+                <svg class="auth-btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+            </form>
+
+            <!-- Form 3: Admin Console Login -->
+            <form id="authAdminForm" class="auth-form" hidden novalidate>
+              <div id="authAdmAlert" class="auth-alert" role="alert" hidden></div>
+
+              <label class="auth-field">
+                <span class="auth-label">管理员账号</span>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5 5 6.2v5.3c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6.2L12 3.5Z" />
+                    <circle cx="12" cy="11" r="2.2" />
+                  </svg>
+                  <input id="authAdmUser" type="text" placeholder="输入管理员账号" autocomplete="username" autocapitalize="none" spellcheck="false" />
+                </div>
+              </label>
+
+              <label class="auth-field">
+                <span id="authAdmPwdLabel" class="auth-label">管理员密码</span>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="8.5" cy="14" r="3.5" />
+                    <path d="m11 11.5 8-8M16 6.5l2.5 2.5M14 8.5l2 2" />
+                  </svg>
+                  <input id="authAdmPwd" type="password" placeholder="输入管理员密码" autocomplete="current-password" />
+                  <button type="button" class="auth-pwd-toggle" data-pwd-toggle="authAdmPwd" aria-label="显示或隐藏密码" aria-pressed="false">
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                  </button>
+                </div>
+              </label>
+
+              <label class="auth-field" id="authAdmConfirmWrap" hidden>
+                <span class="auth-label">确认密码</span>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5 5 6.2v5.3c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6.2L12 3.5Z" />
+                    <path d="m9.2 12.2 2 2 3.8-4" />
+                  </svg>
+                  <input id="authAdmConfirm" type="password" placeholder="再次输入管理员密码" autocomplete="new-password" />
+                  <button type="button" class="auth-pwd-toggle" data-pwd-toggle="authAdmConfirm" aria-label="显示或隐藏密码" aria-pressed="false">
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                  </button>
+                </div>
+              </label>
+
+              <p id="authAdmHint" class="auth-hint auth-hint--shield"></p>
+
+              <button type="submit" class="auth-submit-btn auth-submit-btn--admin" id="authAdmSubmitBtn">
+                <span class="auth-btn-spinner" aria-hidden="true"></span>
+                <span class="auth-btn-label">登录管理员端</span>
+                <svg class="auth-btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+            </form>
+          </div>
+
+          <!-- Logged-In Account Profile View -->
+          <div id="authProfileBody" class="auth-main-body" hidden>
+            <div class="auth-profile-box">
+              <div class="auth-profile-avatar" id="authProfileAvatar" aria-hidden="true">A</div>
+              <span id="authProfileBadge" class="chip chip-gold">已登录</span>
+              <strong id="authProfileTitle">—</strong>
+              <p id="authProfileMeta" class="auth-hint" style="text-align:center">—</p>
+              <div id="authQuotaWrap" class="auth-quota-wrap">
+                <div class="auth-quota-row">
+                  <span>今日 AI 助教提问额度</span>
+                  <strong id="authQuotaText" class="tabular-nums">0 / 20</strong>
+                </div>
+                <div class="auth-quota-bar"><span id="authQuotaFill"></span></div>
+              </div>
+            </div>
+
+            <details id="authStuPwdDetails" class="admin-bulk-details auth-pwd-details" hidden>
+              <summary>修改我的登录密码</summary>
+              <form id="authStuChangePwdForm" class="auth-form" style="margin-top:10px" novalidate>
+                <div id="authPwdAlert" class="auth-alert" role="alert" hidden></div>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" /></svg>
+                  <input id="authStuOldPwd" type="password" placeholder="当前密码" autocomplete="current-password" />
+                  <button type="button" class="auth-pwd-toggle" data-pwd-toggle="authStuOldPwd" aria-label="显示或隐藏密码" aria-pressed="false">
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                  </button>
+                </div>
+                <div class="auth-input-wrap">
+                  <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6.2v5.3c0 4.4 3 8.1 7 9.5 4-1.4 7-5.1 7-9.5V6.2L12 3.5Z" /><path d="m9.2 12.2 2 2 3.8-4" /></svg>
+                  <input id="authStuNewPwd" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password" />
+                  <button type="button" class="auth-pwd-toggle" data-pwd-toggle="authStuNewPwd" aria-label="显示或隐藏密码" aria-pressed="false">
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2.6 2.6 0 0 0 3.7 3.7M6.5 6.8C4.1 8.4 2.5 12 2.5 12s3.5 6 9.5 6c2 0 3.8-.6 5.2-1.5M9.9 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6s-1 1.7-2.6 3.3" /></svg>
+                  </button>
+                </div>
+                <button type="submit" class="btn-soft btn-sm">保存新密码</button>
+              </form>
+            </details>
+
+            <div class="auth-profile-actions">
+              <button type="button" class="auth-submit-btn auth-submit-btn--admin" id="authGoAdminBtn" hidden>
+                <span class="auth-btn-label">进入管理员控制台</span>
+                <svg class="auth-btn-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+              <button type="button" class="btn-soft auth-logout-btn" id="authLogoutBtn">退出当前账号</button>
+            </div>
           </div>
         </div>
       </div>

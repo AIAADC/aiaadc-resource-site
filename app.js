@@ -2397,15 +2397,96 @@ function closeAuthModal() {
   syncBodyScrollLock();
 }
 
+function setAuthAlert(alertSelector, msg, invalidInputSelectors = []) {
+  const el = $(alertSelector);
+  if (el) {
+    el.textContent = msg;
+    el.hidden = false;
+    // Restart subtle shake animation on repeated submit errors
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "";
+  }
+  invalidInputSelectors.forEach((sel) => {
+    const inp = $(sel);
+    inp?.closest(".auth-input-wrap")?.classList.add("is-invalid");
+  });
+}
+
+function clearAuthHintErrors() {
+  ["#authStuHint", "#authRegHint", "#authAdmHint"].forEach((s) => $(s)?.classList.remove("auth-error-hint"));
+  ["#authStuAlert", "#authRegAlert", "#authAdmAlert", "#authPwdAlert", "#adminGateAlert"].forEach((s) => {
+    const el = $(s);
+    if (el) {
+      el.hidden = true;
+      el.textContent = "";
+    }
+  });
+  $$(".auth-input-wrap.is-invalid").forEach((w) => w.classList.remove("is-invalid"));
+}
+
 function setAuthHintError(selector, msg) {
+  const alertMap = {
+    "#authStuHint": "#authStuAlert",
+    "#authRegHint": "#authRegAlert",
+    "#authAdmHint": "#authAdmAlert",
+  };
+  if (alertMap[selector]) {
+    setAuthAlert(alertMap[selector], msg);
+    return;
+  }
   const el = $(selector);
   if (!el) return;
   el.textContent = msg;
   el.classList.add("auth-error-hint");
 }
 
-function clearAuthHintErrors() {
-  ["#authStuHint", "#authRegHint", "#authAdmHint"].forEach((s) => $(s)?.classList.remove("auth-error-hint"));
+function setAuthBtnBusy(btn, busy, busyLabel = "验证中…") {
+  if (!btn) return;
+  const labelEl = btn.querySelector(".auth-btn-label");
+  if (busy) {
+    if (!btn.dataset.origLabel) btn.dataset.origLabel = labelEl ? labelEl.textContent : btn.textContent;
+    btn.disabled = true;
+    btn.classList.add("is-busy");
+    if (labelEl) labelEl.textContent = busyLabel;
+    else btn.textContent = busyLabel;
+  } else {
+    btn.disabled = false;
+    btn.classList.remove("is-busy");
+    if (btn.dataset.origLabel) {
+      if (labelEl) labelEl.textContent = btn.dataset.origLabel;
+      else btn.textContent = btn.dataset.origLabel;
+      delete btn.dataset.origLabel;
+    }
+  }
+}
+
+function setAuthBtnLabel(btn, text) {
+  if (!btn) return;
+  const labelEl = btn.querySelector(".auth-btn-label");
+  if (labelEl) labelEl.textContent = text;
+  else btn.textContent = text;
+  delete btn.dataset.origLabel;
+}
+
+function renderAuthConnBadge(st) {
+  const badge = $("#authConnBadge");
+  const txt = $("#authConnText");
+  if (!badge || !txt) return;
+  badge.classList.remove("is-checking", "is-online", "is-local", "is-offline");
+  if (!st.isRemoteMode) {
+    badge.classList.add("is-local");
+    txt.textContent = "本机加盐哈希模式";
+  } else if (!st.remoteStatus?.loaded) {
+    badge.classList.add("is-checking");
+    txt.textContent = "正在连接云端 D1 服务…";
+  } else if (st.remoteStatus.ok) {
+    badge.classList.add("is-online");
+    txt.textContent = "云端 D1 服务已连接";
+  } else {
+    badge.classList.add("is-offline");
+    txt.textContent = "云端服务暂不可达";
+  }
 }
 
 function renderAuthModal() {
@@ -2415,18 +2496,29 @@ function renderAuthModal() {
   const profBody = $("#authProfileBody");
   if (!outBody || !profBody) return;
 
+  renderAuthConnBadge(st);
   outBody.hidden = Boolean(st.session);
   profBody.hidden = !st.session;
 
   if (st.session) {
     const isAdmin = st.isAdmin;
+    if ($("#authModalEyebrow")) $("#authModalEyebrow").textContent = isAdmin ? "ADMIN CONSOLE" : "STUDENT PROFILE";
     if ($("#authModalTitle")) $("#authModalTitle").textContent = isAdmin ? "管理员账号信息" : "我的学习账号";
+    if ($("#authModalSubtitle")) {
+      $("#authModalSubtitle").textContent = isAdmin
+        ? "你已获得学院资源库与加密 AI 配置管理权限"
+        : "你的收藏、阅读进度与批注笔记已按学号独立保存";
+    }
+    if ($("#authProfileAvatar")) {
+      const ch = (isAdmin ? (st.session.username || "管") : (st.session.name || "A")).trim().slice(0, 1).toUpperCase();
+      $("#authProfileAvatar").textContent = ch || "A";
+    }
     if ($("#authProfileBadge")) $("#authProfileBadge").textContent = isAdmin ? "管理员" : "A 院同学";
     if ($("#authProfileTitle")) $("#authProfileTitle").textContent = st.session.identity || "已登录";
     if ($("#authProfileMeta")) {
       $("#authProfileMeta").textContent = isAdmin
-        ? `当前模式：${st.isRemoteMode ? "云端后端验证" : "本机加盐哈希"} · 学生名册 ${st.rosterCount} 人`
-        : `${st.session.className || "人工智能与自动化学院"} · 你的批注与 AI 提问记录已与本学号独立隔离`;
+        ? `${st.isRemoteMode ? "云端 D1 后端验证" : "本机加盐哈希"} · 学生名册 ${st.rosterCount} 人`
+        : `${st.session.className || "人工智能与自动化学院"} · 已开启独立批注空间`;
     }
     const qInfo = auth.getAiQuotaInfo();
     const qWrap = $("#authQuotaWrap");
@@ -2443,9 +2535,39 @@ function renderAuthModal() {
     return;
   }
 
-  if ($("#authModalTitle")) $("#authModalTitle").textContent = "AIAADC 账号登录";
+  const tabMeta = {
+    student: {
+      idx: 0,
+      eyebrow: "STUDENT ACCESS",
+      title: "欢迎回来",
+      subtitle: "使用学号与密码登录，解锁 AI 助教与资料上传",
+    },
+    register: {
+      idx: 1,
+      eyebrow: "FIRST-TIME ACTIVATION",
+      title: "激活同学账号",
+      subtitle: "核验本院学号与真实姓名，设定专属登录密码",
+    },
+    admin: {
+      idx: 2,
+      eyebrow: "ADMIN CONSOLE",
+      title: "管理员登录",
+      subtitle: "管理全院名册、投稿审核与云端加密 AI Key",
+    },
+  };
+  const meta = tabMeta[state.authModalTab] || tabMeta.student;
+  if ($("#authModalEyebrow")) $("#authModalEyebrow").textContent = meta.eyebrow;
+  if ($("#authModalTitle")) $("#authModalTitle").textContent = meta.title;
+  if ($("#authModalSubtitle")) $("#authModalSubtitle").textContent = meta.subtitle;
+
+  const tabsWrap = $(".auth-tabs");
+  if (tabsWrap) tabsWrap.dataset.activeIndex = String(meta.idx);
   clearAuthHintErrors();
-  $$("[data-auth-tab]").forEach((b) => b.classList.toggle("is-active", b.dataset.authTab === state.authModalTab));
+  $$("[data-auth-tab]").forEach((b) => {
+    const active = b.dataset.authTab === state.authModalTab;
+    b.classList.toggle("is-active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+  });
   if ($("#authStudentForm")) $("#authStudentForm").hidden = state.authModalTab !== "student";
   if ($("#authRegisterForm")) $("#authRegisterForm").hidden = state.authModalTab !== "register";
   if ($("#authAdminForm")) $("#authAdminForm").hidden = state.authModalTab !== "admin";
@@ -2453,30 +2575,30 @@ function renderAuthModal() {
   const stuHint = $("#authStuHint");
   if (stuHint) {
     stuHint.textContent = st.isRemoteMode
-      ? "请输入学号和注册时设定的密码（AI 助教与上传资料须登录后使用）。"
-      : "请输入学号和密码登录；首次使用请切换到「首次注册」核验学号姓名并设定密码。";
+      ? "浏览与下载免登录 · AI 助教与上传需验证身份"
+      : "首次使用请切换至「首次注册」核验学号姓名并设定密码。";
   }
 
   const regHint = $("#authRegHint");
   if (regHint) {
     regHint.textContent = st.isRemoteMode
-      ? "核对管理员导入的全院名册（学号 + 姓名），注册成功后即可自设密码登录。"
+      ? "须与管理员导入的学院名册完全一致；密码至少 6 位。"
       : st.policy.studentLoginMode === "roster"
         ? `严格名册模式：仅限已导入名册的 ${st.rosterCount} 名同学核验注册。`
-        : "请输入 10 位华科学号（如 U202412345）和真实姓名完成首次注册并设定密码。";
+        : "请输入 10 位华科学号（如 U202412345）和真实姓名完成注册。";
   }
 
   const isSetup = !st.isRemoteMode && !st.hasLocalAdmin;
   if ($("#authAdmPwdLabel")) $("#authAdmPwdLabel").textContent = isSetup ? "设定管理员密码" : "管理员密码";
   if ($("#authAdmConfirmWrap")) $("#authAdmConfirmWrap").hidden = !isSetup;
-  if ($("#authAdmSubmitBtn")) $("#authAdmSubmitBtn").textContent = isSetup ? "初始化并进入管理员端" : "登录管理员端";
+  setAuthBtnLabel($("#authAdmSubmitBtn"), isSetup ? "初始化并进入管理员端" : "登录管理员端");
   if ($("#authAdmHint")) {
     $("#authAdmHint").textContent = isSetup
-      ? "首次使用：由你自己设定管理员账号与密码（仅以 PBKDF2-SHA256 加盐哈希保存在本机，仓库零明文密码）。"
+      ? "首次使用：由你设定管理员账号与密码（PBKDF2-SHA256 加盐哈希保存在本机）。"
       : st.isRemoteMode
         ? st.remoteStatus?.hasAdmin === false
-          ? "已连接云端 D1 后端，但尚未初始化管理员账号；请先在本机执行初始化命令创建账号密码。"
-          : "已连接云端认证后端，校验通过后可管理全院名册与加密 AI Key。"
+          ? "检测到云端尚未初始化管理员账号，请先在本机执行一次性初始化命令。"
+          : "受保护管理入口 · 所有操作经云端 JWT 与 D1 实时鉴权。"
         : `输入管理员账号（${st.localAdminUsername || "已设定"}）与密码登录。`;
   }
 }
@@ -2602,7 +2724,7 @@ function renderAdminWorkbench() {
           : "请输入你之前设定的管理员账号和密码（连续输错 5 次将临时锁定 30 秒）。";
     }
     if ($("#adminConfirmWrap")) $("#adminConfirmWrap").hidden = !isSetup;
-    if ($("#adminLoginBtn")) $("#adminLoginBtn").textContent = isSetup ? "完成初始化并登录" : "登录管理员端";
+    setAuthBtnLabel($("#adminLoginBtn"), isSetup ? "完成初始化并登录" : "登录管理员端");
     if ($("#adminModeHint")) {
       $("#adminModeHint").textContent = st.isRemoteMode
         ? `云端后端：${st.apiBase}`
@@ -3291,56 +3413,122 @@ function bindEvents() {
     });
   });
 
+  // Password show/hide toggle & auto-uppercase student IDs
+  document.addEventListener("click", (e) => {
+    const tog = e.target.closest("[data-pwd-toggle]");
+    if (!tog) return;
+    const inp = document.getElementById(tog.dataset.pwdToggle);
+    if (!inp) return;
+    const nextShow = inp.type === "password";
+    inp.type = nextShow ? "text" : "password";
+    tog.setAttribute("aria-pressed", nextShow ? "true" : "false");
+    inp.focus({ preventScroll: true });
+  });
+  ["#authStuId", "#authRegId"].forEach((sel) => {
+    $(sel)?.addEventListener("input", (e) => {
+      const inp = e.target;
+      const pos = inp.selectionStart;
+      const upper = inp.value.toUpperCase();
+      if (inp.value !== upper) {
+        inp.value = upper;
+        try { inp.setSelectionRange(pos, pos); } catch {}
+      }
+      inp.closest(".auth-input-wrap")?.classList.remove("is-invalid");
+    });
+  });
+
   $("#authStudentForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearAuthHintErrors();
+    const stuId = $("#authStuId")?.value.trim() || "";
+    const pwd = $("#authStuPwd")?.value || "";
+    const missing = [];
+    if (!stuId) missing.push("#authStuId");
+    if (!pwd) missing.push("#authStuPwd");
+    if (missing.length) {
+      setAuthAlert("#authStuAlert", "请填写完整的学号与登录密码", missing);
+      $(missing[0])?.focus();
+      return;
+    }
+    const btn = $("#authStuSubmitBtn");
+    setAuthBtnBusy(btn, true, "正在验证身份…");
     try {
-      const s = await auth.loginStudent($("#authStuId")?.value, $("#authStuPwd")?.value);
+      const s = await auth.loginStudent(stuId, pwd);
       if ($("#authStuPwd")) $("#authStuPwd").value = "";
       closeAuthModal();
       showToast(`欢迎回来，${s.name || s.studentId}！`);
     } catch (err) {
-      setAuthHintError("#authStuHint", err.message);
-      showToast(err.message);
+      setAuthAlert("#authStuAlert", err.message, ["#authStuPwd"]);
+      $("#authStuPwd")?.focus();
+    } finally {
+      setAuthBtnBusy(btn, false);
     }
   });
 
   $("#authJumpRegisterBtn")?.addEventListener("click", () => {
     state.authModalTab = "register";
     renderAuthModal();
+    $("#authRegId")?.focus();
   });
 
   $("#authRegisterForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearAuthHintErrors();
+    const id = $("#authRegId")?.value.trim() || "";
+    const name = $("#authRegName")?.value.trim() || "";
     const p1 = $("#authRegPwd")?.value || "";
     const p2 = $("#authRegConfirm")?.value || "";
-    if (p1 !== p2) {
-      setAuthHintError("#authRegHint", "两次输入的密码不一致");
-      showToast("两次输入的密码不一致");
+    const missing = [];
+    if (!id) missing.push("#authRegId");
+    if (!name) missing.push("#authRegName");
+    if (!p1) missing.push("#authRegPwd");
+    if (!p2) missing.push("#authRegConfirm");
+    if (missing.length) {
+      setAuthAlert("#authRegAlert", "请完整填写学号、姓名与登录密码", missing);
+      $(missing[0])?.focus();
       return;
     }
+    if (p1.length < 6) {
+      setAuthAlert("#authRegAlert", "请设置至少 6 位登录密码", ["#authRegPwd"]);
+      $("#authRegPwd")?.focus();
+      return;
+    }
+    if (p1 !== p2) {
+      setAuthAlert("#authRegAlert", "两次输入的密码不一致，请重新核对", ["#authRegConfirm"]);
+      $("#authRegConfirm")?.focus();
+      return;
+    }
+    const btn = $("#authRegSubmitBtn");
+    setAuthBtnBusy(btn, true, "核验并注册中…");
     try {
-      const s = await auth.registerStudent($("#authRegId")?.value, $("#authRegName")?.value, p1);
+      const s = await auth.registerStudent(id, name, p1);
       if ($("#authRegPwd")) $("#authRegPwd").value = "";
       if ($("#authRegConfirm")) $("#authRegConfirm").value = "";
       closeAuthModal();
       showToast(`注册成功，欢迎你 ${s.name}！`);
     } catch (err) {
-      setAuthHintError("#authRegHint", err.message);
-      showToast(err.message);
+      setAuthAlert("#authRegAlert", err.message, ["#authRegId", "#authRegName"]);
+    } finally {
+      setAuthBtnBusy(btn, false);
     }
   });
 
   $("#authStuChangePwdForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearAuthHintErrors();
+    const oldP = $("#authStuOldPwd")?.value || "";
+    const newP = $("#authStuNewPwd")?.value || "";
+    if (!oldP || newP.length < 6) {
+      setAuthAlert("#authPwdAlert", "请输入当前密码，并设置至少 6 位新密码", [!oldP ? "#authStuOldPwd" : "#authStuNewPwd"]);
+      return;
+    }
     try {
-      await auth.changeStudentPassword($("#authStuOldPwd")?.value || "", $("#authStuNewPwd")?.value || "");
+      await auth.changeStudentPassword(oldP, newP);
       if ($("#authStuOldPwd")) $("#authStuOldPwd").value = "";
       if ($("#authStuNewPwd")) $("#authStuNewPwd").value = "";
       showToast("密码已修改");
     } catch (err) {
-      showToast(err.message);
+      setAuthAlert("#authPwdAlert", err.message, ["#authStuOldPwd"]);
     }
   });
 
@@ -3349,23 +3537,42 @@ function bindEvents() {
 
   $("#authAdminForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const u = $("#authAdmUser")?.value.trim();
+    clearAuthHintErrors();
+    const u = $("#authAdmUser")?.value.trim() || "";
     const p = $("#authAdmPwd")?.value || "";
     const st = auth.getState();
+    const isSetup = !st.isRemoteMode && !st.hasLocalAdmin;
+    const missing = [];
+    if (!u) missing.push("#authAdmUser");
+    if (!p) missing.push("#authAdmPwd");
+    if (missing.length) {
+      setAuthAlert("#authAdmAlert", "请输入管理员账号与密码", missing);
+      $(missing[0])?.focus();
+      return;
+    }
+    const btn = $("#authAdmSubmitBtn");
+    setAuthBtnBusy(btn, true, isSetup ? "初始化中…" : "正在验证…");
     try {
-      if (!st.isRemoteMode && !st.hasLocalAdmin) {
+      if (isSetup) {
         const confirm = $("#authAdmConfirm")?.value || "";
-        if (p !== confirm) throw new Error("两次输入的密码不一致");
+        if (p !== confirm) {
+          setAuthAlert("#authAdmAlert", "两次输入的密码不一致", ["#authAdmConfirm"]);
+          return;
+        }
         await auth.setupLocalAdmin(u, p);
         showToast(`管理员账号「${u}」已初始化并登录`);
       } else {
         await auth.loginAdmin(u, p);
         showToast("管理员登录成功");
       }
+      if ($("#authAdmPwd")) $("#authAdmPwd").value = "";
       closeAuthModal();
       navigateTo("upload", { uploadTab: "admin" });
     } catch (err) {
-      showToast(err.message);
+      setAuthAlert("#authAdmAlert", err.message, ["#authAdmPwd"]);
+      $("#authAdmPwd")?.focus();
+    } finally {
+      setAuthBtnBusy(btn, false);
     }
   });
 
@@ -3382,13 +3589,28 @@ function bindEvents() {
   // Admin Gate Form (First-time setup OR login)
   $("#adminGateForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearAuthHintErrors();
     const account = $("#adminAccountInput")?.value.trim() || "";
     const pwd = $("#adminTokenInput")?.value || "";
     const st = auth.getState();
+    const isSetup = !st.isRemoteMode && !st.hasLocalAdmin;
+    const missing = [];
+    if (!account) missing.push("#adminAccountInput");
+    if (!pwd) missing.push("#adminTokenInput");
+    if (missing.length) {
+      setAuthAlert("#adminGateAlert", "请输入管理员账号与密码", missing);
+      $(missing[0])?.focus();
+      return;
+    }
+    const btn = $("#adminLoginBtn");
+    setAuthBtnBusy(btn, true, isSetup ? "初始化中…" : "正在验证…");
     try {
-      if (!st.isRemoteMode && !st.hasLocalAdmin) {
+      if (isSetup) {
         const confirm = $("#adminConfirmInput")?.value || "";
-        if (pwd !== confirm) throw new Error("两次输入的密码不一致");
+        if (pwd !== confirm) {
+          setAuthAlert("#adminGateAlert", "两次输入的密码不一致", ["#adminConfirmInput"]);
+          return;
+        }
         await auth.setupLocalAdmin(account, pwd);
         showToast(`已成功设定管理员「${account}」`);
       } else {
@@ -3399,7 +3621,9 @@ function bindEvents() {
       if ($("#adminConfirmInput")) $("#adminConfirmInput").value = "";
       renderAdminWorkbench();
     } catch (err) {
-      showToast(err.message);
+      setAuthAlert("#adminGateAlert", err.message, ["#adminTokenInput"]);
+    } finally {
+      setAuthBtnBusy(btn, false);
     }
   });
 
