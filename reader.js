@@ -4654,11 +4654,21 @@ export function createReader({
   });
 
   if (typeof window !== "undefined") {
+    let lastWinW = window.innerWidth;
+    let winRefitTimer = null;
     window.addEventListener("resize", () => {
       if (splitCompareActive && window.innerWidth < 1024) {
         exitSplitCompare({ refit: true });
       } else {
         updateTwinButtons();
+      }
+      if (pdfDoc && Math.abs(window.innerWidth - lastWinW) >= 80) {
+        lastWinW = window.innerWidth;
+        if (winRefitTimer) clearTimeout(winRefitTimer);
+        winRefitTimer = setTimeout(() => {
+          winRefitTimer = null;
+          if (pdfDoc) fitWidthPdf();
+        }, 260);
       }
     });
     let stageRefitTimer = null;

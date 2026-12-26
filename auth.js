@@ -1,15 +1,15 @@
 /* ==========================================================================
-   AIAADC Study Portal v29 — Unified Auth, Student Roster & Multi-Protocol AI Engine
+   AIAADC Study Portal v31 — Unified Auth, Student Roster & Multi-Protocol AI Engine
    - Zero plaintext passwords in repo or localStorage (salted PBKDF2-SHA256!)
-   - Multi-Protocol AI Client Engine:
+   - Multi-Protocol AI Client Engine (Real-Time SSE Streaming + JSON Fallback):
      1) OpenAI Chat Completions (/v1/chat/completions)
      2) OpenAI Responses API (/v1/responses)
      3) Anthropic Messages API (/v1/messages)
-     4) Google Gemini Native API (/v1beta/models/{model}:generateContent)
+     4) Google Gemini Native API (/v1beta/models/{model}:streamGenerateContent?alt=sse)
    - Pure BYOK multi-profile store (aiaadc-personal-ai-v2) with seamless legacy
      migration, automatic model discovery, text + vision connectivity testing,
-     multi-turn conversation history, reasoning extraction, and zero-trace
-     Cloudflare Worker CORS-free proxy when logged in.
+     multi-turn conversation history, reasoning extraction, AbortSignal stop
+     control, and zero-trace Cloudflare Worker CORS-free streaming proxy.
    ========================================================================== */
 
 const ADMIN_CRED_KEY = "aiaadc-admin-cred-v1";
@@ -21,9 +21,9 @@ const AI_USAGE_KEY = "aiaadc-ai-usage-v1";
 const PERSONAL_AI_KEY = "aiaadc-personal-ai-v2";
 const LEGACY_PERSONAL_AI_KEYS = ["aiaadc-ai-cfg-v1", "aiaadc-local-ai-v1"];
 
-const MODELS_TIMEOUT_MS = 15000;
-const TEST_TIMEOUT_MS = 20000;
-const CHAT_TIMEOUT_MS = 60000;
+const MODELS_TIMEOUT_MS = 20000;
+const TEST_TIMEOUT_MS = 30000;
+const CHAT_TIMEOUT_MS = 180000;
 const MAX_HISTORY_MESSAGES = 8;
 
 // Valid 32x32 solid red PNG (99 bytes) accepted by all mainstream vision models
@@ -120,12 +120,14 @@ export const AI_PROVIDER_PRESETS = Object.freeze([
   }),
 ]);
 
-export const DEFAULT_SYSTEM_PROMPT = `你是华中科技大学人工智能与自动化学院（AIAADC）的官方课程学习助教。
-请根据学生圈选的试卷截图、页码与批注疑问，用清晰、严谨、有条理的中文进行讲解：
-1. 先点明本题核心考点与解题突破口；
-2. 给出规范的分步推导过程（公式使用清晰易读的 LaTeX 写法）；
-3. 提醒常见易错点与踩坑处；
-4. 若学生提供了自己的思路或圈画，先肯定正确部分，再指出需要修正的地方。`;
+export const DEFAULT_SYSTEM_PROMPT = [
+  "你是华中科技大学人工智能与自动化学院（AIAADC）的官方课程学习助教。",
+  "请根据学生圈选的试卷截图、页码与批注疑问，用清晰、严谨、有条理的中文进行讲解：",
+  "1. 先点明本题核心考点与解题突破口；",
+  "2. 给出规范的分步推导过程，数学公式请使用标准 LaTeX（行内用 $...$，独立多行公式、方程组或矩阵用 $$...$$）；",
+  "3. 对比要点、参数或真值表时可使用标准 Markdown 表格；必要时可用 \x60\x60\x60mermaid 代码块绘制清晰的结构图、流程图或状态转移图；",
+  "4. 提醒常见易错点与踩坑处；若学生提供了自己的思路或圈画，先肯定正确部分，再指出需要修正的地方。",
+].join("\n");
 
 const DEFAULT_POLICY = {
   studentLoginMode: "format", // "roster" | "format" (open HUST student ID format before roster import)
@@ -546,25 +548,440 @@ function formatUpstreamHttpError(status, rawText, resolvedUrl = "") {
   return `AI 接口返回 HTTP ${status}${suffix}`;
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = CHAT_TIMEOUT_MS) {
+export function toGeminiStreamUrl(resolvedUrl) {
+  const swapped = String(resolvedUrl || "").replace(/:(?:stream)?generateContent\b/i, ":streamGenerateContent");
+  try {
+    const u = new URL(swapped);
+    if (!u.searchParams.has("alt")) u.searchParams.set("alt", "sse");
+    return u.toString();
+  } catch {
+    if (!swapped) return "";
+    return swapped.includes("?") ? `${swapped}&alt=sse` : `${swapped}?alt=sse`;
+  }
+}
+
+function makeUserAbortError() {
+  const e = new Error("已停止生成");
+  e.name = "AbortError";
+  e.code = "ABORTED";
+  return e;
+}
+
+function isUserAbortError(err, externalSignal = null) {
+  if (externalSignal?.aborted) return true;
+  if (!err) return false;
+  return err.code === "ABORTED" || (err.name === "AbortError" && err.code !== "TIMEOUT");
+}
+
+async function fetchStreamable(url, options = {}, timeoutMs = CHAT_TIMEOUT_MS) {
+  const externalSignal = options.signal || null;
+  if (externalSignal?.aborted) {
+    throw makeUserAbortError();
+  }
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  let timedOut = false;
   let timer = null;
+  const onExternalAbort = () => {
+    try {
+      ctrl?.abort(externalSignal?.reason);
+    } catch {
+      ctrl?.abort();
+    }
+  };
+  if (ctrl && externalSignal) {
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
   if (ctrl && timeoutMs > 0) {
-    timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    timer = setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, timeoutMs);
     timer?.unref?.();
   }
+  const cleanup = () => {
+    if (timer != null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  };
+  const fetchOpts = { ...options };
+  if (ctrl) fetchOpts.signal = ctrl.signal;
   try {
-    return await fetch(url, ctrl ? { ...options, signal: ctrl.signal } : options);
+    const resp = await fetch(url, fetchOpts);
+    // Clear first-byte timer immediately once response headers arrive so streaming never trips timeout!
+    if (timer != null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    return { resp, cleanup };
   } catch (err) {
-    if (err?.name === "AbortError") {
+    cleanup();
+    if (timedOut) {
       const e = new Error(`请求超时（超过 ${Math.round(timeoutMs / 1000)} 秒未响应），请检查网络或模型响应速度`);
       e.code = "TIMEOUT";
       throw e;
     }
+    if (externalSignal?.aborted || err?.name === "AbortError") {
+      throw makeUserAbortError();
+    }
     throw err;
-  } finally {
-    if (timer != null) clearTimeout(timer);
   }
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = CHAT_TIMEOUT_MS) {
+  const { resp, cleanup } = await fetchStreamable(url, options, timeoutMs);
+  cleanup();
+  return resp;
+}
+
+function createThinkStreamSplitter() {
+  const OPEN_TAG = "<think>";
+  const CLOSE_TAG = "</think>";
+  let inThink = false;
+  let buf = "";
+
+  const computeHold = (str, tag) => {
+    const maxCheck = Math.min(str.length, tag.length - 1);
+    if (maxCheck <= 0) return 0;
+    const lowerTail = str.slice(-maxCheck).toLowerCase();
+    for (let k = maxCheck; k >= 1; k--) {
+      if (tag.startsWith(lowerTail.slice(lowerTail.length - k))) return k;
+    }
+    return 0;
+  };
+
+  return {
+    push(chunk) {
+      if (!chunk) return { text: "", reasoning: "" };
+      buf += String(chunk);
+      let text = "";
+      let reasoning = "";
+      while (buf.length > 0) {
+        if (!inThink) {
+          const m = buf.match(/<think>/i);
+          if (m && typeof m.index === "number") {
+            if (m.index > 0) text += buf.slice(0, m.index);
+            buf = buf.slice(m.index + OPEN_TAG.length);
+            inThink = true;
+            continue;
+          }
+          const hold = computeHold(buf, OPEN_TAG);
+          if (buf.length > hold) {
+            text += buf.slice(0, buf.length - hold);
+            buf = buf.slice(buf.length - hold);
+          }
+          break;
+        } else {
+          const m = buf.match(/<\/think>/i);
+          if (m && typeof m.index === "number") {
+            if (m.index > 0) reasoning += buf.slice(0, m.index);
+            buf = buf.slice(m.index + CLOSE_TAG.length);
+            inThink = false;
+            continue;
+          }
+          const hold = computeHold(buf, CLOSE_TAG);
+          if (buf.length > hold) {
+            reasoning += buf.slice(0, buf.length - hold);
+            buf = buf.slice(buf.length - hold);
+          }
+          break;
+        }
+      }
+      return { text, reasoning };
+    },
+    flush() {
+      const rem = buf;
+      buf = "";
+      if (!rem) return { text: "", reasoning: "" };
+      return inThink ? { text: "", reasoning: rem } : { text: rem, reasoning: "" };
+    },
+  };
+}
+
+/**
+ * Parse a single SSE `data:` payload for either the Worker's normalized SSE
+ * schema or any of the 4 direct upstream protocols.
+ * Returns `null` if `payload` is incomplete/non-JSON (for multi-line framing).
+ */
+export function parseSseDataPayload(payload, protocol = "normalized") {
+  const raw = String(payload ?? "").trim();
+  if (!raw) return { delta: "", reasoningDelta: "", done: false, error: "", quota: null };
+  if (raw === "[DONE]") return { delta: "", reasoningDelta: "", done: true, error: "", quota: null };
+
+  let json;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!json || typeof json !== "object") {
+    return { delta: "", reasoningDelta: "", done: false, error: "", quota: null };
+  }
+
+  const quota = json.quota && typeof json.quota === "object" ? json.quota : null;
+  const extractErr = (obj) => {
+    if (!obj) return "";
+    if (typeof obj === "string") return obj;
+    if (typeof obj.message === "string") return obj.message;
+    return "";
+  };
+
+  if (protocol === "normalized") {
+    const err = extractErr(json.error);
+    const delta = typeof json.delta === "string" ? json.delta : "";
+    const reasoningDelta = typeof json.reasoningDelta === "string" ? json.reasoningDelta : "";
+    return { delta, reasoningDelta, done: Boolean(json.done), error: err, quota };
+  }
+
+  const proto = normalizeAiProtocol(protocol);
+  let delta = "";
+  let reasoningDelta = "";
+  let done = false;
+  let error = "";
+
+  if (proto === "openai-chat") {
+    if (json.error) error = extractErr(json.error);
+    const choice = json.choices?.[0];
+    if (choice) {
+      const d = choice.delta || {};
+      if (typeof d.content === "string") {
+        delta += d.content;
+      } else if (Array.isArray(d.content)) {
+        for (const part of d.content) {
+          if (!part) continue;
+          if (typeof part === "string") delta += part;
+          else if (part.type === "thinking" || part.type === "reasoning") {
+            reasoningDelta += String(part.thinking || part.text || "");
+          } else if (typeof part.text === "string") {
+            delta += part.text;
+          }
+        }
+      } else if (typeof choice.text === "string") {
+        delta += choice.text;
+      }
+      for (const key of ["reasoning_content", "reasoning", "thinking"]) {
+        const val = d[key] ?? choice[key];
+        if (typeof val === "string" && val) {
+          reasoningDelta += val;
+          break;
+        }
+      }
+    } else if (typeof json.delta === "string" || typeof json.reasoningDelta === "string") {
+      if (typeof json.delta === "string") delta += json.delta;
+      if (typeof json.reasoningDelta === "string") reasoningDelta += json.reasoningDelta;
+    }
+  } else if (proto === "openai-responses") {
+    const evType = String(json.type || "");
+    if (evType === "response.output_text.delta") {
+      if (typeof json.delta === "string") delta += json.delta;
+    } else if (
+      evType === "response.reasoning_summary_text.delta" ||
+      evType === "response.reasoning_text.delta" ||
+      evType === "response.thinking.delta"
+    ) {
+      if (typeof json.delta === "string") reasoningDelta += json.delta;
+    } else if (evType === "response.content_part.delta") {
+      if (typeof json.delta === "string") delta += json.delta;
+      else if (typeof json.delta?.text === "string") delta += json.delta.text;
+    } else if (evType === "response.completed" || evType === "response.done") {
+      done = true;
+    } else if (evType === "error" || evType === "response.failed") {
+      error =
+        extractErr(json.error) ||
+        extractErr(json.response?.error) ||
+        (typeof json.message === "string" ? json.message : "上游流式响应出错");
+    } else if (json.error) {
+      error = extractErr(json.error);
+    }
+  } else if (proto === "anthropic-messages") {
+    const evType = String(json.type || "");
+    if (evType === "content_block_delta") {
+      if (json.delta?.type === "text_delta" && typeof json.delta.text === "string") {
+        delta += json.delta.text;
+      } else if (json.delta?.type === "thinking_delta" && typeof json.delta.thinking === "string") {
+        reasoningDelta += json.delta.thinking;
+      }
+    } else if (evType === "message_stop") {
+      done = true;
+    } else if (evType === "error" || json.error) {
+      error = extractErr(json.error) || (typeof json.message === "string" ? json.message : "Anthropic 流式响应出错");
+    }
+  } else if (proto === "gemini-native") {
+    if (json.error) error = extractErr(json.error);
+    const parts = json.candidates?.[0]?.content?.parts;
+    if (Array.isArray(parts)) {
+      for (const part of parts) {
+        if (!part || typeof part.text !== "string") continue;
+        if (part.thought === true) {
+          reasoningDelta += part.text;
+        } else {
+          delta += part.text;
+        }
+      }
+    }
+  }
+
+  return { delta, reasoningDelta, done, error, quota };
+}
+
+/**
+ * Consume an SSE ReadableStream in real time across Worker normalized SSE
+ * and all 4 upstream AI protocols, firing onDelta/onReasoningDelta per chunk.
+ */
+export async function consumeSseStream(
+  body,
+  { protocol = "normalized", onDelta, onReasoningDelta, signal } = {}
+) {
+  if (!body || typeof body.getReader !== "function") {
+    return { reply: "", reasoning: "", aborted: Boolean(signal?.aborted), quota: null };
+  }
+
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  const thinkSplitter = createThinkStreamSplitter();
+  let fullReply = "";
+  let fullReasoning = "";
+  let latestQuota = null;
+  let aborted = false;
+  let lineBuf = "";
+  let pendingData = "";
+  let streamDone = false;
+
+  const emitReasoning = (chunk) => {
+    if (!chunk) return;
+    fullReasoning += chunk;
+    try {
+      onReasoningDelta?.(chunk, fullReasoning);
+    } catch {
+      // ignore consumer callback errors
+    }
+  };
+
+  const emitText = (chunk) => {
+    if (!chunk) return;
+    fullReply += chunk;
+    try {
+      onDelta?.(chunk, fullReply);
+    } catch {
+      // ignore consumer callback errors
+    }
+  };
+
+  const handleParsedEvent = (ev) => {
+    if (!ev) return;
+    if (ev.quota) latestQuota = ev.quota;
+    if (ev.error) {
+      throw new Error(ev.error);
+    }
+    if (ev.reasoningDelta) {
+      emitReasoning(ev.reasoningDelta);
+    }
+    if (ev.delta) {
+      const split = thinkSplitter.push(ev.delta);
+      if (split.reasoning) emitReasoning(split.reasoning);
+      if (split.text) emitText(split.text);
+    }
+    if (ev.done) {
+      streamDone = true;
+    }
+  };
+
+  const processDataPayload = (payload) => {
+    const candidate = pendingData ? `${pendingData}\n${payload}` : payload;
+    const parsed = parseSseDataPayload(candidate, protocol);
+    if (parsed === null) {
+      pendingData = candidate;
+      return;
+    }
+    pendingData = "";
+    handleParsedEvent(parsed);
+  };
+
+  const processLine = (rawLine) => {
+    const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+    if (!line) {
+      if (pendingData) {
+        const parsed = parseSseDataPayload(pendingData, protocol);
+        pendingData = "";
+        if (parsed) handleParsedEvent(parsed);
+      }
+      return;
+    }
+    if (line.startsWith(":")) return;
+    if (line.startsWith("data:")) {
+      const payload = line.slice(5).trimStart();
+      processDataPayload(payload);
+    }
+  };
+
+  const onAbort = () => {
+    aborted = true;
+    try {
+      reader.cancel().catch(() => {});
+    } catch {
+      // ignore
+    }
+  };
+  if (signal) {
+    if (signal.aborted) {
+      onAbort();
+    } else {
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
+  }
+
+  try {
+    while (!aborted && !streamDone) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        lineBuf += decoder.decode(value, { stream: true });
+        let nlIdx = lineBuf.indexOf("\n");
+        while (nlIdx !== -1) {
+          const line = lineBuf.slice(0, nlIdx);
+          lineBuf = lineBuf.slice(nlIdx + 1);
+          processLine(line);
+          if (streamDone) break;
+          nlIdx = lineBuf.indexOf("\n");
+        }
+      }
+    }
+    if (!aborted && !streamDone) {
+      lineBuf += decoder.decode();
+      if (lineBuf) processLine(lineBuf);
+      if (pendingData) {
+        const parsed = parseSseDataPayload(pendingData, protocol);
+        pendingData = "";
+        if (parsed) handleParsedEvent(parsed);
+      }
+    }
+  } catch (err) {
+    if (aborted || signal?.aborted || err?.name === "AbortError") {
+      aborted = true;
+    } else {
+      throw err;
+    }
+  } finally {
+    if (signal) signal.removeEventListener("abort", onAbort);
+    const tail = thinkSplitter.flush();
+    if (tail.reasoning) emitReasoning(tail.reasoning);
+    if (tail.text) emitText(tail.text);
+    try {
+      reader.releaseLock?.();
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    reply: fullReply,
+    reasoning: fullReasoning,
+    aborted: aborted || Boolean(signal?.aborted),
+    quota: latestQuota,
+  };
 }
 
 /**
@@ -639,7 +1056,7 @@ function mergeAlternatingTurns(turns) {
   return merged;
 }
 
-function buildDirectChatPayload({
+export function buildDirectChatPayload({
   protocol,
   baseUrl,
   apiKey,
@@ -648,12 +1065,16 @@ function buildDirectChatPayload({
   turns,
   maxTokens,
   temperature,
+  stream = false,
 }) {
   const proto = normalizeAiProtocol(protocol);
-  const resolvedUrl = normalizeAiEndpoint(baseUrl, proto, model);
+  const wantStream = Boolean(stream);
+  let resolvedUrl = normalizeAiEndpoint(baseUrl, proto, model);
   if (!resolvedUrl) throw new Error("请先填写有效的 API 接口地址 (Base URL)");
   if (!String(model || "").trim()) throw new Error("请先选择或填写模型名称");
   if (!String(apiKey || "").trim()) throw new Error("请先填写 API Key");
+
+  const acceptHeader = wantStream ? { Accept: "text/event-stream, application/json" } : {};
 
   if (proto === "openai-chat") {
     const messages = [];
@@ -664,11 +1085,13 @@ function buildDirectChatPayload({
       resolvedUrl,
       headers: {
         "Content-Type": "application/json",
+        ...acceptHeader,
         Authorization: `Bearer ${apiKey}`,
       },
       body: {
         model,
         messages,
+        ...(wantStream ? { stream: true } : {}),
         ...(typeof temperature === "number" ? { temperature } : {}),
         ...(typeof maxTokens === "number" ? { max_tokens: maxTokens } : {}),
       },
@@ -691,12 +1114,14 @@ function buildDirectChatPayload({
       resolvedUrl,
       headers: {
         "Content-Type": "application/json",
+        ...acceptHeader,
         Authorization: `Bearer ${apiKey}`,
       },
       body: {
         model,
         ...(systemPrompt ? { instructions: systemPrompt } : {}),
         input,
+        ...(wantStream ? { stream: true } : {}),
         ...(typeof maxTokens === "number" ? { max_output_tokens: maxTokens } : {}),
       },
     };
@@ -724,6 +1149,7 @@ function buildDirectChatPayload({
       resolvedUrl,
       headers: {
         "Content-Type": "application/json",
+        ...acceptHeader,
         "x-api-key": apiKey,
         "anthropic-version": "2023-06-01",
         "anthropic-dangerous-direct-browser-access": "true",
@@ -733,12 +1159,16 @@ function buildDirectChatPayload({
         max_tokens: typeof maxTokens === "number" ? maxTokens : 2048,
         ...(systemPrompt ? { system: systemPrompt } : {}),
         messages,
+        ...(wantStream ? { stream: true } : {}),
         ...(typeof temperature === "number" ? { temperature } : {}),
       },
     };
   }
 
-  // gemini-native
+  // gemini-native (uses :streamGenerateContent?alt=sse instead of body.stream)
+  if (wantStream) {
+    resolvedUrl = toGeminiStreamUrl(resolvedUrl);
+  }
   const altTurns = mergeAlternatingTurns(turns);
   const contents = altTurns.map((t) => {
     const parts = [{ text: t.text }];
@@ -759,6 +1189,7 @@ function buildDirectChatPayload({
     resolvedUrl,
     headers: {
       "Content-Type": "application/json",
+      ...acceptHeader,
       "x-goog-api-key": apiKey,
     },
     body: {
@@ -769,10 +1200,12 @@ function buildDirectChatPayload({
   };
 }
 
-function makeChatResult(reply, reasoning = "") {
-  const cleanReply = String(reply || "").trim() || "（未收到有效回复）";
+function makeChatResult(reply, reasoning = "", { aborted = false } = {}) {
+  const isAborted = Boolean(aborted);
+  const trimmedReply = String(reply || "").trim();
+  const cleanReply = isAborted ? trimmedReply : trimmedReply || "（未收到有效回复）";
   const cleanReasoning = String(reasoning || "").trim();
-  const obj = { reply: cleanReply, reasoning: cleanReasoning };
+  const obj = { reply: cleanReply, reasoning: cleanReasoning, aborted: isAborted };
   // Non-enumerable string-compatibility helpers so legacy callers using res.slice() never break
   Object.defineProperties(obj, {
     toString: { value: () => cleanReply, enumerable: false },
@@ -2009,6 +2442,88 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     };
   }
 
+  async function callProxyAiChat({
+    payload,
+    stream = true,
+    onDelta,
+    onReasoningDelta,
+    signal,
+    timeoutMs = CHAT_TIMEOUT_MS,
+  }) {
+    const headers = {
+      "Content-Type": "application/json",
+      Accept: stream ? "text/event-stream, application/json" : "application/json",
+    };
+    if (session?.token) headers.Authorization = `Bearer ${session.token}`;
+
+    const { resp, cleanup } = await fetchStreamable(
+      `${apiBase}/api/ai/chat`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal,
+      },
+      timeoutMs
+    );
+
+    try {
+      if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        const errObj = data && typeof data.error === "object" && data.error ? data.error : null;
+        const errMsg =
+          errObj?.message ||
+          (typeof data?.error === "string" ? data.error : "") ||
+          data?.message ||
+          `HTTP ${resp.status}`;
+        const err = new Error(errMsg);
+        err.status = resp.status;
+        err.code = errObj?.code || data?.code || "";
+        err.data = data;
+        throw err;
+      }
+
+      const contentType = String(resp.headers?.get?.("content-type") || "").toLowerCase();
+      if (contentType.includes("text/event-stream") && resp.body && typeof resp.body.getReader === "function") {
+        return await consumeSseStream(resp.body, {
+          protocol: "normalized",
+          onDelta,
+          onReasoningDelta,
+          signal,
+        });
+      }
+
+      // Seamless JSON fallback if backend or relay returns non-streaming JSON
+      const res = await resp.json().catch(() => ({}));
+      const rawReply = String(res.reply || res.content || "");
+      const split = splitThinkTags(rawReply);
+      const mergedReasoning = [res.reasoning, split.reasoning].filter(Boolean).join("\n\n").trim();
+      const finalReply = split.reply || rawReply;
+      if (mergedReasoning) {
+        try {
+          onReasoningDelta?.(mergedReasoning, mergedReasoning);
+        } catch {
+          // ignore
+        }
+      }
+      if (finalReply) {
+        try {
+          onDelta?.(finalReply, finalReply);
+        } catch {
+          // ignore
+        }
+      }
+      return {
+        reply: finalReply,
+        reasoning: mergedReasoning,
+        aborted: Boolean(signal?.aborted),
+        quota: res.quota || null,
+      };
+    } finally {
+      cleanup();
+    }
+  }
+
   async function callDirectAiChat({
     protocol,
     baseUrl,
@@ -2019,7 +2534,12 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     maxTokens,
     temperature = 0.35,
     timeoutMs = CHAT_TIMEOUT_MS,
+    stream = false,
+    onDelta,
+    onReasoningDelta,
+    signal,
   }) {
+    const wantStream = Boolean(stream);
     const req = buildDirectChatPayload({
       protocol,
       baseUrl,
@@ -2029,20 +2549,34 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
       turns,
       maxTokens,
       temperature,
+      stream: wantStream,
     });
 
     let resp;
+    let cleanup = () => {};
     try {
-      resp = await fetchWithTimeout(
+      const fetched = await fetchStreamable(
         req.resolvedUrl,
         {
           method: "POST",
           headers: req.headers,
           body: JSON.stringify(req.body),
+          signal,
         },
         timeoutMs
       );
+      resp = fetched.resp;
+      cleanup = fetched.cleanup;
     } catch (err) {
+      if (isUserAbortError(err, signal)) {
+        return {
+          reply: "",
+          reasoning: "",
+          aborted: true,
+          protocol: req.proto,
+          resolvedUrl: req.resolvedUrl,
+        };
+      }
       if (isCorsOrNetworkError(err)) {
         const corsErr = new Error(
           "该接口未开启浏览器 CORS 跨域，请先登录账号即可自动经由学院安全无痕代理转发"
@@ -2053,20 +2587,62 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
       throw err;
     }
 
-    if (!resp.ok) {
-      const rawText = await resp.text().catch(() => "");
-      const httpErr = new Error(formatUpstreamHttpError(resp.status, rawText, req.resolvedUrl));
-      httpErr.status = resp.status;
-      throw httpErr;
-    }
+    try {
+      if (!resp.ok) {
+        const rawText = await resp.text().catch(() => "");
+        const httpErr = new Error(formatUpstreamHttpError(resp.status, rawText, req.resolvedUrl));
+        httpErr.status = resp.status;
+        throw httpErr;
+      }
 
-    const json = await resp.json().catch(() => ({}));
-    const parts = extractAiResponseParts(json, req.proto);
-    return {
-      ...parts,
-      protocol: req.proto,
-      resolvedUrl: req.resolvedUrl,
-    };
+      const contentType = String(resp.headers?.get?.("content-type") || "").toLowerCase();
+      if (
+        wantStream &&
+        contentType.includes("text/event-stream") &&
+        resp.body &&
+        typeof resp.body.getReader === "function"
+      ) {
+        const streamed = await consumeSseStream(resp.body, {
+          protocol: req.proto,
+          onDelta,
+          onReasoningDelta,
+          signal,
+        });
+        return {
+          reply: streamed.reply,
+          reasoning: streamed.reasoning,
+          aborted: streamed.aborted,
+          protocol: req.proto,
+          resolvedUrl: req.resolvedUrl,
+        };
+      }
+
+      // Seamless JSON fallback when stream=false or upstream ignores stream:true
+      const json = await resp.json().catch(() => ({}));
+      const parts = extractAiResponseParts(json, req.proto);
+      if (parts.reasoning) {
+        try {
+          onReasoningDelta?.(parts.reasoning, parts.reasoning);
+        } catch {
+          // ignore
+        }
+      }
+      if (parts.reply) {
+        try {
+          onDelta?.(parts.reply, parts.reply);
+        } catch {
+          // ignore
+        }
+      }
+      return {
+        ...parts,
+        aborted: Boolean(signal?.aborted),
+        protocol: req.proto,
+        resolvedUrl: req.resolvedUrl,
+      };
+    } finally {
+      cleanup();
+    }
   }
 
   /* ---------- Automatic Model Discovery ---------- */
@@ -2268,21 +2844,46 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
 
   /* ---------- Multi-Turn, Multi-Protocol Dual-Channel Chat ---------- */
 
-  async function chatWithAi({ prompt, history = [], imageDataUrl = "", docName = "", page = 0, profileId = "" } = {}) {
+  async function chatWithAi({
+    prompt,
+    history = [],
+    imageDataUrl = "",
+    docName = "",
+    page = 0,
+    profileId = "",
+    stream = true,
+    onDelta,
+    onReasoningDelta,
+    signal,
+  } = {}) {
     const rt = getAiRuntime(profileId);
     const turns = buildConversationTurns({ prompt, history, imageDataUrl });
+    const wantStream = Boolean(stream);
+
+    let accReply = "";
+    let accReasoning = "";
+    const wrappedOnDelta = (chunk, fullText) => {
+      accReply = typeof fullText === "string" ? fullText : accReply + String(chunk || "");
+      onDelta?.(chunk, accReply);
+    };
+    const wrappedOnReasoningDelta = (chunk, fullReasoning) => {
+      accReasoning = typeof fullReasoning === "string" ? fullReasoning : accReasoning + String(chunk || "");
+      onReasoningDelta?.(chunk, accReasoning);
+    };
+
+    if (signal?.aborted) {
+      return makeChatResult("", "", { aborted: true });
+    }
 
     // Branch 1: Personal BYOK profile (works for BOTH guests directly AND logged-in via zero-trace CORS proxy!)
     if (rt.hasPersonalKey) {
       const canProxyPersonal = isRemoteMode && Boolean(session?.token) && rt.preferProxy !== false;
       if (canProxyPersonal) {
         try {
-          const res = await apiFetch("/api/ai/chat", {
-            method: "POST",
-            timeoutMs: CHAT_TIMEOUT_MS,
-            body: JSON.stringify({
+          const out = await callProxyAiChat({
+            payload: {
               messages: turnsToOpenAiMessages(turns),
-              stream: false,
+              stream: wantStream,
               meta: { docName, page },
               customConfig: {
                 protocol: rt.protocol,
@@ -2291,34 +2892,52 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
                 model: rt.model,
                 systemPrompt: rt.systemPrompt,
               },
-            }),
+            },
+            stream: wantStream,
+            onDelta: wrappedOnDelta,
+            onReasoningDelta: wrappedOnReasoningDelta,
+            signal,
+            timeoutMs: CHAT_TIMEOUT_MS,
           });
-          const rawReply = String(res.reply || res.content || "");
-          const split = splitThinkTags(rawReply);
-          const mergedReasoning = [res.reasoning, split.reasoning].filter(Boolean).join("\n\n").trim();
-          return makeChatResult(split.reply || rawReply, mergedReasoning);
+          return makeChatResult(out.reply, out.reasoning, { aborted: out.aborted });
         } catch (err) {
-          // Graceful fallback to direct browser call ONLY if proxy is unreachable or old backend lacks customConfig
+          if (isUserAbortError(err, signal)) {
+            return makeChatResult(accReply, accReasoning, { aborted: true });
+          }
+          // Graceful fallback to direct browser call ONLY before any streamed tokens arrived
           const shouldFallback =
-            err.status === 404 ||
-            err.code === "NOT_FOUND" ||
-            (err.status === 503 && err.code === "AI_NOT_CONFIGURED") ||
-            isCorsOrNetworkError(err);
+            !accReply &&
+            !accReasoning &&
+            (err.status === 404 ||
+              err.code === "NOT_FOUND" ||
+              (err.status === 503 && err.code === "AI_NOT_CONFIGURED") ||
+              isCorsOrNetworkError(err));
           if (!shouldFallback) throw err;
         }
       }
 
-      const out = await callDirectAiChat({
-        protocol: rt.protocol,
-        baseUrl: rt.baseUrl,
-        apiKey: rt.apiKey,
-        model: rt.model,
-        systemPrompt: rt.systemPrompt,
-        turns,
-        temperature: 0.35,
-        timeoutMs: CHAT_TIMEOUT_MS,
-      });
-      return makeChatResult(out.reply, out.reasoning);
+      try {
+        const out = await callDirectAiChat({
+          protocol: rt.protocol,
+          baseUrl: rt.baseUrl,
+          apiKey: rt.apiKey,
+          model: rt.model,
+          systemPrompt: rt.systemPrompt,
+          turns,
+          temperature: 0.35,
+          timeoutMs: CHAT_TIMEOUT_MS,
+          stream: wantStream,
+          onDelta: wrappedOnDelta,
+          onReasoningDelta: wrappedOnReasoningDelta,
+          signal,
+        });
+        return makeChatResult(out.reply, out.reasoning, { aborted: out.aborted });
+      } catch (err) {
+        if (isUserAbortError(err, signal)) {
+          return makeChatResult(accReply, accReasoning, { aborted: true });
+        }
+        throw err;
+      }
     }
 
     // Branch 2: College Cloud Proxy (requires student/admin login)
@@ -2332,26 +2951,38 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
       if (!qInfo.unlimited && qInfo.used >= qInfo.quota) {
         throw new Error(`今日 AI 提问额度已用完（${qInfo.used}/${qInfo.quota}），明天会自动恢复或可在设置页切换个人 AI Key。`);
       }
-      const res = await apiFetch("/api/ai/chat", {
-        method: "POST",
-        timeoutMs: CHAT_TIMEOUT_MS,
-        body: JSON.stringify({
-          messages: turnsToOpenAiMessages(turns),
-          stream: false,
-          meta: { docName, page },
-        }),
-      });
-      if (res.quota && session?.role === "student" && !res.quota.unlimited) {
-        saveSession({
-          ...session,
-          usedToday: Number(res.quota.used ?? session.usedToday ?? 0),
-          dailyQuota: Number(res.quota.limit ?? session.dailyQuota ?? policy.defaultDailyQuota),
+      try {
+        const out = await callProxyAiChat({
+          payload: {
+            messages: turnsToOpenAiMessages(turns),
+            stream: wantStream,
+            meta: { docName, page },
+          },
+          stream: wantStream,
+          onDelta: wrappedOnDelta,
+          onReasoningDelta: wrappedOnReasoningDelta,
+          signal,
+          timeoutMs: CHAT_TIMEOUT_MS,
         });
+        if (out.quota && session?.role === "student" && !out.quota.unlimited) {
+          saveSession({
+            ...session,
+            usedToday: Number(out.quota.used ?? session.usedToday ?? 0),
+            dailyQuota: Number(out.quota.limit ?? session.dailyQuota ?? policy.defaultDailyQuota),
+          });
+        } else if (!out.aborted && session?.role === "student" && (out.reply || accReply)) {
+          saveSession({
+            ...session,
+            usedToday: Number(session.usedToday || 0) + 1,
+          });
+        }
+        return makeChatResult(out.reply, out.reasoning, { aborted: out.aborted });
+      } catch (err) {
+        if (isUserAbortError(err, signal)) {
+          return makeChatResult(accReply, accReasoning, { aborted: true });
+        }
+        throw err;
       }
-      const rawReply = String(res.reply || res.content || "");
-      const split = splitThinkTags(rawReply);
-      const mergedReasoning = [res.reasoning, split.reasoning].filter(Boolean).join("\n\n").trim();
-      return makeChatResult(split.reply || rawReply, mergedReasoning);
     }
 
     // Branch 3: Local Admin Direct Mode (pure static fallback without Cloudflare Worker)
@@ -2365,18 +2996,29 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
       if (!qInfo.unlimited && qInfo.used >= qInfo.quota) {
         throw new Error(`今日 AI 提问额度已用完（${qInfo.used}/${qInfo.quota}），明天会自动恢复或可在设置页切换个人 AI Key。`);
       }
-      const out = await callDirectAiChat({
-        protocol: rt.protocol,
-        baseUrl: rt.baseUrl,
-        apiKey: rt.apiKey,
-        model: rt.model,
-        systemPrompt: rt.systemPrompt,
-        turns,
-        temperature: 0.35,
-        timeoutMs: CHAT_TIMEOUT_MS,
-      });
-      bumpTodayUsed(getActiveScopeId() || "guest");
-      return makeChatResult(out.reply, out.reasoning);
+      try {
+        const out = await callDirectAiChat({
+          protocol: rt.protocol,
+          baseUrl: rt.baseUrl,
+          apiKey: rt.apiKey,
+          model: rt.model,
+          systemPrompt: rt.systemPrompt,
+          turns,
+          temperature: 0.35,
+          timeoutMs: CHAT_TIMEOUT_MS,
+          stream: wantStream,
+          onDelta: wrappedOnDelta,
+          onReasoningDelta: wrappedOnReasoningDelta,
+          signal,
+        });
+        if (!out.aborted) bumpTodayUsed(getActiveScopeId() || "guest");
+        return makeChatResult(out.reply, out.reasoning, { aborted: out.aborted });
+      } catch (err) {
+        if (isUserAbortError(err, signal)) {
+          return makeChatResult(accReply, accReasoning, { aborted: true });
+        }
+        throw err;
+      }
     }
 
     // Branch 4: Not configured yet — do NOT force login on guests, guide cleanly to BYOK Settings!
@@ -2394,6 +3036,9 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     getAiProtocolMeta,
     normalizeAiEndpoint,
     buildAiModelsUrl,
+    toGeminiStreamUrl,
+    parseSseDataPayload,
+    consumeSseStream,
     inferVisionSupport,
     splitThinkTags,
 

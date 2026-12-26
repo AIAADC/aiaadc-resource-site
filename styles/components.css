@@ -3549,6 +3549,47 @@ html[data-theme="dark"] .anno-ai-pill.is-live {
   50% { opacity: 1; transform: scale(1.15); }
 }
 
+/* v31 Live Streaming Message Bubble & Soft Theme Cursor */
+.anno-ai-msg.is-streaming {
+  border-color: var(--purple-border);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--purple) 14%, transparent);
+}
+
+.anno-ai-streaming-cursor {
+  display: inline-block;
+  width: 2.5px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.16em;
+  border-radius: 2px;
+  background: var(--purple);
+  animation: annoAiCursorBlink 960ms ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes annoAiCursorBlink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.16;
+  }
+}
+
+html[data-fx="off"] .anno-ai-streaming-cursor,
+html[data-fx="off"] .anno-ai-msg.is-thinking .anno-ai-msg-body::before {
+  animation: none !important;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anno-ai-streaming-cursor,
+  .anno-ai-msg.is-thinking .anno-ai-msg-body::before {
+    animation: none !important;
+    opacity: 0.85;
+  }
+}
+
 .anno-ai-msg.is-error {
   background: var(--status-rejected-bg);
   border: 1px solid var(--status-rejected-border);
@@ -3670,7 +3711,7 @@ html[data-theme="dark"] .anno-ai-msg.is-error {
   margin: 0.65em 0;
 }
 
-.anno-ai-msg-body table {
+.anno-ai-msg-body table:not(.anno-ai-table) {
   display: block;
   max-width: 100%;
   overflow-x: auto;
@@ -3679,13 +3720,13 @@ html[data-theme="dark"] .anno-ai-msg.is-error {
   margin: 0.5em 0;
 }
 
-.anno-ai-msg-body th,
-.anno-ai-msg-body td {
+.anno-ai-msg-body table:not(.anno-ai-table) th,
+.anno-ai-msg-body table:not(.anno-ai-table) td {
   padding: 5px 8px;
   border: 1px solid var(--line);
 }
 
-.anno-ai-msg-body th {
+.anno-ai-msg-body table:not(.anno-ai-table) th {
   background: var(--bg-subtle);
   font-weight: 600;
 }
@@ -3703,6 +3744,461 @@ html[data-theme="dark"] .anno-ai-msg.is-error {
 .anno-ai-msg-body .katex,
 .anno-ai-msg .katex {
   max-width: 100%;
+}
+
+/* ---------- v31 Academic Rich-Text Formats (Zero-Overflow 320px–540px+) ---------- */
+
+/* 1. GFM Markdown Tables (.anno-ai-table-wrap & table.anno-ai-table) */
+.anno-ai-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.anno-ai-msg-body table.anno-ai-table,
+table.anno-ai-table {
+  display: table;
+  width: 100%;
+  min-width: 240px;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow: visible;
+}
+
+.anno-ai-msg-body table.anno-ai-table th,
+.anno-ai-msg-body table.anno-ai-table td,
+table.anno-ai-table th,
+table.anno-ai-table td {
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.anno-ai-msg-body table.anno-ai-table th:last-child,
+.anno-ai-msg-body table.anno-ai-table td:last-child,
+table.anno-ai-table th:last-child,
+table.anno-ai-table td:last-child {
+  border-right: 0;
+}
+
+.anno-ai-msg-body table.anno-ai-table tbody tr:last-child td,
+table.anno-ai-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.anno-ai-msg-body table.anno-ai-table th,
+table.anno-ai-table th {
+  background: var(--purple-soft);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.anno-ai-msg-body table.anno-ai-table td,
+table.anno-ai-table td {
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.anno-ai-msg-body table.anno-ai-table tbody tr:nth-child(even) td,
+table.anno-ai-table tbody tr:nth-child(even) td {
+  background: rgba(127, 127, 127, 0.04);
+  background: color-mix(in srgb, var(--bg-subtle) 58%, transparent);
+}
+
+.anno-ai-msg-body table.anno-ai-table tbody tr:hover td,
+table.anno-ai-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--purple-soft) 52%, transparent);
+}
+
+table.anno-ai-table td .katex,
+table.anno-ai-table th .katex {
+  font-size: 0.96em;
+  max-width: none;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+table.anno-ai-table td .katex-display,
+table.anno-ai-table th .katex-display {
+  margin: 2px 0;
+  padding: 2px 0;
+  overflow-x: auto;
+}
+
+table.anno-ai-table td code,
+table.anno-ai-table th code {
+  font-size: 0.86em;
+  padding: 1px 4px;
+  white-space: nowrap;
+}
+
+/* 2. Multi-Line / Matrix Display Math Block (.anno-ai-math-block) */
+.anno-ai-math-block {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  text-align: center;
+  white-space: normal;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.anno-ai-msg-body .anno-ai-math-block .katex-display,
+.anno-ai-math-block .katex-display {
+  margin: 0;
+  padding: 2px 0;
+  overflow: visible;
+  max-width: none;
+  display: inline-block;
+  min-width: min-content;
+  text-align: center;
+}
+
+.anno-ai-msg-body .anno-ai-math-block .katex,
+.anno-ai-math-block .katex {
+  max-width: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* 3. Safe Markdown Images & Captions (.anno-ai-figure & .anno-ai-inline-img) */
+.anno-ai-figure {
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.anno-ai-inline-img {
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
+  border-radius: 7px;
+  cursor: zoom-in;
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
+  background: #ffffff;
+  transition: box-shadow var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+
+html[data-theme="dark"] .anno-ai-inline-img {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--line);
+}
+
+.anno-ai-inline-img:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.anno-ai-figure figcaption {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin-top: 5px;
+  padding: 0 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.anno-ai-figure.is-error,
+.anno-ai-img-fallback {
+  padding: 10px 8px;
+  border-style: dashed;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* 4. Mermaid Vector Diagrams & Sanitized Inline SVG (.anno-ai-mermaid / .anno-ai-svg-wrap) */
+.anno-ai-mermaid,
+.anno-ai-svg-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.anno-ai-mermaid .anno-ai-svg-wrap {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.anno-ai-mermaid-head,
+.anno-ai-svg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  min-height: 30px;
+  background: var(--purple-soft);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--purple);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.anno-ai-mermaid-head > span:first-child,
+.anno-ai-svg-head > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.anno-ai-mermaid-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.anno-ai-mermaid-stage,
+.anno-ai-svg-stage {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px;
+  text-align: center;
+  background: #ffffff;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.anno-ai-svg-wrap:not(:has(> .anno-ai-mermaid-head, > .anno-ai-code-head, > .anno-ai-svg-head, > .anno-ai-svg-stage, > .anno-ai-mermaid-stage)) {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px;
+  text-align: center;
+  background: #ffffff;
+  color: #161026;
+  scrollbar-width: thin;
+}
+
+html[data-theme="dark"] .anno-ai-mermaid-stage {
+  background: var(--bg-tint);
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .anno-ai-svg-stage,
+html[data-theme="dark"] .anno-ai-svg-wrap .anno-ai-mermaid-stage,
+html[data-theme="dark"] .anno-ai-svg-wrap:not(:has(> .anno-ai-mermaid-head, > .anno-ai-code-head, > .anno-ai-svg-head, > .anno-ai-svg-stage, > .anno-ai-mermaid-stage)) {
+  background: rgba(248, 249, 252, 0.95);
+  color: #161026;
+}
+
+.anno-ai-mermaid-stage svg,
+.anno-ai-svg-stage svg,
+.anno-ai-svg-wrap svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.anno-ai-svg-wrap:has(> .anno-ai-mermaid-head, > .anno-ai-code-head, > .anno-ai-svg-head) > svg {
+  padding: 10px;
+  margin: 10px auto;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+
+html[data-theme="dark"] .anno-ai-svg-wrap:has(> .anno-ai-mermaid-head, > .anno-ai-code-head, > .anno-ai-svg-head) > svg {
+  background: rgba(248, 249, 252, 0.95);
+  color: #161026;
+}
+
+.anno-ai-msg-body .anno-ai-mermaid pre.anno-ai-code,
+.anno-ai-msg-body .anno-ai-svg-wrap pre.anno-ai-code,
+.anno-ai-mermaid > pre.anno-ai-code,
+.anno-ai-svg-wrap > pre.anno-ai-code {
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--bg-tint);
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+}
+
+.anno-ai-mermaid-status,
+.anno-ai-mermaid-error {
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 6px 4px;
+}
+
+/* 5. Code Block Card, Language Header & One-Click Copy Pill */
+.anno-ai-code-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  background: var(--bg-tint);
+  box-sizing: border-box;
+}
+
+.anno-ai-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  min-height: 30px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.anno-ai-code-head > span:first-child,
+.anno-ai-code-lang {
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  color: var(--ink-soft);
+}
+
+.anno-ai-code-copy {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0 9px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+html[data-theme="dark"] .anno-ai-code-copy {
+  background: var(--surface-elev);
+  color: var(--ink);
+}
+
+.anno-ai-code-copy:hover,
+.anno-ai-code-copy:focus-visible {
+  background: var(--purple-soft);
+  border-color: var(--purple-border);
+  color: var(--purple);
+  outline: none;
+}
+
+.anno-ai-code-copy.is-copied,
+.anno-ai-code-copy.is-active,
+.anno-ai-code-copy[aria-pressed="true"] {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--on-purple);
+}
+
+.anno-ai-msg-body .anno-ai-code-wrap pre,
+.anno-ai-code-wrap > pre.anno-ai-code {
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+}
+
+.anno-ai-msg-body .anno-ai-code-wrap pre code,
+.anno-ai-code-wrap > pre.anno-ai-code code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.58;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .anno-ai-msg-actions {
@@ -4125,6 +4621,37 @@ html[data-theme="dark"] .anno-ai-composer {
 .anno-composer-send:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* v31 Streaming Stop Generation Pill (WCAG AA+ >= 5.3:1 Light & Dark across all 6 themes) */
+.anno-composer-send.is-stop {
+  background: #BE2246;
+  border-color: #BE2246;
+  color: #FFFFFF;
+}
+
+.anno-composer-send.is-stop:hover:not(:disabled),
+.anno-composer-send.is-stop:focus-visible:not(:disabled) {
+  background: #9E1B3A;
+  border-color: #9E1B3A;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(190, 34, 70, 0.44);
+  outline: none;
+}
+
+html[data-theme="dark"] .anno-composer-send.is-stop {
+  background: #C92A4C;
+  border-color: #E04868;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .anno-composer-send.is-stop:hover:not(:disabled),
+html[data-theme="dark"] .anno-composer-send.is-stop:focus-visible:not(:disabled) {
+  background: #B32140;
+  border-color: #F26B87;
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px -4px rgba(201, 42, 76, 0.52);
+  outline: none;
 }
 
 .anno-ai-input-wrap {
@@ -7647,6 +8174,8 @@ html[data-theme="dark"] .ai-block-label {
 }
 
 .ai-preset-chip {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7656,7 +8185,7 @@ html[data-theme="dark"] .ai-block-label {
   border-radius: var(--radius-pill);
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  color: var(--ink-soft);
+  color: var(--ink);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -7665,21 +8194,46 @@ html[data-theme="dark"] .ai-block-label {
     background-color var(--dur-fast) ease,
     border-color var(--dur-fast) ease,
     color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
     transform var(--dur-fast) var(--ease-out);
 }
 
-.ai-preset-chip:hover {
+html[data-theme="dark"] .ai-preset-chip {
+  background: var(--surface-elev);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.ai-preset-chip:not(.is-active):hover,
+.ai-preset-chip:not(.is-active):focus-visible {
   border-color: var(--purple-border);
   background: var(--purple-soft);
   color: var(--purple);
   transform: translateY(-1px);
 }
 
-.ai-preset-chip.is-active {
+html[data-theme="dark"] .ai-preset-chip:not(.is-active):hover,
+html[data-theme="dark"] .ai-preset-chip:not(.is-active):focus-visible {
+  border-color: var(--purple-border);
+  background: var(--purple-soft);
+  color: var(--purple);
+}
+
+.ai-preset-chip.is-active,
+.ai-preset-chip.is-active:hover,
+.ai-preset-chip.is-active:focus,
+.ai-preset-chip.is-active:focus-visible,
+.ai-preset-chip[aria-pressed="true"],
+.ai-preset-chip[aria-pressed="true"]:hover,
+html[data-theme="dark"] .ai-preset-chip.is-active,
+html[data-theme="dark"] .ai-preset-chip.is-active:hover,
+html[data-theme="dark"] .ai-preset-chip[aria-pressed="true"],
+html[data-theme="dark"] .ai-preset-chip[aria-pressed="true"]:hover {
   background: var(--purple);
   border-color: var(--purple);
-  color: var(--on-purple);
+  color: var(--on-purple) !important;
   box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--purple) 45%, transparent);
+  transform: none;
 }
 
 /* 4-Protocol 2x2 Visual Selector Cards */
@@ -8343,6 +8897,12 @@ html[data-theme="dark"] .ai-protocol-card.is-active {
     height: 32px;
     min-height: 32px;
   }
+
+  .anno-ai-code-copy {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 10px;
+  }
 }
 
 @media (max-width: 767px) {
@@ -8474,6 +9034,25 @@ html[data-theme="dark"] .ai-protocol-card.is-active {
   .anno-composer-send {
     padding: 0 12px;
     font-size: 12px;
+  }
+
+  table.anno-ai-table {
+    font-size: 12px;
+  }
+
+  table.anno-ai-table th,
+  table.anno-ai-table td {
+    padding: 6px 8px;
+  }
+
+  .anno-ai-math-block {
+    padding: 7px 8px;
+  }
+
+  .anno-ai-code-wrap > pre.anno-ai-code,
+  .anno-ai-mermaid > pre.anno-ai-code,
+  .anno-ai-svg-wrap > pre.anno-ai-code {
+    padding: 8px 10px;
   }
 }
 

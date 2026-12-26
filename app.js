@@ -1,12 +1,12 @@
 import { SITE_CONFIG } from "./config.js";
 import { initFX } from "./fx.js";
-import { createReader } from "./reader.js?v=30";
-import { createAnnotationManager } from "./annotations.js?v=30";
-import { createAuthManager } from "./auth.js?v=30";
+import { createReader } from "./reader.js?v=31";
+import { createAnnotationManager } from "./annotations.js?v=31";
+import { createAuthManager } from "./auth.js?v=31";
 import { createStudyHub } from "./study-hub.js";
 import { createWrongbookManager } from "./wrongbook.js";
 import { createWrongbookUI } from "./wrongbook-ui.js";
-import { initSettingsStudio, applySavedUiPrefs, THEME_PALETTES } from "./settings.js?v=30";
+import { initSettingsStudio, applySavedUiPrefs, THEME_PALETTES } from "./settings.js?v=31";
 
 /* ---------- Bespoke Duotone SVG Icon Registry (Zero Emojis / Wireframes) ---------- */
 const ICONS = {

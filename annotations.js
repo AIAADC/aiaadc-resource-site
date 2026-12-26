@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AIAADC Study Portal v29 — Reader Annotation, Notes, Export & AI Study Drawer
+   AIAADC Study Portal v31 — Reader Annotation, Notes, Export & AI Study Drawer
    - Normalized [0..1] PDF ink/highlighter strokes & clickable text note pins
    - Per-page status flags (不会/疑问, 重点, 已掌握, 勘误) + general doc notes
    - localStorage persistence per document (zero backend required)
@@ -7,8 +7,10 @@
    - Markdown (.md) review sheet & JSON (.json) backup export
    - Unsaved-export guard (in-app frosted modal + browser beforeunload)
    - Minimalist 3-part AI Study Drawer with drag-resizable width, quick width
-     toggle, header slot switcher, safe Markdown + on-demand KaTeX math
-     rendering, collapsible reasoning chains (<think>), and Enter-to-send.
+     toggle, header slot switcher, 10x smart JPEG screenshot compression,
+     real-time SSE streaming typewriter with Stop button, and full-format
+     XSS-safe rich renderer (block/matrix LaTeX + KaTeX, GFM tables, safe
+     images, Mermaid diagrams, whitelist-sanitized SVG, and copyable code).
    ========================================================================== */
 
 const STORE_PREFIX = "aiaadc-anno-v1::";
@@ -18,6 +20,8 @@ const KATEX_CSS_URL = `${KATEX_CDN_BASE}katex.min.css`;
 const KATEX_JS_URL = `${KATEX_CDN_BASE}katex.min.js`;
 const KATEX_AUTORENDER_URL = `${KATEX_CDN_BASE}contrib/auto-render.min.js`;
 const KATEX_LOAD_TIMEOUT_MS = 5000;
+const MERMAID_JS_URL = "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js";
+const MERMAID_LOAD_TIMEOUT_MS = 6000;
 
 export const ANNO_KINDS = {
   hard: { label: "不会 / 疑问", short: "不会", color: "#E11D48", bg: "rgba(225, 29, 72, 0.12)", border: "rgba(225, 29, 72, 0.34)" },
@@ -58,11 +62,71 @@ function esc(v) {
     .replaceAll("'", "&#039;");
 }
 
-/* ---------- Safe AI Reply Markdown, Think-Tag & On-Demand KaTeX Engine ---------- */
+/* ---------- Screenshot 10x Smart Compression for AI Upload ---------- */
 
-const AI_BLOCK_MATH_RE = /(\$\$[\s\S]*?\S[\s\S]*?\$\$|\\\[[\s\S]*?\S[\s\S]*?\\\])/;
+/**
+ * Compress a high-res PNG screenshot onto a white-background offscreen canvas
+ * capped at `maxSide` px and exported as crisp JPEG (~70-130KB vs ~1.5MB PNG).
+ * Original PNG stays untouched for local Wrongbook archival.
+ */
+export async function compressSnipForAi(dataUrl, { maxSide = 1280, quality = 0.88 } = {}) {
+  const src = String(dataUrl || "").trim();
+  if (!src || !src.startsWith("data:image/")) return src;
+  if (typeof document === "undefined" || typeof Image === "undefined") return src;
+
+  const limit = Math.max(256, Number(maxSide) || 1280);
+  const q = Math.max(0.4, Math.min(0.98, Number(quality) || 0.88));
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const srcW = img.naturalWidth || img.width || 0;
+        const srcH = img.naturalHeight || img.height || 0;
+        if (!srcW || !srcH) {
+          resolve(src);
+          return;
+        }
+        const maxDim = Math.max(srcW, srcH);
+        const scale = maxDim > limit ? limit / maxDim : 1;
+        const dstW = Math.max(1, Math.round(srcW * scale));
+        const dstH = Math.max(1, Math.round(srcH * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = dstW;
+        canvas.height = dstH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(src);
+          return;
+        }
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, dstW, dstH);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, dstW, dstH);
+
+        const jpeg = canvas.toDataURL("image/jpeg", q);
+        if (jpeg && jpeg.startsWith("data:image/jpeg") && (scale < 1 || jpeg.length < src.length)) {
+          resolve(jpeg);
+          return;
+        }
+        resolve(src);
+      } catch {
+        resolve(src);
+      }
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+
+/* ---------- Safe AI Reply Rich Markdown, Table, Image, Mermaid, SVG & KaTeX Engine ---------- */
+
+const AI_BLOCK_MATH_RE =
+  /(\$\$(?:(?!\$\$)[\s\S])*?\S(?:(?!\$\$)[\s\S])*?\$\$|\\\[(?:(?!\\\])[\s\S])*?\S(?:(?!\\\])[\s\S])*?\\\])/;
 const AI_INLINE_MATH_RE =
-  /((?:^|[^\\$])\$(?!\s)(?:[^$\n]*?[^\s\\$]|[^\s\\$])\$(?!\$)|\\\([\s\S]*?\S[\s\S]*?\\\))/;
+  /((?:^|[^\\$])\$(?!\s)(?:[^$\n]*?[^\s\\$]|[^\s\\$])\$(?!\$)|\\\((?:(?!\\\))[\s\S])*?\S(?:(?!\\\))[\s\S])*?\\\))/;
 
 export function hasAiLatexMath(text) {
   const s = String(text ?? "");
@@ -87,30 +151,542 @@ export function extractThinkAndBody(rawContent, explicitReasoning = "") {
   };
 }
 
+function unescapeHtmlEntities(str) {
+  return String(str ?? "")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#039;", "'")
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
+const SAFE_DATA_IMG_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
 /**
- * Render AI assistant Markdown safely into HTML.
- * Security invariant: esc() runs on the entire input BEFORE any Markdown parsing,
- * so zero raw HTML tags or event handlers can ever survive (100% XSS-safe).
- * Preserves LaTeX math segments intact for KaTeX auto-render.
+ * Strict URL allowlist for Markdown images in AI replies:
+ * ONLY https:// URLs and data:image/(png|jpeg|webp|gif);base64,... are permitted.
+ * Explicitly blocks javascript:, http:, data:text/html, data:image/svg+xml, vbscript:, etc.
  */
-export function renderAiReplyHtml(rawText) {
-  const normalized = String(rawText ?? "").replace(/\r\n?/g, "\n").trim();
+export function isSafeAiImageUrl(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s || /[\u0000-\u001f\u007f]/.test(s)) return false;
+  if (/^data:/i.test(s)) {
+    const compact = s.replace(/\s+/g, "");
+    return SAFE_DATA_IMG_RE.test(compact);
+  }
+  if (/^https:\/\//i.test(s)) {
+    if (/\s/.test(s)) return false;
+    try {
+      const u = new URL(s);
+      return u.protocol === "https:" && Boolean(u.hostname);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/* ---------- Strict Whitelist SVG Sanitizer (Browser DOMParser + Node Fallback) ---------- */
+
+const SAFE_SVG_TAGS = new Set([
+  "svg",
+  "g",
+  "path",
+  "circle",
+  "ellipse",
+  "rect",
+  "line",
+  "polyline",
+  "polygon",
+  "text",
+  "tspan",
+  "defs",
+  "marker",
+  "lineargradient",
+  "radialgradient",
+  "stop",
+  "title",
+  "desc",
+  "clippath",
+]);
+
+const SVG_TAG_CANONICAL = {
+  lineargradient: "linearGradient",
+  radialgradient: "radialGradient",
+  clippath: "clipPath",
+};
+
+const SVG_TEXT_CONTAINER_TAGS = new Set(["text", "tspan", "title", "desc"]);
+
+const SVG_ATTR_CANONICAL = {
+  viewbox: "viewBox",
+  preserveaspectratio: "preserveAspectRatio",
+  refx: "refX",
+  refy: "refY",
+  markerwidth: "markerWidth",
+  markerheight: "markerHeight",
+  markerunits: "markerUnits",
+  gradientunits: "gradientUnits",
+  gradienttransform: "gradientTransform",
+  spreadmethod: "spreadMethod",
+  clippathunits: "clipPathUnits",
+  pathlength: "pathLength",
+};
+
+const SAFE_SVG_ATTRS = new Set([
+  "xmlns",
+  "viewbox",
+  "width",
+  "height",
+  "x",
+  "y",
+  "x1",
+  "y1",
+  "x2",
+  "y2",
+  "cx",
+  "cy",
+  "r",
+  "rx",
+  "ry",
+  "d",
+  "points",
+  "dx",
+  "dy",
+  "transform",
+  "preserveaspectratio",
+  "refx",
+  "refy",
+  "markerwidth",
+  "markerheight",
+  "markerunits",
+  "orient",
+  "offset",
+  "gradientunits",
+  "gradienttransform",
+  "spreadmethod",
+  "fx",
+  "fy",
+  "clippathunits",
+  "pathlength",
+  "fill",
+  "fill-opacity",
+  "fill-rule",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "stroke-miterlimit",
+  "opacity",
+  "color",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "font-style",
+  "text-anchor",
+  "dominant-baseline",
+  "alignment-baseline",
+  "letter-spacing",
+  "stop-color",
+  "stop-opacity",
+  "vector-effect",
+  "paint-order",
+  "display",
+  "visibility",
+  "shape-rendering",
+  "id",
+  "class",
+  "clip-path",
+  "marker-start",
+  "marker-mid",
+  "marker-end",
+  "role",
+  "aria-label",
+  "aria-hidden",
+  "style",
+]);
+
+const SAFE_SVG_STYLE_PROPS = new Set([
+  "fill",
+  "fill-opacity",
+  "fill-rule",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "opacity",
+  "color",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "font-style",
+  "text-anchor",
+  "dominant-baseline",
+  "alignment-baseline",
+  "letter-spacing",
+  "stop-color",
+  "stop-opacity",
+  "display",
+  "visibility",
+  "vector-effect",
+  "paint-order",
+]);
+
+const SVG_URL_REF_ATTRS = new Set(["fill", "stroke", "clip-path", "marker-start", "marker-mid", "marker-end"]);
+const SVG_DANGEROUS_VAL_RE = /(?:javascript|vbscript|data)\s*:|expression\s*\(|@import|behavior\s*:|\\0|&#/i;
+const SVG_LOCAL_URL_RE = /^url\(\s*#[A-Za-z_][A-Za-z0-9_-]{0,63}\s*\)$/;
+
+function sanitizeSvgStyle(rawStyle) {
+  const s = String(rawStyle || "").trim();
+  if (!s || SVG_DANGEROUS_VAL_RE.test(s) || /url\s*\(/i.test(s)) return "";
+  const kept = [];
+  for (const decl of s.split(";")) {
+    const colon = decl.indexOf(":");
+    if (colon <= 0) continue;
+    const prop = decl.slice(0, colon).trim().toLowerCase();
+    const val = decl.slice(colon + 1).trim();
+    if (!SAFE_SVG_STYLE_PROPS.has(prop) || !val) continue;
+    if (SVG_DANGEROUS_VAL_RE.test(val) || /url\s*\(|[{}<>]/i.test(val)) continue;
+    kept.push(`${prop}:${val}`);
+  }
+  return kept.join(";");
+}
+
+function sanitizeSvgAttr(rawName, rawValue) {
+  const lower = String(rawName || "").trim().toLowerCase();
+  if (!lower || lower.startsWith("on") || lower === "href" || lower.endsWith(":href")) return null;
+  if (!SAFE_SVG_ATTRS.has(lower)) return null;
+
+  let val = String(rawValue ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+  if (!val) return null;
+
+  if (lower === "xmlns") {
+    return val === "http://www.w3.org/2000/svg" ? ["xmlns", "http://www.w3.org/2000/svg"] : null;
+  }
+  if (lower === "id") {
+    return /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(val) ? ["id", val] : null;
+  }
+  if (lower === "class") {
+    const safeCls = val
+      .split(/\s+/)
+      .filter((c) => /^[A-Za-z_-][A-Za-z0-9_-]{0,40}$/.test(c))
+      .join(" ");
+    return safeCls ? ["class", safeCls] : null;
+  }
+  if (lower === "style") {
+    const cleanStyle = sanitizeSvgStyle(val);
+    return cleanStyle ? ["style", cleanStyle] : null;
+  }
+  if (SVG_DANGEROUS_VAL_RE.test(val)) return null;
+  if (/url\s*\(/i.test(val)) {
+    if (!SVG_URL_REF_ATTRS.has(lower) || !SVG_LOCAL_URL_RE.test(val)) return null;
+  }
+
+  const canonName = SVG_ATTR_CANONICAL[lower] || lower;
+  return [canonName, val];
+}
+
+function normalizeSvgRootAttrs(attrMap) {
+  attrMap.set("xmlns", "http://www.w3.org/2000/svg");
+  if (!attrMap.has("viewBox")) {
+    const w = parseFloat(attrMap.get("width") || "");
+    const h = parseFloat(attrMap.get("height") || "");
+    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+      attrMap.set("viewBox", `0 0 ${w} ${h}`);
+    }
+  }
+}
+
+function serializeSanitizedDomSvg(el, isRoot = false) {
+  if (!el || el.nodeType !== 1) return "";
+  const lower = String(el.localName || el.tagName || "").toLowerCase();
+  if (!SAFE_SVG_TAGS.has(lower)) return "";
+  if (isRoot && lower !== "svg") return "";
+
+  const canonTag = SVG_TAG_CANONICAL[lower] || lower;
+  const attrMap = new Map();
+  for (const attr of Array.from(el.attributes || [])) {
+    const pair = sanitizeSvgAttr(attr.name, attr.value);
+    if (pair) attrMap.set(pair[0], pair[1]);
+  }
+  if (isRoot) normalizeSvgRootAttrs(attrMap);
+
+  const attrsStr = Array.from(attrMap.entries())
+    .map(([k, v]) => ` ${k}="${esc(v)}"`)
+    .join("");
+
+  const allowText = SVG_TEXT_CONTAINER_TAGS.has(lower);
+  const childParts = [];
+  for (const child of Array.from(el.childNodes || [])) {
+    if (child.nodeType === 1) {
+      const sub = serializeSanitizedDomSvg(child, false);
+      if (sub) childParts.push(sub);
+    } else if (allowText && (child.nodeType === 3 || child.nodeType === 4)) {
+      const txt = String(child.nodeValue || "");
+      if (txt) childParts.push(esc(txt));
+    }
+  }
+
+  if (!childParts.length && !isRoot) {
+    return `<${canonTag}${attrsStr} />`;
+  }
+  return `<${canonTag}${attrsStr}>${childParts.join("")}</${canonTag}>`;
+}
+
+function sanitizeSvgFallbackNoDom(preparedSvg) {
+  // Deterministic strict whitelist XML parser for Node/non-DOM environments
+  const stripped = preparedSvg
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<\?[\s\S]*?\?>/g, "")
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+
+  const tokenRe = /<(\/?)([A-Za-z_][A-Za-z0-9:_-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  const root = { tag: "__root__", attrs: new Map(), children: [] };
+  const stack = [root];
+  let dropDepth = 0;
+  let m;
+
+  while ((m = tokenRe.exec(stripped)) !== null) {
+    const [, closingSlash, rawTag, rawAttrs, selfClosingSlash, textChunk] = m;
+    if (textChunk !== undefined) {
+      if (dropDepth === 0) {
+        const cur = stack[stack.length - 1];
+        if (cur && SVG_TEXT_CONTAINER_TAGS.has(cur.tag)) {
+          cur.children.push({ text: unescapeHtmlEntities(textChunk) });
+        }
+      }
+      continue;
+    }
+
+    const lowerTag = rawTag.replace(/^.*:/, "").toLowerCase();
+    const isClosing = closingSlash === "/";
+    const isSelfClosing = selfClosingSlash === "/";
+
+    if (isClosing) {
+      if (dropDepth > 0) {
+        dropDepth -= 1;
+      } else if (stack.length > 1 && stack[stack.length - 1].tag === lowerTag) {
+        stack.pop();
+      }
+      continue;
+    }
+
+    if (dropDepth > 0 || !SAFE_SVG_TAGS.has(lowerTag)) {
+      if (!isSelfClosing) dropDepth += 1;
+      continue;
+    }
+
+    const attrMap = new Map();
+    const attrRe = /([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+    let am;
+    while ((am = attrRe.exec(rawAttrs || "")) !== null) {
+      const aName = am[1];
+      const aVal = unescapeHtmlEntities(am[2] !== undefined ? am[2] : am[3] || "");
+      const pair = sanitizeSvgAttr(aName, aVal);
+      if (pair) attrMap.set(pair[0], pair[1]);
+    }
+
+    const node = { tag: lowerTag, attrs: attrMap, children: [] };
+    stack[stack.length - 1].children.push(node);
+    if (!isSelfClosing) stack.push(node);
+  }
+
+  const svgNode = root.children.find((c) => c.tag === "svg");
+  if (!svgNode) return "";
+  normalizeSvgRootAttrs(svgNode.attrs);
+
+  const emitNode = (node, isRoot = false) => {
+    if (node.text !== undefined) return esc(node.text);
+    const canonTag = SVG_TAG_CANONICAL[node.tag] || node.tag;
+    const attrsStr = Array.from(node.attrs.entries())
+      .map(([k, v]) => ` ${k}="${esc(v)}"`)
+      .join("");
+    const inner = node.children.map((ch) => emitNode(ch, false)).join("");
+    if (!inner && !isRoot) return `<${canonTag}${attrsStr} />`;
+    return `<${canonTag}${attrsStr}>${inner}</${canonTag}>`;
+  };
+  return emitNode(svgNode, true);
+}
+
+/**
+ * Strictly sanitize an AI-generated inline SVG snippet using an explicit tag
+ * and attribute allowlist (DOMParser in browser + matching parser in Node).
+ * Drops script/foreignObject/iframe/object/embed/use/image/a/style and all
+ * on* / javascript: / external-url attributes. Returns "" if invalid.
+ */
+export function sanitizeAiSvg(rawSvg) {
+  const input = String(rawSvg ?? "").trim();
+  if (!input) return "";
+
+  const startIdx = input.search(/<svg\b/i);
+  if (startIdx < 0) return "";
+  const endMatches = Array.from(input.matchAll(/<\/svg\s*>/gi));
+  const lastEnd = endMatches[endMatches.length - 1];
+  if (!lastEnd || typeof lastEnd.index !== "number" || lastEnd.index <= startIdx) return "";
+  let snippet = input.slice(startIdx, lastEnd.index + lastEnd[0].length);
+
+  // Strip XML PI / DOCTYPE / ENTITY declarations before parsing
+  snippet = snippet
+    .replace(/<\?[\s\S]*?\?>/g, "")
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
+    .replace(/<!ENTITY[\s\S]*?>/gi, "");
+
+  // Ensure root <svg> has the standard SVG XML namespace
+  if (!/^<svg\b[^>]*\bxmlns\s*=/i.test(snippet)) {
+    snippet = snippet.replace(/^<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+
+  // Escape stray bare ampersands that would otherwise fail XML parsing (e.g. "A & B")
+  const prepared = snippet.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g, "&amp;");
+
+  if (typeof DOMParser !== "undefined") {
+    try {
+      const doc = new DOMParser().parseFromString(prepared, "image/svg+xml");
+      if (doc.querySelector("parsererror")) return "";
+      const rootEl = doc.documentElement;
+      if (!rootEl || String(rootEl.localName || rootEl.tagName || "").toLowerCase() !== "svg") {
+        return "";
+      }
+      return serializeSanitizedDomSvg(rootEl, true);
+    } catch {
+      return "";
+    }
+  }
+
+  return sanitizeSvgFallbackNoDom(prepared);
+}
+
+function splitMarkdownTableRow(line) {
+  let s = String(line || "").trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  const cells = [];
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "\\" && s[i + 1] === "|") {
+      cur += "|";
+      i += 1;
+    } else if (s[i] === "|") {
+      cells.push(cur.trim());
+      cur = "";
+    } else {
+      cur += s[i];
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function parseMarkdownTableAlignRow(line) {
+  const trimmed = String(line || "").trim();
+  if (!trimmed || !trimmed.includes("|")) return null;
+  const cells = splitMarkdownTableRow(trimmed);
+  if (!cells.length) return null;
+  if (cells.length === 1 && !(trimmed.startsWith("|") && trimmed.endsWith("|"))) return null;
+  const aligns = [];
+  for (const c of cells) {
+    if (!/^:?-{1,}:?$/.test(c)) return null;
+    const left = c.startsWith(":");
+    const right = c.endsWith(":");
+    if (left && right) aligns.push("center");
+    else if (right) aligns.push("right");
+    else if (left) aligns.push("left");
+    else aligns.push("");
+  }
+  return aligns;
+}
+
+function isPlaceholderTokenLine(trimmed) {
+  return /^\u0000(?:CODEBLOCK|MATHBLOCK|IMGBLOCK)_\d+\u0000$/.test(trimmed);
+}
+
+/**
+ * Render AI assistant Markdown safely into rich HTML (100% XSS-safe).
+ * Supports:
+ * 1) Independent block-level LaTeX math ($$...$$ / \[...\]) preserving multiline matrices/aligned/cases
+ * 2) GFM Markdown tables with column alignment + inline formatting & math
+ * 3) Strict-allowlist Markdown images (https:// & base64 png/jpeg/webp/gif only)
+ * 4) Mermaid diagram containers (on-demand strict rendering via enhanceAiMessageDom)
+ * 5) Strict-whitelist sanitized inline SVG diagrams with source toggle
+ * 6) Upgraded code blocks with language badge & one-click copy button
+ */
+export function renderAiReplyHtml(rawText, { streaming = false } = {}) {
+  const normalized = String(rawText ?? "")
+    .replace(/\u0000/g, "")
+    .replace(/\r\n?/g, "\n")
+    .trim();
   if (!normalized) return "";
 
-  // 1. Escape ALL HTML first — guarantees zero XSS injection
-  let safe = esc(normalized);
-
-  // 2. Extract fenced code blocks (```lang\n...\n```)
+  const fence = "\x60\x60\x60";
+  const fencedRe = new RegExp(`${fence}([a-zA-Z0-9_+-]*)[ \\t]*\\n([\\s\\S]*?)${fence}`, "g");
   const codeBlocks = [];
-  safe = safe.replace(/```([a-zA-Z0-9_+-]*)[ \t]*\n([\s\S]*?)```/g, (_, lang, code) => {
-    const cleanLang = String(lang || "").replace(/[^a-zA-Z0-9_+-]/g, "");
-    const cleanCode = String(code || "").replace(/\n$/, "");
+
+  const pushCodeWrap = (cleanLang, cleanCode) => {
+    const displayLang = cleanLang || "code";
     const idx = codeBlocks.length;
     codeBlocks.push(
-      `<pre class="anno-ai-code"><code${cleanLang ? ` data-lang="${cleanLang}"` : ""}>${cleanCode}</code></pre>`
+      `<div class="anno-ai-code-wrap"><div class="anno-ai-code-head"><span class="anno-ai-code-lang">${esc(
+        displayLang
+      )}</span><button type="button" class="anno-ai-code-copy" data-code-copy="1">复制</button></div><pre class="anno-ai-code"><code${
+        cleanLang ? ` data-lang="${cleanLang}"` : ""
+      }>${esc(cleanCode)}</code></pre></div>`
     );
     return `\n\u0000CODEBLOCK_${idx}\u0000\n`;
+  };
+
+  // 1. Extract completed fenced code blocks (mermaid / svg / code)
+  let work = normalized.replace(fencedRe, (_, lang, code) => {
+    const cleanLang = String(lang || "").replace(/[^a-zA-Z0-9_+-]/g, "");
+    const lowerLang = cleanLang.toLowerCase();
+    const cleanCode = String(code || "").replace(/\n$/, "");
+
+    if (!streaming && lowerLang === "mermaid" && cleanCode.trim()) {
+      const idx = codeBlocks.length;
+      codeBlocks.push(
+        `<div class="anno-ai-mermaid" data-mermaid-code="${esc(
+          cleanCode
+        )}"><div class="anno-ai-mermaid-head"><span>Mermaid 图表</span><button type="button" class="anno-ai-code-copy" data-mermaid-toggle="1">源码</button></div><div class="anno-ai-mermaid-stage"><span class="anno-ai-mermaid-status">正在渲染图表…</span></div><pre class="anno-ai-code" hidden><code data-lang="mermaid">${esc(
+          cleanCode
+        )}</code></pre></div>`
+      );
+      return `\n\u0000CODEBLOCK_${idx}\u0000\n`;
+    }
+
+    if (!streaming && lowerLang === "svg" && cleanCode.trim()) {
+      const cleanSvg = sanitizeAiSvg(cleanCode);
+      if (cleanSvg) {
+        const idx = codeBlocks.length;
+        codeBlocks.push(
+          `<div class="anno-ai-svg-wrap"><div class="anno-ai-svg-head"><span>矢量简图 (SVG)</span><button type="button" class="anno-ai-code-copy" data-mermaid-toggle="1">源码</button></div><div class="anno-ai-svg-stage">${cleanSvg}</div><pre class="anno-ai-code" hidden><code data-lang="svg">${esc(
+            cleanCode
+          )}</code></pre></div>`
+        );
+        return `\n\u0000CODEBLOCK_${idx}\u0000\n`;
+      }
+    }
+
+    return pushCodeWrap(cleanLang, cleanCode);
   });
+
+  // Handle an in-progress trailing unclosed fenced block gracefully during streaming
+  if (streaming) {
+    const openFenceRe = new RegExp(`(?:^|\\n)${fence}([a-zA-Z0-9_+-]*)[ \\t]*\\n([\\s\\S]*)$`);
+    work = work.replace(openFenceRe, (_, lang, code) => {
+      const cleanLang = String(lang || "").replace(/[^a-zA-Z0-9_+-]/g, "");
+      return pushCodeWrap(cleanLang, String(code || "").replace(/\n$/, ""));
+    });
+  }
+
+  // 2. Escape ALL remaining non-code text FIRST — guarantees zero raw HTML / XSS injection
+  let safe = esc(work);
 
   // 3. Extract inline code (`...`)
   const inlineTokens = [];
@@ -119,15 +695,58 @@ export function renderAiReplyHtml(rawText) {
     inlineTokens.push(html);
     return `\u0000INL_${idx}\u0000`;
   };
-
   safe = safe.replace(/`([^`\n]+?)`/g, (_, code) => stashInline(`<code class="anno-ai-inline-code">${code}</code>`));
 
-  // 4. Protect LaTeX math delimiters BEFORE inline bold/italic so _ and * inside math stay intact
-  safe = safe.replace(/\$\$[\s\S]*?\S[\s\S]*?\$\$/g, (m) => stashInline(m));
-  safe = safe.replace(/\\\[[\s\S]*?\S[\s\S]*?\\\]/g, (m) => stashInline(m));
-  safe = safe.replace(/\\\([\s\S]*?\S[\s\S]*?\\\)/g, (m) => stashInline(m));
+  // 4. Extract independent block-level LaTeX math ($$...$$ and \[...\]) BEFORE line splitting
+  //    so multiline matrices / \begin{aligned} / \begin{cases} NEVER receive <br /> inside!
+  const mathBlocks = [];
+  const stashBlockMath = (match, offset, fullStr) => {
+    const hasNewline = match.includes("\n");
+    if (!hasNewline) {
+      const lineStart = fullStr.lastIndexOf("\n", offset - 1) + 1;
+      const lineEndRaw = fullStr.indexOf("\n", offset + match.length);
+      const lineEnd = lineEndRaw === -1 ? fullStr.length : lineEndRaw;
+      const beforeOnLine = fullStr.slice(lineStart, offset);
+      const afterOnLine = fullStr.slice(offset + match.length, lineEnd);
+      if (beforeOnLine.includes("|") && afterOnLine.includes("|")) {
+        return stashInline(match);
+      }
+    }
+    const idx = mathBlocks.length;
+    mathBlocks.push(`<div class="anno-ai-math-block">${match}</div>`);
+    return `\n\u0000MATHBLOCK_${idx}\u0000\n`;
+  };
+
+  safe = safe.replace(/\$\$(?:(?!\$\$)[\s\S])*?\S(?:(?!\$\$)[\s\S])*?\$\$/g, stashBlockMath);
+  safe = safe.replace(/\\\[(?:(?!\\\])[\s\S])*?\S(?:(?!\\\])[\s\S])*?\\\]/g, stashBlockMath);
+
+  // 5. Protect inline LaTeX math (\(...\) and $...$) BEFORE table splitting & emphasis
+  //    so `|` inside $|x|$ or `_` inside $x_1$ stay 100% intact!
+  safe = safe.replace(/\\\((?:(?!\\\))[\s\S])*?\S(?:(?!\\\))[\s\S])*?\\\)/g, (m) => stashInline(m));
   safe = safe.replace(/(^|[^\\$])(\$(?!\s)(?:[^$\n]*?[^\s\\$]|[^\s\\$])\$(?!\$))/g, (_, pre, math) => {
     return `${pre}${stashInline(math)}`;
+  });
+
+  // 6. Parse Markdown images ![alt](url) with strict protocol allowlist
+  const imgBlocks = [];
+  safe = safe.replace(/!\[([^\]]*)\]\(([^)\n]+)\)/g, (_, altEsc, rawTargetEsc) => {
+    let rawUrl = unescapeHtmlEntities(rawTargetEsc).trim();
+    rawUrl = rawUrl.replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, "").trim();
+    if (rawUrl.startsWith("<") && rawUrl.endsWith(">")) {
+      rawUrl = rawUrl.slice(1, -1).trim();
+    }
+    if (!isSafeAiImageUrl(rawUrl)) {
+      return stashInline(`<span class="anno-ai-img-blocked">[已拦截不安全图片链接${altEsc ? `：${altEsc}` : ""}]</span>`);
+    }
+    const normalizedUrl = /^data:/i.test(rawUrl) ? rawUrl.replace(/\s+/g, "") : rawUrl;
+    const figHtml = `<figure class="anno-ai-figure"><img class="anno-ai-inline-img" src="${esc(
+      normalizedUrl
+    )}" alt="${altEsc}" loading="lazy" referrerpolicy="no-referrer" />${
+      altEsc ? `<figcaption>${altEsc}</figcaption>` : ""
+    }</figure>`;
+    const idx = imgBlocks.length;
+    imgBlocks.push(figHtml);
+    return `\u0000IMGBLOCK_${idx}\u0000`;
   });
 
   const formatInline = (line) => {
@@ -135,11 +754,12 @@ export function renderAiReplyHtml(rawText) {
     out = out.replace(/\*\*\*([^*\n]+?)\*\*\*/g, "<strong><em>$1</em></strong>");
     out = out.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
     out = out.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+    out = out.replace(/\u0000IMGBLOCK_(\d+)\u0000/g, (_, idx) => imgBlocks[Number(idx)] ?? "");
     out = out.replace(/\u0000INL_(\d+)\u0000/g, (_, idx) => inlineTokens[Number(idx)] ?? "");
     return out;
   };
 
-  // 5. Block-level Markdown parser
+  // 7. Block-level Markdown parser (GFM tables, math blocks, code blocks, figures, headings, lists)
   const lines = safe.split("\n");
   const htmlParts = [];
   let paraBuf = [];
@@ -161,7 +781,8 @@ export function renderAiReplyHtml(rawText) {
     listType = "";
   };
 
-  for (const rawLine of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
     const trimmed = rawLine.trim();
 
     if (!trimmed) {
@@ -176,6 +797,71 @@ export function renderAiReplyHtml(rawText) {
       flushList();
       htmlParts.push(codeBlocks[Number(cbMatch[1])] || "");
       continue;
+    }
+
+    const mbMatch = trimmed.match(/^\u0000MATHBLOCK_(\d+)\u0000$/);
+    if (mbMatch) {
+      flushPara();
+      flushList();
+      htmlParts.push(mathBlocks[Number(mbMatch[1])] || "");
+      continue;
+    }
+
+    const ibMatch = trimmed.match(/^\u0000IMGBLOCK_(\d+)\u0000$/);
+    if (ibMatch) {
+      flushPara();
+      flushList();
+      htmlParts.push(imgBlocks[Number(ibMatch[1])] || "");
+      continue;
+    }
+
+    // GFM Markdown table: header row with `|` followed by valid alignment separator row
+    if (trimmed.includes("|") && i + 1 < lines.length) {
+      const aligns = parseMarkdownTableAlignRow(lines[i + 1]);
+      if (aligns) {
+        flushPara();
+        flushList();
+        const headerCells = splitMarkdownTableRow(rawLine);
+        const colCount = Math.max(headerCells.length, aligns.length);
+        const bodyRows = [];
+        let j = i + 2;
+        while (j < lines.length) {
+          const rowTrim = lines[j].trim();
+          if (
+            !rowTrim ||
+            !rowTrim.includes("|") ||
+            isPlaceholderTokenLine(rowTrim) ||
+            /^#{1,4}\s+/.test(rowTrim) ||
+            /^(?:---+|\*\*\*+|___+)$/.test(rowTrim)
+          ) {
+            break;
+          }
+          bodyRows.push(splitMarkdownTableRow(lines[j]));
+          j += 1;
+        }
+        const thHtml = Array.from({ length: colCount }, (_, colIdx) => {
+          const align = aligns[colIdx] || "";
+          const styleAttr = align ? ` style="text-align:${align}"` : "";
+          return `<th${styleAttr}>${formatInline(headerCells[colIdx] ?? "")}</th>`;
+        }).join("");
+        const tbodyHtml = bodyRows
+          .map((row) => {
+            const tds = Array.from({ length: colCount }, (_, colIdx) => {
+              const align = aligns[colIdx] || "";
+              const styleAttr = align ? ` style="text-align:${align}"` : "";
+              return `<td${styleAttr}>${formatInline(row[colIdx] ?? "")}</td>`;
+            }).join("");
+            return `<tr>${tds}</tr>`;
+          })
+          .join("");
+        htmlParts.push(
+          `<div class="anno-ai-table-wrap"><table class="anno-ai-table"><thead><tr>${thHtml}</tr></thead>${
+            tbodyHtml ? `<tbody>${tbodyHtml}</tbody>` : ""
+          }</table></div>`
+        );
+        i = j - 1;
+        continue;
+      }
     }
 
     if (/^(?:---+|\*\*\*+|___+)$/.test(trimmed)) {
@@ -229,11 +915,43 @@ export function renderAiReplyHtml(rawText) {
   return htmlParts
     .join("")
     .replace(/\u0000CODEBLOCK_(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)] ?? "")
+    .replace(/\u0000MATHBLOCK_(\d+)\u0000/g, (_, idx) => mathBlocks[Number(idx)] ?? "")
+    .replace(/\u0000IMGBLOCK_(\d+)\u0000/g, (_, idx) => imgBlocks[Number(idx)] ?? "")
     .replace(/\u0000INL_(\d+)\u0000/g, (_, idx) => inlineTokens[Number(idx)] ?? "");
 }
 
 let annoKatexPromise = null;
+let annoMermaidPromise = null;
+let annoMermaidRenderSeq = 0;
 const annoScriptPromises = new Map();
+
+function ensureAnnoMermaid() {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (window.mermaid && typeof window.mermaid.render === "function") {
+    return Promise.resolve(window.mermaid);
+  }
+  if (annoMermaidPromise) return annoMermaidPromise;
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Mermaid load timeout")), MERMAID_LOAD_TIMEOUT_MS);
+    timer?.unref?.();
+  });
+  annoMermaidPromise = Promise.race([
+    (async () => {
+      await loadAnnoScriptOnce(MERMAID_JS_URL, () => Boolean(window.mermaid && typeof window.mermaid.render === "function"));
+      return window.mermaid && typeof window.mermaid.render === "function" ? window.mermaid : null;
+    })(),
+    timeout,
+  ])
+    .catch(() => {
+      annoMermaidPromise = null;
+      return null;
+    })
+    .finally(() => {
+      if (timer != null) clearTimeout(timer);
+    });
+  return annoMermaidPromise;
+}
 
 function ensureKatexStylesheet() {
   if (typeof document === "undefined" || !document.head) return;
@@ -594,9 +1312,245 @@ export function createAnnotationManager({
   let aiHistory = [];
   let aiBusy = false;
   let aiRenderSeq = 0;
+  let aiAbortController = null;
+  let aiStreamingIndex = -1;
   let aiDraftText = "";
   let pendingSnip = null; // { page, dataUrl, width, height, ts }
   let activeScope = auth?.getActiveScopeId?.() || "";
+
+  function stopAiGeneration({ silent = false } = {}) {
+    if (!aiAbortController) return false;
+    const ctrl = aiAbortController;
+    aiAbortController = null;
+    try {
+      ctrl.abort();
+    } catch {
+      // ignore
+    }
+    if (!silent) onToast?.("已停止生成");
+    return true;
+  }
+
+  function openAiInlineImagePreview(src, caption = "") {
+    if (!src || !isSafeAiImageUrl(src)) return;
+    const lb = $("#wbLightbox");
+    const lbImg = $("#wbLightboxImg");
+    const lbCap = $("#wbLightboxCaption");
+    if (lb && lbImg) {
+      lbImg.src = src;
+      if (lbCap) lbCap.textContent = caption || "AI 插图预览";
+      lb.hidden = false;
+      return;
+    }
+    if (typeof window !== "undefined") {
+      window.open(src, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  /**
+   * Enhance a finalized AI assistant message DOM element with:
+   * - One-click code block copy buttons
+   * - Mermaid / SVG source code toggles
+   * - Inline image click-to-zoom lightbox + graceful error fallback
+   * - On-demand KaTeX math rendering (trust: false)
+   * - On-demand Mermaid diagram rendering (securityLevel: "strict", theme-aware)
+   */
+  function enhanceAiMessageDom(msgEl, { renderSeq = aiRenderSeq } = {}) {
+    if (!msgEl || !msgEl.isConnected) return;
+
+    // 1. Code block one-click copy buttons
+    msgEl.querySelectorAll("[data-code-copy]").forEach((btn) => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => {
+        const codeEl = btn.closest(".anno-ai-code-wrap")?.querySelector("pre code");
+        const codeText = codeEl?.textContent || "";
+        if (!codeText) return;
+        const markCopied = () => {
+          btn.classList.add("is-copied");
+          btn.textContent = "已复制";
+          window.setTimeout(() => {
+            if (btn.isConnected) {
+              btn.classList.remove("is-copied");
+              btn.textContent = "复制";
+            }
+          }, 1500);
+        };
+        if (typeof onCopy === "function") {
+          onCopy(codeText, "已复制代码");
+          markCopied();
+        } else if (navigator.clipboard?.writeText) {
+          navigator.clipboard
+            .writeText(codeText)
+            .then(() => {
+              onToast?.("已复制代码");
+              markCopied();
+            })
+            .catch(() => onToast?.("复制失败，请手动选中复制"));
+        }
+      });
+    });
+
+    // 2. Mermaid & SVG source code toggle buttons
+    msgEl.querySelectorAll("[data-mermaid-toggle]").forEach((btn) => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".anno-ai-mermaid, .anno-ai-svg-wrap");
+        const pre = card?.querySelector("pre.anno-ai-code");
+        if (!pre) return;
+        const showSource = pre.hidden;
+        pre.hidden = !showSource;
+        btn.classList.toggle("is-active", showSource);
+        btn.textContent = showSource ? "收起" : "源码";
+      });
+    });
+
+    // 3. Safe inline images: click-to-zoom & graceful error fallback
+    msgEl.querySelectorAll(".anno-ai-inline-img").forEach((img) => {
+      if (img.dataset.bound === "1") return;
+      img.dataset.bound = "1";
+      img.addEventListener("click", () => {
+        openAiInlineImagePreview(img.currentSrc || img.src, img.alt || "");
+      });
+      img.addEventListener("error", () => {
+        const fig = img.closest(".anno-ai-figure");
+        if (!fig || fig.classList.contains("is-error")) return;
+        fig.classList.add("is-error");
+        img.hidden = true;
+        const fb = document.createElement("div");
+        fb.className = "anno-ai-img-fallback";
+        fb.textContent = img.alt ? `图片加载失败（${img.alt}）` : "图片加载失败";
+        fig.insertBefore(fb, fig.firstChild);
+      });
+    });
+
+    // 4. On-demand KaTeX math rendering (trust: false)
+    const mathTargets = Array.from(msgEl.querySelectorAll(".anno-ai-msg-body, .anno-ai-think-body")).filter((el) =>
+      hasAiLatexMath(el.textContent || "")
+    );
+    if (mathTargets.length > 0) {
+      ensureAnnoKatex().then((renderMathInElement) => {
+        if (renderSeq !== aiRenderSeq || typeof renderMathInElement !== "function") return;
+        for (const el of mathTargets) {
+          if (!el.isConnected) continue;
+          try {
+            renderMathInElement(el, {
+              delimiters: [
+                { left: "$$", right: "$$", display: true },
+                { left: "\\[", right: "\\]", display: true },
+                { left: "$", right: "$", display: false },
+                { left: "\\(", right: "\\)", display: false },
+              ],
+              throwOnError: false,
+              strict: "ignore",
+              trust: false,
+              ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+            });
+          } catch {
+            // Keep readable raw LaTeX on malformed expressions
+          }
+        }
+      });
+    }
+
+    // 5. On-demand Mermaid diagram rendering (strict securityLevel + theme-aware + offline fallback)
+    const mermaidNodes = Array.from(msgEl.querySelectorAll(".anno-ai-mermaid[data-mermaid-code]")).filter(
+      (el) => el.dataset.mermaidRendered !== "1"
+    );
+    if (mermaidNodes.length > 0) {
+      ensureAnnoMermaid().then(async (mermaid) => {
+        if (renderSeq !== aiRenderSeq) return;
+        if (!mermaid) {
+          for (const card of mermaidNodes) {
+            if (!card.isConnected) continue;
+            const stage = card.querySelector(".anno-ai-mermaid-stage");
+            const pre = card.querySelector("pre.anno-ai-code");
+            const toggleBtn = card.querySelector("[data-mermaid-toggle]");
+            if (stage) {
+              stage.innerHTML = `<span class="anno-ai-mermaid-error">离线或图库加载超时，已显示 Mermaid 源码</span>`;
+            }
+            if (pre) pre.hidden = false;
+            if (toggleBtn) {
+              toggleBtn.classList.add("is-active");
+              toggleBtn.textContent = "收起";
+            }
+          }
+          return;
+        }
+
+        const isDark = document.documentElement?.dataset?.theme === "dark";
+        try {
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: "strict",
+            theme: isDark ? "dark" : "default",
+            fontFamily: "inherit",
+          });
+        } catch {
+          // ignore re-init quirks
+        }
+
+        for (const card of mermaidNodes) {
+          if (!card.isConnected || renderSeq !== aiRenderSeq) continue;
+          const code = card.dataset.mermaidCode || card.querySelector("pre code")?.textContent || "";
+          const stage = card.querySelector(".anno-ai-mermaid-stage");
+          const pre = card.querySelector("pre.anno-ai-code");
+          const toggleBtn = card.querySelector("[data-mermaid-toggle]");
+          if (!code.trim() || !stage) continue;
+
+          const renderId = `aiaadc-mmd-${Date.now().toString(36)}-${++annoMermaidRenderSeq}`;
+          const cleanupTemp = (id) => {
+            try {
+              document.getElementById(`d${id}`)?.remove();
+              document.getElementById(id)?.remove();
+            } catch {
+              // ignore
+            }
+          };
+          const tryRenderMermaid = async (src, id) => {
+            const out = await mermaid.render(id, src);
+            const svgMarkup = typeof out === "string" ? out : out?.svg || "";
+            if (!svgMarkup) throw new Error("Empty Mermaid SVG");
+            return svgMarkup;
+          };
+          try {
+            let svgMarkup;
+            try {
+              svgMarkup = await tryRenderMermaid(code, renderId);
+            } catch {
+              cleanupTemp(renderId);
+              // 自动修复大模型常见未加引号的括号节点，如 A[时域输入 x(t)] -> A["时域输入 x(t)"]
+              const repaired = code.replace(
+                /(\b[A-Za-z0-9_-]+)\[([^\]"\n]*[()][^\]"\n]*)\]/g,
+                (_, nid, label) => `${nid}["${label.replace(/"/g, "'")}"]`
+              );
+              if (repaired === code) throw new Error("Mermaid render failed");
+              const retryId = `${renderId}r`;
+              try {
+                svgMarkup = await tryRenderMermaid(repaired, retryId);
+              } catch (retryErr) {
+                cleanupTemp(retryId);
+                throw retryErr;
+              }
+            }
+            if (!card.isConnected || renderSeq !== aiRenderSeq) continue;
+            stage.innerHTML = svgMarkup;
+            card.dataset.mermaidRendered = "1";
+          } catch {
+            cleanupTemp(renderId);
+            if (!card.isConnected) continue;
+            stage.innerHTML = `<span class="anno-ai-mermaid-error">图表语法未能渲染，已自动回退源码</span>`;
+            if (pre) pre.hidden = false;
+            if (toggleBtn) {
+              toggleBtn.classList.add("is-active");
+              toggleBtn.textContent = "收起";
+            }
+          }
+        }
+      });
+    }
+  }
 
   const SIDE_PANEL_WIDTH_KEY = "aiaadc-side-panel-w";
   const DEFAULT_SIDE_PANEL_W = 380;
@@ -780,6 +1734,9 @@ export function createAnnotationManager({
       });
 
       tools.querySelector("#aiClearChatBtn")?.addEventListener("click", () => {
+        stopAiGeneration({ silent: true });
+        aiBusy = false;
+        aiStreamingIndex = -1;
         aiHistory = [];
         renderPanel();
         onToast?.("已清空当前对话");
@@ -1805,17 +2762,17 @@ export function createAnnotationManager({
       if (msgCount > 0) {
         const renderedMsgs = aiHistory.map((m, idx) => {
           if (m.role === "user") {
-            return `<div class="anno-ai-msg is-user">${
+            return `<div class="anno-ai-msg is-user" data-ai-msg-idx="${idx}">${
               m.imageDataUrl ? `<img class="anno-ai-msg-img" src="${m.imageDataUrl}" alt="提问截图" />` : ""
             }<div class="anno-ai-msg-body anno-ai-msg-body--plain">${esc(m.content).replace(/\n/g, "<br />")}</div></div>`;
           }
           if (m.isConfigHint) {
-            return `<div class="anno-ai-msg is-assistant"><div class="anno-ai-msg-body">${renderAiReplyHtml(
+            return `<div class="anno-ai-msg is-assistant" data-ai-msg-idx="${idx}"><div class="anno-ai-msg-body">${renderAiReplyHtml(
               m.content
             )}</div><div class="anno-ai-error-actions"><button type="button" class="btn-primary btn-xs" data-ai-open-settings="1">⚙ 前往设置 AI 模型</button></div></div>`;
           }
           if (m.isError) {
-            return `<div class="anno-ai-msg is-assistant is-error"><div class="anno-ai-msg-body">${renderAiReplyHtml(
+            return `<div class="anno-ai-msg is-assistant is-error" data-ai-msg-idx="${idx}"><div class="anno-ai-msg-body">${renderAiReplyHtml(
               m.content
             )}</div><div class="anno-ai-error-actions"><button type="button" class="btn-soft btn-xs" data-ai-open-settings="1">⚙ 去设置页检测</button>${
               m.errorCode === "CORS_BLOCKED" && !isLoggedIn
@@ -1824,19 +2781,28 @@ export function createAnnotationManager({
             }</div></div>`;
           }
           const parsed = extractThinkAndBody(m.content, m.reasoning);
+          if (m.streaming) {
+            const hasBody = Boolean(parsed.body);
+            const thinkHtml = parsed.reasoning
+              ? `<details class="anno-ai-think"${hasBody ? "" : " open"}><summary>${
+                  hasBody ? "查看推理过程" : "正在思考…"
+                }</summary><div class="anno-ai-think-body">${renderAiReplyHtml(parsed.reasoning, {
+                  streaming: true,
+                })}</div></details>`
+              : "";
+            const bodyInner = hasBody
+              ? `${renderAiReplyHtml(parsed.body, { streaming: true })}<span class="anno-ai-streaming-cursor" aria-hidden="true"></span>`
+              : `<span class="anno-ai-streaming-cursor" aria-hidden="true"></span>`;
+            return `<div class="anno-ai-msg is-assistant is-streaming" data-ai-msg-idx="${idx}">${thinkHtml}<div class="anno-ai-msg-body">${bodyInner}</div></div>`;
+          }
           const thinkHtml = parsed.reasoning
             ? `<details class="anno-ai-think"><summary>查看推理过程</summary><div class="anno-ai-think-body">${renderAiReplyHtml(
                 parsed.reasoning
               )}</div></details>`
             : "";
           const bodyHtml = renderAiReplyHtml(parsed.body || m.content);
-          return `<div class="anno-ai-msg is-assistant">${thinkHtml}<div class="anno-ai-msg-body">${bodyHtml}</div><div class="anno-ai-msg-actions"><button type="button" class="anno-ai-msg-btn" data-ai-copy-msg="${idx}">复制</button><button type="button" class="anno-ai-msg-btn" data-ai-save-wb="${idx}">收入错题本</button></div></div>`;
+          return `<div class="anno-ai-msg is-assistant" data-ai-msg-idx="${idx}">${thinkHtml}<div class="anno-ai-msg-body">${bodyHtml}</div><div class="anno-ai-msg-actions"><button type="button" class="anno-ai-msg-btn" data-ai-copy-msg="${idx}">复制</button><button type="button" class="anno-ai-msg-btn" data-ai-save-wb="${idx}">收入错题本</button></div></div>`;
         });
-        if (aiBusy) {
-          renderedMsgs.push(
-            `<div class="anno-ai-msg is-assistant is-thinking"><div class="anno-ai-msg-body">思考中…</div></div>`
-          );
-        }
         chatContentHtml = renderedMsgs.join("");
       } else if (!readyLive) {
         chatContentHtml = `
@@ -1918,16 +2884,13 @@ export function createAnnotationManager({
                   : ""
               }
             </div>
-            <button type="button" class="anno-composer-send" id="aiAskBtn" ${aiBusy ? "disabled" : ""}>${aiBusy ? "思考中…" : "发送"}</button>
+            <button type="button" class="anno-composer-send${aiBusy ? " is-stop" : ""}" id="aiAskBtn" title="${
+              aiBusy ? "停止生成" : "发送提问 (Enter)"
+            }">${aiBusy ? "停止" : "发送"}</button>
           </div>
         </div>`;
 
-      aiBody.querySelectorAll("[data-ai-open-settings]").forEach((btn) => {
-        btn.addEventListener("click", () => openAiSettings());
-      });
-      aiBody.querySelectorAll("[data-ai-login-proxy]").forEach((btn) => {
-        btn.addEventListener("click", () => onRequestLogin?.("student"));
-      });
+      bindAiMessageActions(aiBody);
       aiBody.querySelector("#aiPanelLoginBtn")?.addEventListener("click", () => onRequestLogin?.("student"));
       aiBody.querySelector("#aiStartSnipBtn")?.addEventListener("click", () => startSnipTool());
       aiBody.querySelector("#aiClearSnipBtn")?.addEventListener("click", () => {
@@ -1949,57 +2912,6 @@ export function createAnnotationManager({
           aiExplanation: "",
           thinking: draftQ,
           sourceType: "pdf",
-        });
-      });
-      aiBody.querySelectorAll("[data-ai-copy-msg]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const idx = Number(btn.dataset.aiCopyMsg);
-          const msg = aiHistory[idx];
-          if (!msg || msg.role !== "assistant") return;
-          const cleanBody = extractThinkAndBody(msg.content, msg.reasoning).body || msg.content || "";
-          if (!cleanBody) return;
-          if (typeof onCopy === "function") {
-            onCopy(cleanBody, "已复制 AI 回复");
-          } else {
-            navigator.clipboard
-              ?.writeText?.(cleanBody)
-              .then(() => onToast?.("已复制 AI 回复"))
-              .catch(() => onToast?.("复制失败，请手动选中复制"));
-          }
-        });
-      });
-      aiBody.querySelectorAll("[data-ai-save-wb]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          if (!data) return;
-          const idx = Number(btn.dataset.aiSaveWb);
-          const msg = aiHistory[idx];
-          if (!msg || msg.role !== "assistant") return;
-          let prevUser = null;
-          let latestSnipImg = "";
-          for (let i = idx - 1; i >= 0; i--) {
-            if (aiHistory[i]?.role === "user") {
-              if (!prevUser) prevUser = aiHistory[i];
-              if (!latestSnipImg && aiHistory[i]?.imageDataUrl) {
-                latestSnipImg = aiHistory[i].imageDataUrl;
-              }
-            }
-          }
-          const pg = msg.page || prevUser?.page || pendingSnip?.page || getCurrentPage?.() || 1;
-          const snipDataUrl = latestSnipImg || pendingSnip?.dataUrl || "";
-          const sourceType = inferSourceType(currentFile, isPdf);
-          const cleanBody = extractThinkAndBody(msg.content, msg.reasoning).body || msg.content || "";
-          onAddToWrongbook?.({
-            title: isPdf ? `${data.docName} · 第 ${pg} 页错题` : `${data.docName} · 重点/错题`,
-            snipDataUrl,
-            docName: data.docName,
-            docPath: data.docPath || currentFile?.path || "",
-            repo: data.repo || currentFile?.repo || "",
-            courseTitle: data.course || currentFile?.repoTitle || "",
-            page: isPdf ? pg : 1,
-            aiExplanation: cleanBody,
-            thinking: prevUser?.content || "",
-            sourceType,
-          });
         });
       });
 
@@ -2049,41 +2961,185 @@ export function createAnnotationManager({
       });
 
       aiBody.querySelector("#aiAskBtn")?.addEventListener("click", () => {
-        if (!aiBusy) sendAiQuestion(qInput?.value || "");
+        if (aiBusy) {
+          stopAiGeneration();
+        } else {
+          sendAiQuestion(qInput?.value || "");
+        }
       });
 
-      // On-demand KaTeX math rendering for AI assistant bubbles & reasoning chains
+      // Enhance all finalized assistant messages (KaTeX, Mermaid, code copy, image lightbox)
       const chatLogEl = aiBody.querySelector("#aiChatLog");
       if (chatLogEl && msgCount > 0) {
-        const mathTargets = Array.from(
-          chatLogEl.querySelectorAll(".anno-ai-msg.is-assistant .anno-ai-msg-body, .anno-ai-think-body")
-        ).filter((el) => hasAiLatexMath(el.textContent || ""));
-        if (mathTargets.length > 0) {
-          ensureAnnoKatex().then((renderMathInElement) => {
-            if (renderSeq !== aiRenderSeq || typeof renderMathInElement !== "function") return;
-            for (const el of mathTargets) {
-              if (!el.isConnected) continue;
-              try {
-                renderMathInElement(el, {
-                  delimiters: [
-                    { left: "$$", right: "$$", display: true },
-                    { left: "\\[", right: "\\]", display: true },
-                    { left: "$", right: "$", display: false },
-                    { left: "\\(", right: "\\)", display: false },
-                  ],
-                  throwOnError: false,
-                  strict: "ignore",
-                  trust: false,
-                  ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
-                });
-              } catch {
-                // Keep readable raw LaTeX on malformed expressions
-              }
-            }
-          });
-        }
+        chatLogEl.querySelectorAll(".anno-ai-msg.is-assistant:not(.is-streaming)").forEach((msgEl) => {
+          enhanceAiMessageDom(msgEl, { renderSeq });
+        });
         chatLogEl.scrollTop = chatLogEl.scrollHeight;
       }
+    }
+  }
+
+  function bindAiMessageActions(scopeEl) {
+    if (!scopeEl) return;
+    scopeEl.querySelectorAll("[data-ai-open-settings]").forEach((btn) => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => openAiSettings());
+    });
+    scopeEl.querySelectorAll("[data-ai-login-proxy]").forEach((btn) => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => onRequestLogin?.("student"));
+    });
+    scopeEl.querySelectorAll("[data-ai-copy-msg]").forEach((btn) => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.aiCopyMsg);
+        const msg = aiHistory[idx];
+        if (!msg || msg.role !== "assistant") return;
+        const cleanBody = extractThinkAndBody(msg.content, msg.reasoning).body || msg.content || "";
+        if (!cleanBody) return;
+        if (typeof onCopy === "function") {
+          onCopy(cleanBody, "已复制 AI 回复");
+        } else {
+          navigator.clipboard
+            ?.writeText?.(cleanBody)
+            .then(() => onToast?.("已复制 AI 回复"))
+            .catch(() => onToast?.("复制失败，请手动选中复制"));
+        }
+      });
+    });
+    scopeEl.querySelectorAll("[data-ai-save-wb]").forEach((btn) => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => {
+        if (!data) return;
+        const idx = Number(btn.dataset.aiSaveWb);
+        const msg = aiHistory[idx];
+        if (!msg || msg.role !== "assistant") return;
+        let prevUser = null;
+        let latestSnipImg = "";
+        for (let i = idx - 1; i >= 0; i--) {
+          if (aiHistory[i]?.role === "user") {
+            if (!prevUser) prevUser = aiHistory[i];
+            if (!latestSnipImg && aiHistory[i]?.imageDataUrl) {
+              latestSnipImg = aiHistory[i].imageDataUrl;
+            }
+          }
+        }
+        const pg = msg.page || prevUser?.page || pendingSnip?.page || getCurrentPage?.() || 1;
+        const snipDataUrl = latestSnipImg || pendingSnip?.dataUrl || "";
+        const sourceType = inferSourceType(currentFile, isPdf);
+        const cleanBody = extractThinkAndBody(msg.content, msg.reasoning).body || msg.content || "";
+        onAddToWrongbook?.({
+          title: isPdf ? `${data.docName} · 第 ${pg} 页错题` : `${data.docName} · 重点/错题`,
+          snipDataUrl,
+          docName: data.docName,
+          docPath: data.docPath || currentFile?.path || "",
+          repo: data.repo || currentFile?.repo || "",
+          courseTitle: data.course || currentFile?.repoTitle || "",
+          page: isPdf ? pg : 1,
+          aiExplanation: cleanBody,
+          thinking: prevUser?.content || "",
+          sourceType,
+        });
+      });
+    });
+  }
+
+  function setAskButtonMode(isStreaming) {
+    const askBtn = $("#aiAskBtn");
+    if (!askBtn) return;
+    askBtn.classList.toggle("is-stop", Boolean(isStreaming));
+    askBtn.textContent = isStreaming ? "停止" : "发送";
+    askBtn.title = isStreaming ? "停止生成" : "发送提问 (Enter)";
+  }
+
+  function updateStreamingBubbleDom(streamIdx, msg) {
+    const chatLog = $("#aiChatLog");
+    const msgEl = chatLog?.querySelector(`.anno-ai-msg[data-ai-msg-idx="${streamIdx}"]`);
+    if (!chatLog || !msgEl) return;
+
+    const nearBottom = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 72;
+    const parsed = extractThinkAndBody(msg.content, msg.reasoning);
+    const hasReasoning = Boolean(parsed.reasoning);
+    const hasBody = Boolean(parsed.body);
+
+    let thinkDetails = msgEl.querySelector("details.anno-ai-think");
+    if (hasReasoning) {
+      if (!thinkDetails) {
+        thinkDetails = document.createElement("details");
+        thinkDetails.className = "anno-ai-think";
+        thinkDetails.open = !hasBody;
+        thinkDetails.innerHTML = `<summary>${hasBody ? "查看推理过程" : "正在思考…"}</summary><div class="anno-ai-think-body"></div>`;
+        msgEl.insertBefore(thinkDetails, msgEl.firstChild);
+      } else {
+        const sum = thinkDetails.querySelector("summary");
+        if (sum) sum.textContent = hasBody ? "查看推理过程" : "正在思考…";
+        if (hasBody && thinkDetails.dataset.autoCollapsed !== "1") {
+          thinkDetails.open = false;
+          thinkDetails.dataset.autoCollapsed = "1";
+        }
+      }
+      const thinkBody = thinkDetails.querySelector(".anno-ai-think-body");
+      if (thinkBody) {
+        thinkBody.innerHTML = renderAiReplyHtml(parsed.reasoning, { streaming: true });
+      }
+    }
+
+    const bodyEl = msgEl.querySelector(".anno-ai-msg-body");
+    if (bodyEl) {
+      bodyEl.innerHTML = hasBody
+        ? `${renderAiReplyHtml(parsed.body, { streaming: true })}<span class="anno-ai-streaming-cursor" aria-hidden="true"></span>`
+        : `<span class="anno-ai-streaming-cursor" aria-hidden="true"></span>`;
+    }
+
+    if (nearBottom) {
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+  }
+
+  function finalizeStreamingBubbleDom(streamIdx, msg) {
+    const chatLog = $("#aiChatLog");
+    const msgEl = chatLog?.querySelector(`.anno-ai-msg[data-ai-msg-idx="${streamIdx}"]`);
+    setAskButtonMode(false);
+    syncSidePanelHeaderTools();
+
+    if (!chatLog || !msgEl) {
+      if (panelOpen && panelTab === "ai") renderPanel();
+      return;
+    }
+
+    const nearBottom = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 96;
+    const isLoggedIn = Boolean(auth?.getState?.().session);
+
+    msgEl.classList.remove("is-streaming");
+    if (msg.isError) {
+      msgEl.classList.add("is-error");
+      msgEl.innerHTML = `<div class="anno-ai-msg-body">${renderAiReplyHtml(
+        msg.content
+      )}</div><div class="anno-ai-error-actions"><button type="button" class="btn-soft btn-xs" data-ai-open-settings="1">⚙ 去设置页检测</button>${
+        msg.errorCode === "CORS_BLOCKED" && !isLoggedIn
+          ? `<button type="button" class="btn-primary btn-xs" data-ai-login-proxy="1">登录开启无痕代理</button>`
+          : ""
+      }</div>`;
+      bindAiMessageActions(msgEl);
+    } else {
+      const parsed = extractThinkAndBody(msg.content, msg.reasoning);
+      const thinkHtml = parsed.reasoning
+        ? `<details class="anno-ai-think"><summary>查看推理过程</summary><div class="anno-ai-think-body">${renderAiReplyHtml(
+            parsed.reasoning
+          )}</div></details>`
+        : "";
+      const bodyHtml = renderAiReplyHtml(parsed.body || msg.content);
+      msgEl.innerHTML = `${thinkHtml}<div class="anno-ai-msg-body">${bodyHtml}</div><div class="anno-ai-msg-actions"><button type="button" class="anno-ai-msg-btn" data-ai-copy-msg="${streamIdx}">复制</button><button type="button" class="anno-ai-msg-btn" data-ai-save-wb="${streamIdx}">收入错题本</button></div>`;
+      bindAiMessageActions(msgEl);
+      enhanceAiMessageDom(msgEl, { renderSeq: aiRenderSeq });
+    }
+
+    if (nearBottom) {
+      chatLog.scrollTop = chatLog.scrollHeight;
     }
   }
 
@@ -2123,8 +3179,12 @@ export function createAnnotationManager({
     if (auth?.chatWithAi) {
       const msgPage = snip?.page || getCurrentPage?.() || 1;
       const priorHistory = aiHistory
-        .filter((m) => (m.role === "user" || m.role === "assistant") && !m.isError && !m.isConfigHint)
-        .slice(-8);
+        .filter((m) => (m.role === "user" || m.role === "assistant") && !m.isError && !m.isConfigHint && !m.streaming)
+        .slice(-8)
+        .map((m) => ({
+          ...m,
+          imageDataUrl: m.aiImageDataUrl || m.imageDataUrl || "",
+        }));
       const isFollowUp = priorHistory.length > 0;
       const apiPrompt = isFollowUp
         ? q ||
@@ -2138,58 +3198,168 @@ export function createAnnotationManager({
           ? `讲解第 ${snip.page} 页框选的这道题`
           : "请结合我的全部标记与疑问笔记，给我做一次复盘讲解。");
 
-      aiHistory.push({
+      const userMsg = {
         role: "user",
         content: displayUserText,
         promptText: apiPrompt,
         imageDataUrl: snip?.dataUrl || "",
+        aiImageDataUrl: "",
         page: msgPage,
-      });
+      };
+      const streamMsg = {
+        role: "assistant",
+        content: "",
+        reasoning: "",
+        page: msgPage,
+        streaming: true,
+      };
+
+      const historySessionRef = aiHistory;
+      aiHistory.push(userMsg);
+      aiHistory.push(streamMsg);
+      const streamIdx = aiHistory.length - 1;
+      aiStreamingIndex = streamIdx;
+      pendingSnip = null;
       aiDraftText = "";
       aiBusy = true;
+
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      aiAbortController = ctrl;
       renderPanel();
 
+      // Throttled in-place streaming DOM update (~80ms) — zero full-panel rerender flicker
+      let throttleTimer = null;
+      let lastPaintAt = 0;
+      const scheduleStreamPaint = () => {
+        if (historySessionRef !== aiHistory || aiStreamingIndex !== streamIdx) return;
+        const now = Date.now();
+        const elapsed = now - lastPaintAt;
+        if (elapsed >= 80) {
+          if (throttleTimer != null) {
+            clearTimeout(throttleTimer);
+            throttleTimer = null;
+          }
+          lastPaintAt = now;
+          updateStreamingBubbleDom(streamIdx, streamMsg);
+        } else if (throttleTimer == null) {
+          throttleTimer = setTimeout(() => {
+            throttleTimer = null;
+            if (historySessionRef !== aiHistory || aiStreamingIndex !== streamIdx) return;
+            lastPaintAt = Date.now();
+            updateStreamingBubbleDom(streamIdx, streamMsg);
+          }, 80 - elapsed);
+        }
+      };
+
+      const clearThrottle = () => {
+        if (throttleTimer != null) {
+          clearTimeout(throttleTimer);
+          throttleTimer = null;
+        }
+      };
+
       try {
+        // Compress exam screenshot 10x (~1.5MB PNG -> ~70-130KB JPEG) ONLY for AI upload;
+        // original crisp PNG stays preserved on userMsg.imageDataUrl for Wrongbook archival!
+        let aiImageDataUrl = "";
+        if (snip?.dataUrl) {
+          aiImageDataUrl = await compressSnipForAi(snip.dataUrl, { maxSide: 1280, quality: 0.88 });
+          userMsg.aiImageDataUrl = aiImageDataUrl;
+        }
+
+        if (ctrl?.signal?.aborted) {
+          streamMsg.streaming = false;
+          streamMsg.content = streamMsg.content || "（已停止生成）";
+          streamMsg.aborted = true;
+          return;
+        }
+
         const res = await auth.chatWithAi({
           prompt: apiPrompt,
           history: priorHistory,
-          imageDataUrl: snip?.dataUrl || "",
+          imageDataUrl: aiImageDataUrl,
           docName: data?.docName || "",
           page: msgPage,
+          stream: true,
+          signal: ctrl?.signal,
+          onReasoningDelta: (_, fullReasoning) => {
+            if (historySessionRef !== aiHistory) return;
+            streamMsg.reasoning = fullReasoning;
+            scheduleStreamPaint();
+          },
+          onDelta: (_, fullText) => {
+            if (historySessionRef !== aiHistory) return;
+            streamMsg.content = fullText;
+            scheduleStreamPaint();
+          },
         });
-        const replyText = typeof res === "string" ? res : String(res?.reply || "（未收到有效回复）");
-        const reasoningText = typeof res === "object" && res ? String(res.reasoning || "") : "";
-        aiHistory.push({
-          role: "assistant",
-          content: replyText,
-          reasoning: reasoningText,
-          page: msgPage,
-        });
-        pendingSnip = null;
+
+        clearThrottle();
+        if (historySessionRef !== aiHistory) return;
+
+        const isAborted = Boolean(typeof res === "object" && res?.aborted);
+        const replyText =
+          typeof res === "string"
+            ? res
+            : String(res?.reply || streamMsg.content || (isAborted ? "（已停止生成）" : "（未收到有效回复）"));
+        const reasoningText =
+          typeof res === "object" && res ? String(res.reasoning || streamMsg.reasoning || "") : streamMsg.reasoning || "";
+
+        streamMsg.streaming = false;
+        streamMsg.content = replyText;
+        streamMsg.reasoning = reasoningText;
+        streamMsg.aborted = isAborted;
       } catch (err) {
+        clearThrottle();
+        if (historySessionRef !== aiHistory) return;
+
         if (err.code === "LOGIN_REQUIRED") {
-          aiHistory.pop();
+          aiHistory.splice(streamIdx - 1, 2);
+          pendingSnip = snip;
           onToast?.(err.message);
           onRequestLogin?.("student");
+          aiBusy = false;
+          aiAbortController = null;
+          aiStreamingIndex = -1;
+          renderPanel();
+          return;
         } else if (err.code === "NO_LIVE_AI") {
-          aiHistory.pop();
+          aiHistory.splice(streamIdx - 1, 2);
+          pendingSnip = snip;
           onCopy?.(fullPrompt, "尚未配置在线 AI，已自动复制提问词；可前往设置页一键配置");
           aiHistory.push({
             role: "assistant",
             content: "尚未配置在线 AI 模型，前往设置页配置个人 AI Key 并测通后即可直接对话。",
             isConfigHint: true,
           });
+          aiBusy = false;
+          aiAbortController = null;
+          aiStreamingIndex = -1;
+          renderPanel();
+          return;
+        } else if (streamMsg.content && streamMsg.content.trim()) {
+          // Preserve partial streamed answer if network drops mid-stream
+          streamMsg.streaming = false;
+          streamMsg.content = `${streamMsg.content.trim()}\n\n> 输出中断：${err.message}`;
         } else {
-          aiHistory.push({
-            role: "assistant",
-            content: `调用失败：${err.message}`,
-            isError: true,
-            errorCode: err.code || "",
-          });
+          streamMsg.streaming = false;
+          streamMsg.content = `调用失败：${err.message}`;
+          streamMsg.isError = true;
+          streamMsg.errorCode = err.code || "";
         }
       } finally {
-        aiBusy = false;
-        renderPanel();
+        clearThrottle();
+        if (aiAbortController === ctrl) aiAbortController = null;
+        if (historySessionRef === aiHistory) {
+          aiBusy = false;
+          aiStreamingIndex = -1;
+          if (aiHistory[streamIdx] === streamMsg) {
+            finalizeStreamingBubbleDom(streamIdx, streamMsg);
+          } else {
+            setAskButtonMode(false);
+            if (panelOpen && panelTab === "ai") renderPanel();
+          }
+        }
       }
       return;
     }
@@ -2647,6 +3817,7 @@ export function createAnnotationManager({
   bindStaticControls();
 
   function setDocument(file, pdfMode = false) {
+    stopAiGeneration({ silent: true });
     currentFile = file;
     isPdf = Boolean(pdfMode);
     activeScope = auth?.getActiveScopeId?.() || "";
@@ -2658,6 +3829,8 @@ export function createAnnotationManager({
     undoStack = [];
     redoStacks.clear();
     aiHistory = [];
+    aiBusy = false;
+    aiStreamingIndex = -1;
     aiDraftText = "";
     pendingSnip = null;
     if (!isPdf && ribbonOpen) toggleRibbon(false);
