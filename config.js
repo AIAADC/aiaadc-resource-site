@@ -15,7 +15,7 @@ export const SITE_CONFIG = {
   },
   // Unified Auth System (Admin custom account/password + Student 学号/姓名 + AI Proxy)
   auth: {
-    apiBase: "", // Deploy the companion Cloudflare Worker + D1 auth backend and paste its HTTPS URL here!
+    apiBase: "https://aiaadc-auth-backend.aiaadc-auth-backend.workers.dev", // Live Cloudflare Worker + D1 auth & AI proxy backend
     allowLocalAdminSetup: true, // Lets admin initialize a salted-hash account locally before backend deployment
   },
   // Upload & Admin Review Workbench (frontend staging ready + pluggable FDE backend)

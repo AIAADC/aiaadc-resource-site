@@ -120,6 +120,15 @@ export function createAuthManager({ siteConfig, onChange }) {
 
   let session = readJson(sessionStorage, SESSION_KEY, null);
   let policy = { ...DEFAULT_POLICY, ...readJson(localStorage, POLICY_KEY, {}) };
+  let remoteStatus = {
+    loaded: false,
+    ok: false,
+    hasAdmin: null,
+    setupAllowed: false,
+    aiEnabled: false,
+    aiRequireLogin: true,
+    aiModel: "",
+  };
 
   function notify() {
     onChange?.(getState());
@@ -184,8 +193,65 @@ export function createAuthManager({ siteConfig, onChange }) {
     if (session?.token) headers.Authorization = `Bearer ${session.token}`;
     const res = await fetch(`${apiBase}${path}`, { ...options, headers });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+    if (!res.ok) {
+      const errObj = data && typeof data.error === "object" && data.error ? data.error : null;
+      const errMsg =
+        errObj?.message ||
+        (typeof data?.error === "string" ? data.error : "") ||
+        data?.message ||
+        `HTTP ${res.status}`;
+      const err = new Error(errMsg);
+      err.status = res.status;
+      err.code = errObj?.code || data?.code || "";
+      throw err;
+    }
     return data;
+  }
+
+  async function syncRemoteStatus() {
+    if (!isRemoteMode) return remoteStatus;
+    try {
+      const health = await apiFetch("/api/health", { method: "GET" });
+      remoteStatus = {
+        ...remoteStatus,
+        loaded: true,
+        ok: Boolean(health.ok && health.dbOk),
+        hasAdmin: typeof health.hasAdmin === "boolean" ? health.hasAdmin : null,
+        setupAllowed: Boolean(health.setupAllowed),
+        aiEnabled: Boolean(health.aiEnabled),
+        aiRequireLogin: health.aiRequireLogin !== false,
+      };
+      if (session?.role === "student" && session?.token) {
+        try {
+          const me = await apiFetch("/api/student/me", { method: "GET" });
+          remoteStatus.aiEnabled = Boolean(me.ai_enabled);
+          remoteStatus.aiModel = me.ai_model || remoteStatus.aiModel;
+          session = {
+            ...session,
+            name: me.name || session.name,
+            className: me.class_name || session.className,
+            usedToday: Number(me.used_today || 0),
+            dailyQuota: Number(me.daily_quota ?? session.dailyQuota ?? policy.defaultDailyQuota),
+          };
+          writeJson(sessionStorage, SESSION_KEY, session);
+        } catch (err) {
+          if (err.status === 401 || err.status === 403) {
+            session = null;
+            sessionStorage.removeItem(SESSION_KEY);
+          }
+        }
+      }
+      notify();
+    } catch {
+      remoteStatus = { ...remoteStatus, loaded: true, ok: false };
+      notify();
+    }
+    return remoteStatus;
+  }
+
+  if (isRemoteMode) {
+    // Non-blocking background sync with Cloudflare Worker + D1
+    Promise.resolve().then(() => syncRemoteStatus());
   }
 
   function getState() {
@@ -193,12 +259,16 @@ export function createAuthManager({ siteConfig, onChange }) {
     return {
       isRemoteMode,
       apiBase,
+      remoteStatus: { ...remoteStatus },
       hasLocalAdmin: Boolean(adminCred?.username && adminCred?.hash),
       localAdminUsername: adminCred?.username || "",
       session,
       isAdmin: session?.role === "admin",
       isStudent: session?.role === "student",
-      policy: { ...policy },
+      policy: {
+        ...policy,
+        ...(isRemoteMode ? { requireLoginForAi: true } : {}),
+      },
       rosterCount: getRoster().length,
     };
   }
@@ -245,11 +315,12 @@ export function createAuthManager({ siteConfig, onChange }) {
         method: "POST",
         body: JSON.stringify({ username: u, password: p }),
       });
+      const adminUser = data.admin?.username || data.username || u;
       saveSession({
         role: "admin",
         mode: "remote",
-        username: data.username || u,
-        identity: `管理员 · ${data.username || u}`,
+        username: adminUser,
+        identity: `管理员 · ${adminUser}`,
         token: data.token,
         loginAt: Date.now(),
       });
@@ -293,11 +364,16 @@ export function createAuthManager({ siteConfig, onChange }) {
     if (nextPwd && nextPwd.length < 6) throw new Error("新密码至少需要 6 位");
 
     if (isRemoteMode) {
-      await apiFetch("/api/auth/admin/change-password", {
+      if (!nextPwd) throw new Error("云端后端仅支持修改管理员密码（请填写 10 位以上新密码）");
+      if (nextPwd.length < 10) throw new Error("云端管理员新密码须为 10~128 位");
+      const data = await apiFetch("/api/auth/admin/change-password", {
         method: "POST",
-        body: JSON.stringify({ oldPassword, newUsername: nextUser, newPassword: nextPwd || undefined }),
+        body: JSON.stringify({ currentPassword: oldPassword, newPassword: nextPwd }),
       });
-      saveSession({ ...session, username: nextUser, identity: `管理员 · ${nextUser}` });
+      saveSession({
+        ...session,
+        token: data.token || session.token,
+      });
       return true;
     }
 
@@ -335,12 +411,15 @@ export function createAuthManager({ siteConfig, onChange }) {
         method: "POST",
         body: JSON.stringify({ student_id: studentId, name, password }),
       });
+      remoteStatus.aiEnabled = Boolean(data.student?.ai_enabled);
+      remoteStatus.aiModel = data.student?.ai_model || remoteStatus.aiModel;
       saveSession({
         role: "student",
         mode: "remote",
         studentId: data.student?.student_id || studentId,
         name: data.student?.name || name,
         className: data.student?.class_name || "",
+        usedToday: Number(data.student?.used_today || 0),
         dailyQuota: Number(data.student?.daily_quota ?? policy.defaultDailyQuota),
         identity: `${data.student?.name || name} · ${data.student?.student_id || studentId}`,
         token: data.token,
@@ -404,12 +483,15 @@ export function createAuthManager({ siteConfig, onChange }) {
         method: "POST",
         body: JSON.stringify({ student_id: studentId, password }),
       });
+      remoteStatus.aiEnabled = Boolean(data.student?.ai_enabled);
+      remoteStatus.aiModel = data.student?.ai_model || remoteStatus.aiModel;
       saveSession({
         role: "student",
         mode: "remote",
         studentId: data.student?.student_id || studentId,
         name: data.student?.name || "",
         className: data.student?.class_name || "",
+        usedToday: Number(data.student?.used_today || 0),
         dailyQuota: Number(data.student?.daily_quota ?? policy.defaultDailyQuota),
         identity: `${data.student?.name || studentId} · ${data.student?.student_id || studentId}`,
         token: data.token,
@@ -614,34 +696,92 @@ export function createAuthManager({ siteConfig, onChange }) {
   }
 
   /* ---------- Admin AI Config & Student AI Proxy ---------- */
+  function mapRemoteAiConfig(data) {
+    const enabled = Boolean(data.enabled);
+    const hasKey = Boolean(data.hasKey);
+    const endpoint = data.base_url || data.chat_endpoint || "";
+    const model = data.model || "";
+    const effective = enabled && hasKey && Boolean(endpoint && model);
+    remoteStatus.aiEnabled = effective;
+    remoteStatus.aiModel = model;
+    remoteStatus.aiRequireLogin = true;
+    return {
+      ...policy,
+      aiEnabled: enabled,
+      requireLoginForAi: true,
+      aiEndpoint: endpoint,
+      aiModel: model,
+      systemPrompt: data.system_prompt || DEFAULT_SYSTEM_PROMPT,
+      defaultDailyQuota: Number(data.default_daily_quota ?? policy.defaultDailyQuota),
+      hasKey,
+      keyPreview: data.keyPreview || "",
+      encryptedAtRest: Boolean(data.encryptedAtRest),
+      aiApiKey: "",
+    };
+  }
+
   async function fetchAdminAiConfig() {
     if (isRemoteMode && session?.role === "admin") {
       const data = await apiFetch("/api/admin/ai-config");
-      return { ...policy, ...data, aiApiKey: "" };
+      const mapped = mapRemoteAiConfig(data);
+      policy = {
+        ...policy,
+        aiEnabled: mapped.aiEnabled,
+        requireLoginForAi: true,
+        aiEndpoint: mapped.aiEndpoint,
+        aiModel: mapped.aiModel,
+        defaultDailyQuota: mapped.defaultDailyQuota,
+        systemPrompt: mapped.systemPrompt,
+        aiApiKey: "",
+      };
+      notify();
+      return mapped;
     }
     return { ...policy };
   }
 
   async function saveAdminAiConfig(patch) {
     if (isRemoteMode && session?.role === "admin") {
-      await apiFetch("/api/admin/ai-config", {
+      const payload = {
+        enabled: patch.aiEnabled ? 1 : 0,
+        require_login: 1,
+        base_url: String(patch.aiEndpoint || "").trim(),
+        model: String(patch.aiModel || "").trim(),
+        system_prompt: patch.systemPrompt || "",
+        default_daily_quota: Number(patch.defaultDailyQuota ?? 20),
+      };
+      if (patch.aiApiKey && String(patch.aiApiKey).trim()) {
+        payload.api_key = String(patch.aiApiKey).trim();
+      }
+      const res = await apiFetch("/api/admin/ai-config", {
         method: "PUT",
-        body: JSON.stringify({
-          ai_enabled: patch.aiEnabled ? 1 : 0,
-          require_login: patch.requireLoginForAi ? 1 : 0,
-          endpoint: patch.aiEndpoint,
-          model: patch.aiModel,
-          api_key: patch.aiApiKey || undefined,
-          system_prompt: patch.systemPrompt,
-          default_daily_quota: Number(patch.defaultDailyQuota || 20),
-        }),
+        body: JSON.stringify(payload),
       });
+      const mapped = mapRemoteAiConfig(res);
+      savePolicy({
+        requireLoginForUpload: Boolean(patch.requireLoginForUpload ?? policy.requireLoginForUpload),
+        aiEnabled: mapped.aiEnabled,
+        requireLoginForAi: true,
+        aiEndpoint: mapped.aiEndpoint,
+        aiModel: mapped.aiModel,
+        defaultDailyQuota: mapped.defaultDailyQuota,
+        systemPrompt: mapped.systemPrompt,
+        aiApiKey: "", // Never persist admin API key in browser storage in remote mode
+      });
+      return mapped;
     }
     return savePolicy(patch);
   }
 
   function getAiQuotaInfo() {
     if (session?.role === "admin") return { used: getTodayUsed(getActiveScopeId()), quota: 9999, unlimited: true };
+    if (isRemoteMode && session?.role === "student") {
+      return {
+        used: Number(session.usedToday || 0),
+        quota: Number(session.dailyQuota ?? policy.defaultDailyQuota),
+        unlimited: false,
+      };
+    }
     const id = getActiveScopeId() || "guest";
     const quota = session?.role === "student" ? Number(session.dailyQuota ?? policy.defaultDailyQuota) : policy.defaultDailyQuota;
     return { used: getTodayUsed(id), quota, unlimited: false };
@@ -650,26 +790,26 @@ export function createAuthManager({ siteConfig, onChange }) {
   function getAiRuntime() {
     const localOverride = readJson(localStorage, "aiaadc-ai-cfg-v1", {});
     const hasPersonalKey = Boolean(localOverride.endpoint && localOverride.model && localOverride.apiKey);
-    const hasAdminDirectKey = Boolean(policy.aiEndpoint && policy.aiModel && policy.aiApiKey);
-    const canProxy = isRemoteMode && policy.aiEnabled;
+    const hasAdminDirectKey = !isRemoteMode && Boolean(policy.aiEndpoint && policy.aiModel && policy.aiApiKey);
+    const canProxy = isRemoteMode && remoteStatus.aiEnabled;
     const isLive = canProxy || hasPersonalKey || (policy.aiEnabled && hasAdminDirectKey);
     const modelLabel = hasPersonalKey
       ? `个人 Key · ${localOverride.model}`
       : canProxy
-        ? `学院代理 · ${policy.aiModel || "AI 助教"}`
+        ? `学院代理 · ${remoteStatus.aiModel || policy.aiModel || "AI 助教"}`
         : hasAdminDirectKey
           ? `管理员配置 · ${policy.aiModel}`
           : "";
     return {
-      aiEnabled: policy.aiEnabled,
-      requireLoginForAi: Boolean(policy.requireLoginForAi),
+      aiEnabled: isRemoteMode ? (remoteStatus.loaded ? remoteStatus.aiEnabled : true) : policy.aiEnabled,
+      requireLoginForAi: isRemoteMode ? true : Boolean(policy.requireLoginForAi),
       requireLoginForUpload: Boolean(policy.requireLoginForUpload),
       canUseLive: isLive,
-      mode: hasPersonalKey ? "personal" : canProxy ? "proxy" : hasAdminDirectKey ? "admin-direct" : "prompt-only",
+      mode: hasPersonalKey ? "personal" : isRemoteMode ? "proxy" : hasAdminDirectKey ? "admin-direct" : "prompt-only",
       modelLabel,
       endpoint: hasPersonalKey ? localOverride.endpoint : policy.aiEndpoint || siteConfig?.ai?.endpoint || "",
-      model: hasPersonalKey ? localOverride.model : policy.aiModel || siteConfig?.ai?.model || "",
-      apiKey: hasPersonalKey ? localOverride.apiKey : policy.aiApiKey || "",
+      model: hasPersonalKey ? localOverride.model : remoteStatus.aiModel || policy.aiModel || siteConfig?.ai?.model || "",
+      apiKey: hasPersonalKey ? localOverride.apiKey : isRemoteMode ? "" : policy.aiApiKey || "",
       systemPrompt: policy.systemPrompt || DEFAULT_SYSTEM_PROMPT,
       hasPersonalKey,
     };
@@ -677,31 +817,53 @@ export function createAuthManager({ siteConfig, onChange }) {
 
   async function chatWithAi({ prompt, imageDataUrl = "", docName = "", page = 0 }) {
     const rt = getAiRuntime();
-    if (!rt.aiEnabled && !rt.hasPersonalKey) {
-      throw new Error("管理员已暂时关闭站内 AI 助教，你仍可一键复制提问词与截图发给其他 AI。");
-    }
     if (rt.requireLoginForAi && !session && !rt.hasPersonalKey) {
-      const err = new Error("请先使用学号和姓名登录后再使用 AI 助教");
+      const err = new Error("请先使用学号和密码登录后再使用 AI 助教");
       err.code = "LOGIN_REQUIRED";
       throw err;
+    }
+
+    if (rt.mode === "proxy" && !rt.hasPersonalKey) {
+      if (remoteStatus.loaded && !remoteStatus.aiEnabled) {
+        const err = new Error("NO_LIVE_AI");
+        err.code = "NO_LIVE_AI";
+        throw err;
+      }
+      const qInfo = getAiQuotaInfo();
+      if (!qInfo.unlimited && qInfo.used >= qInfo.quota) {
+        throw new Error(`今日 AI 提问额度已用完（${qInfo.used}/${qInfo.quota}），明天会自动恢复或联系管理员调整。`);
+      }
+      const userContent = imageDataUrl
+        ? [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: imageDataUrl, detail: "auto" } },
+          ]
+        : prompt;
+      const res = await apiFetch("/api/ai/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          messages: [{ role: "user", content: userContent }],
+          stream: false,
+          meta: { docName, page },
+        }),
+      });
+      if (res.quota && session?.role === "student" && !res.quota.unlimited) {
+        saveSession({
+          ...session,
+          usedToday: Number(res.quota.used ?? session.usedToday ?? 0),
+          dailyQuota: Number(res.quota.limit ?? session.dailyQuota ?? policy.defaultDailyQuota),
+        });
+      }
+      return res.reply || res.content || "（未收到有效回复）";
+    }
+
+    if (!rt.aiEnabled && !rt.hasPersonalKey) {
+      throw new Error("管理员已暂时关闭站内 AI 助教，你仍可一键复制提问词与截图发给其他 AI。");
     }
 
     const qInfo = getAiQuotaInfo();
     if (!qInfo.unlimited && !rt.hasPersonalKey && qInfo.used >= qInfo.quota) {
       throw new Error(`今日 AI 提问额度已用完（${qInfo.used}/${qInfo.quota}），明天会自动恢复或联系管理员调整。`);
-    }
-
-    if (rt.mode === "proxy") {
-      const res = await apiFetch("/api/ai/chat", {
-        method: "POST",
-        body: JSON.stringify({
-          prompt,
-          image_data_url: imageDataUrl || undefined,
-          doc_name: docName,
-          page,
-        }),
-      });
-      return res.reply || res.content || "（未收到有效回复）";
     }
 
     if (!rt.endpoint || !rt.model || !rt.apiKey) {
@@ -744,6 +906,7 @@ export function createAuthManager({ siteConfig, onChange }) {
   return {
     getState,
     getActiveScopeId,
+    syncRemoteStatus,
     setupLocalAdmin,
     loginAdmin,
     changeAdminCredentials,

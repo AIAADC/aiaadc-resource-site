@@ -2474,7 +2474,9 @@ function renderAuthModal() {
     $("#authAdmHint").textContent = isSetup
       ? "首次使用：由你自己设定管理员账号与密码（仅以 PBKDF2-SHA256 加盐哈希保存在本机，仓库零明文密码）。"
       : st.isRemoteMode
-        ? "已连接云端认证后端，校验通过后可管理全院名册与共享 AI Key。"
+        ? st.remoteStatus?.hasAdmin === false
+          ? "已连接云端 D1 后端，但尚未初始化管理员账号；请先在本机执行初始化命令创建账号密码。"
+          : "已连接云端认证后端，校验通过后可管理全院名册与加密 AI Key。"
         : `输入管理员账号（${st.localAdminUsername || "已设定"}）与密码登录。`;
   }
 }
@@ -2537,15 +2539,28 @@ async function renderAdminAiSettings() {
   const st = auth.getState();
   const cfg = await auth.fetchAdminAiConfig().catch(() => st.policy);
   if ($("#adminAiEnabledToggle")) $("#adminAiEnabledToggle").checked = Boolean(cfg.aiEnabled ?? cfg.ai_enabled ?? true);
-  if ($("#adminAiRequireLoginToggle")) $("#adminAiRequireLoginToggle").checked = Boolean(cfg.requireLoginForAi ?? cfg.require_login ?? true);
+  if ($("#adminAiRequireLoginToggle")) {
+    $("#adminAiRequireLoginToggle").checked = st.isRemoteMode ? true : Boolean(cfg.requireLoginForAi ?? cfg.require_login ?? true);
+    $("#adminAiRequireLoginToggle").disabled = Boolean(st.isRemoteMode);
+    $("#adminAiRequireLoginToggle").title = st.isRemoteMode ? "云端代理强制登录后调用，防止匿名盗用 API 额度" : "";
+  }
   if ($("#adminAiRequireUploadLoginToggle")) $("#adminAiRequireUploadLoginToggle").checked = Boolean(cfg.requireLoginForUpload ?? true);
   if ($("#adminAiEndpointInput")) $("#adminAiEndpointInput").value = cfg.aiEndpoint || cfg.endpoint || "";
   if ($("#adminAiModelInput")) $("#adminAiModelInput").value = cfg.aiModel || cfg.model || "";
+  if ($("#adminAiKeyInput")) {
+    $("#adminAiKeyInput").placeholder = st.isRemoteMode && cfg.hasKey
+      ? `已加密保存（${cfg.keyPreview || "已配置"}），留空则保持不变`
+      : "sk-...（不会回显或写入仓库）";
+  }
   if ($("#adminAiQuotaInput")) $("#adminAiQuotaInput").value = String(cfg.defaultDailyQuota ?? cfg.default_daily_quota ?? 20);
   if ($("#adminAiSystemPromptInput")) $("#adminAiSystemPromptInput").value = cfg.systemPrompt || cfg.system_prompt || auth.DEFAULT_SYSTEM_PROMPT;
   if ($("#adminAiStatusText")) {
     const rt = auth.getAiRuntime();
-    $("#adminAiStatusText").textContent = rt.canUseLive ? `当前就绪：${rt.modelLabel}` : "当前未填 Key（学生端可一键复制截图+提问词）";
+    $("#adminAiStatusText").textContent = rt.canUseLive
+      ? `当前就绪：${rt.modelLabel}${st.isRemoteMode && cfg.encryptedAtRest ? " · D1 AES-256-GCM 已加密" : ""}`
+      : st.isRemoteMode && cfg.hasKey
+        ? `已保存 Key（${cfg.keyPreview || "****"}），请勾选「开启全站 AI 助教」并保存`
+        : "当前未填 Key（学生端可一键复制截图+提问词）";
   }
 }
 
@@ -2581,7 +2596,9 @@ function renderAdminWorkbench() {
       $("#adminGateDesc").textContent = isSetup
         ? "由你自己命名管理员账号并设置密码。密码仅以加盐 PBKDF2-SHA256 哈希保存在你的浏览器中，GitHub 公开代码里不含任何明文密码。"
         : st.isRemoteMode
-          ? "已连接云端认证后端，请输入管理员账号与密码。"
+          ? st.remoteStatus?.hasAdmin === false
+            ? "已连接云端后端（D1），检测到管理员尚未初始化。请先在本机执行一次性初始化命令设置你的账号和密码。"
+            : "已连接云端认证后端，请输入管理员账号与密码。"
           : "请输入你之前设定的管理员账号和密码（连续输错 5 次将临时锁定 30 秒）。";
     }
     if ($("#adminConfirmWrap")) $("#adminConfirmWrap").hidden = !isSetup;
@@ -2596,7 +2613,16 @@ function renderAdminWorkbench() {
 
   if ($("#adminIdentityLabel")) $("#adminIdentityLabel").textContent = st.session.identity;
   if ($("#adminBackendBadge")) $("#adminBackendBadge").textContent = st.isRemoteMode ? "云端后端模式" : "本机哈希模式";
-  if ($("#adminLoginModeSelect")) $("#adminLoginModeSelect").value = st.policy.studentLoginMode || "format";
+  if ($("#adminLoginModeSelect")) {
+    $("#adminLoginModeSelect").value = st.isRemoteMode ? "roster" : (st.policy.studentLoginMode || "format");
+    $("#adminLoginModeSelect").disabled = Boolean(st.isRemoteMode);
+    $("#adminLoginModeSelect").title = st.isRemoteMode ? "云端后端固定启用严格名册核验" : "";
+  }
+  if ($("#secNewUser")) {
+    $("#secNewUser").disabled = Boolean(st.isRemoteMode);
+    $("#secNewUser").placeholder = st.isRemoteMode ? "云端模式保持原账号" : "留空保持不变";
+  }
+  if ($("#secExportHashBtn")) $("#secExportHashBtn").hidden = Boolean(st.isRemoteMode);
 
   $$("#adminSectionTabs [data-admin-section]").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.adminSection === state.adminSectionTab);
@@ -3819,6 +3845,7 @@ async function boot() {
       renderHomeStudyHub();
       annotations?.refreshScope?.();
       if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
+      if (state.view === "upload" && state.uploadTab === "admin" && !auth.getState().isAdmin) renderAdminWorkbench();
     },
   });
   studyHub = createStudyHub({ getScopeId: () => auth?.getActiveScopeId?.() || "" });
