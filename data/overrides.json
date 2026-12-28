@@ -177,7 +177,7 @@
     "tags": [
       "大三",
       "导航",
-      "纯索引"
+      "双卷v2.1"
     ]
   },
   "Computer-Networks": {
@@ -276,13 +276,13 @@
     ]
   },
   "aiaadc-resource-site": {
-    "title": "AIAADC 资源导航站",
+    "title": "资源导航站（本网站）",
     "grade": "专题",
-    "type": "平台工具",
+    "type": "门户",
     "tags": [
       "导航站",
       "PWA",
-      "开源"
+      "GitHub Pages"
     ]
   }
 }

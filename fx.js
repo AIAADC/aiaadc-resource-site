@@ -29,6 +29,17 @@ export function initFX({ onToggle } = {}) {
   let pointerActive = false;
 
   function resolveInitialState() {
+    try {
+      const raw = localStorage.getItem("aiaadc-ui-prefs-v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && (parsed.fx === "on" || parsed.fx === "off")) {
+          return parsed.fx === "on";
+        }
+      }
+    } catch {
+      // ignore malformed prefs JSON
+    }
     const saved = localStorage.getItem(FX_STORAGE_KEY);
     if (saved === "on" || saved === "off") return saved === "on";
     if (reducedMotionMQ?.matches) return false;
@@ -392,10 +403,32 @@ export function initFX({ onToggle } = {}) {
     { passive: true }
   );
 
-  const themeObserver = new MutationObserver(() => {
-    palette = readCanvasPalette();
+  const themeObserver = new MutationObserver((mutations) => {
+    let paletteDirty = false;
+    let fxDirty = false;
+    for (const m of mutations) {
+      if (m.attributeName === "data-theme" || m.attributeName === "data-palette") {
+        paletteDirty = true;
+      } else if (m.attributeName === "data-fx") {
+        fxDirty = true;
+      }
+    }
+    if (paletteDirty) {
+      palette = readCanvasPalette();
+    }
+    if (fxDirty) {
+      const attrFx = root.dataset.fx;
+      if (attrFx === "on" || attrFx === "off") {
+        const nextEnabled = attrFx === "on";
+        if (nextEnabled !== fxEnabled) {
+          fxEnabled = nextEnabled;
+          syncFXButton();
+          syncCanvasLoop();
+        }
+      }
+    }
   });
-  themeObserver.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  themeObserver.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-palette", "data-fx"] });
 
   reducedMotionMQ?.addEventListener?.("change", () => {
     if (!localStorage.getItem(FX_STORAGE_KEY)) {

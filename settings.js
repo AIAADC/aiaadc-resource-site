@@ -1405,6 +1405,20 @@ export function initSettingsStudio({
     if (pickerEl) pickerEl.hidden = discoveredModels.length === 0;
   }
 
+  function canReuseSavedCloudKey(baseUrl) {
+    if (!cloudConfig?.hasKey) return false;
+    const savedBase = String(cloudConfig?.baseUrl || "").trim();
+    if (!baseUrl) return true;
+    if (!savedBase) return false;
+    try {
+      const a = new URL(sanitizeFallbackBaseUrl(baseUrl));
+      const b = new URL(sanitizeFallbackBaseUrl(savedBase));
+      return a.origin === b.origin;
+    } catch {
+      return false;
+    }
+  }
+
   /* ---------- Actions: Discover Models / Test Text & Vision / Save / Delete / Reset ---------- */
   async function handleDiscoverModels() {
     if (isFetchingModels) return;
@@ -1412,7 +1426,7 @@ export function initSettingsStudio({
     const isCloudScope = st.isAdmin && aiScope === "cloud";
     const baseUrl = formState.baseUrl.trim();
     const apiKey = formState.apiKey.trim();
-    const useSavedKey = Boolean(isCloudScope && !apiKey && cloudConfig?.hasKey);
+    const useSavedKey = Boolean(isCloudScope && !apiKey && canReuseSavedCloudKey(baseUrl));
 
     if (!baseUrl && !useSavedKey) {
       onToast?.("请先填写 API Base URL（或点选上方服务商预设）");
@@ -1420,7 +1434,11 @@ export function initSettingsStudio({
       return;
     }
     if (!apiKey && !useSavedKey) {
-      onToast?.("请先填写 API Key 再读取可用模型");
+      onToast?.(
+        isCloudScope && cloudConfig?.hasKey && baseUrl
+          ? "已更改 API 接口地址，出于安全保护请重新填写新接口对应的 API Key"
+          : "请先填写 API Key 再读取可用模型"
+      );
       mount?.querySelector("#settingsAiKey")?.focus();
       return;
     }
@@ -1495,7 +1513,7 @@ export function initSettingsStudio({
     const baseUrl = formState.baseUrl.trim();
     const apiKey = formState.apiKey.trim();
     const model = formState.model.trim();
-    const useSavedKey = Boolean(isCloudScope && !apiKey && cloudConfig?.hasKey);
+    const useSavedKey = Boolean(isCloudScope && !apiKey && canReuseSavedCloudKey(baseUrl));
 
     if (!baseUrl && !useSavedKey) {
       onToast?.("请先填写 API Base URL");
@@ -1503,7 +1521,11 @@ export function initSettingsStudio({
       return;
     }
     if (!apiKey && !useSavedKey) {
-      onToast?.("请先填写 API Key");
+      onToast?.(
+        isCloudScope && cloudConfig?.hasKey && baseUrl
+          ? "已更改 API 接口地址，出于安全保护请重新填写新接口对应的 API Key"
+          : "请先填写 API Key"
+      );
       mount?.querySelector("#settingsAiKey")?.focus();
       return;
     }
@@ -1617,6 +1639,9 @@ export function initSettingsStudio({
       isSavingAi = true;
       renderAiSection();
       try {
+        const rawQ = String(formState.cloudQuota ?? "").trim();
+        const parsedQ = rawQ === "" ? 20 : Number(rawQ);
+        const safeQuota = Number.isFinite(parsedQ) ? Math.max(0, Math.round(parsedQ)) : 20;
         const payload = {
           enabled: formState.cloudEnabled ? 1 : 0,
           aiEnabled: Boolean(formState.cloudEnabled),
@@ -1631,8 +1656,8 @@ export function initSettingsStudio({
           aiModel: model,
           systemPrompt,
           system_prompt: systemPrompt,
-          defaultDailyQuota: Math.max(0, Number(formState.cloudQuota) || 20),
-          default_daily_quota: Math.max(0, Number(formState.cloudQuota) || 20),
+          defaultDailyQuota: safeQuota,
+          default_daily_quota: safeQuota,
         };
         if (apiKey) {
           payload.apiKey = apiKey;

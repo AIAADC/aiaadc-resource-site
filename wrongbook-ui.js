@@ -13,7 +13,7 @@ import {
   blobToCompressedDataUrl,
   escapeHtml,
   sortWeakPriorityEntries,
-} from "./wrongbook.js";
+} from "./wrongbook.js?v=32";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -1128,7 +1128,11 @@ export function createWrongbookUI({
     reviewState.busy = true;
     renderReviewModal();
     try {
-      await wb.updateEntry(entry.id, { mastery: cleanMastery });
+      const updated = await wb.updateEntry(entry.id, { mastery: cleanMastery });
+      if (!updated) {
+        onToast?.("当前错题已变更或切换了账号，未保存本次评分");
+        return false;
+      }
       reviewState.ratedById.set(entry.id, cleanMastery);
       entry.mastery = cleanMastery;
       onToast?.(`已标记「${WB_MASTERY_LABELS[cleanMastery] || `${cleanMastery}★`}」(${cleanMastery}★)`);
@@ -1479,12 +1483,17 @@ export function createWrongbookUI({
     if (btn) btn.disabled = true;
     if (status) status.textContent = "AI 助教正在分析本题…";
     try {
-      const reply = await auth.chatWithAi({
+      const res = await auth.chatWithAi({
         prompt,
         imageDataUrl: snip,
         docName: uiState.edMeta.docName || title || "错题本",
         page: Number($("#wbEdPage")?.value || 1),
+        stream: false,
       });
+      const reply = typeof res === "string" ? res : String(res?.reply || "");
+      if (!reply.trim()) {
+        throw new Error("模型未返回有效文本内容，请稍后重试");
+      }
       // Parse sections if formatted cleanly, and also preserve full AI explanation
       const mThink = reply.match(/【解题思路】([\s\S]*?)(?=【方法总结】|【避坑感悟】|$)/);
       const mSum = reply.match(/【方法总结】([\s\S]*?)(?=【避坑感悟】|$)/);

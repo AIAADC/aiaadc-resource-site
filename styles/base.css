@@ -792,7 +792,7 @@ html[data-theme="dark"] input[type="url"],
 html[data-theme="dark"] input[type="email"],
 html[data-theme="dark"] input[type="search"]:not(.search-field input):not(.cmd-search-input),
 html[data-theme="dark"] textarea {
-  background: rgba(255, 255, 255, 0.055);
+  background-color: rgba(255, 255, 255, 0.055);
   border-color: rgba(196, 162, 255, 0.22);
   color: #F6F2FE;
 }

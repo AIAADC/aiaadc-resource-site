@@ -1,12 +1,12 @@
-import { SITE_CONFIG } from "./config.js";
-import { initFX } from "./fx.js";
-import { createReader } from "./reader.js?v=31";
-import { createAnnotationManager } from "./annotations.js?v=31";
-import { createAuthManager } from "./auth.js?v=31";
-import { createStudyHub } from "./study-hub.js";
-import { createWrongbookManager } from "./wrongbook.js";
-import { createWrongbookUI } from "./wrongbook-ui.js";
-import { initSettingsStudio, applySavedUiPrefs, THEME_PALETTES } from "./settings.js?v=31";
+import { SITE_CONFIG } from "./config.js?v=32";
+import { initFX } from "./fx.js?v=32";
+import { createReader } from "./reader.js?v=32";
+import { createAnnotationManager } from "./annotations.js?v=32";
+import { createAuthManager } from "./auth.js?v=32";
+import { createStudyHub } from "./study-hub.js?v=32";
+import { createWrongbookManager } from "./wrongbook.js?v=32";
+import { createWrongbookUI } from "./wrongbook-ui.js?v=32";
+import { initSettingsStudio, applySavedUiPrefs, THEME_PALETTES } from "./settings.js?v=32";
 
 /* ---------- Bespoke Duotone SVG Icon Registry (Zero Emojis / Wireframes) ---------- */
 const ICONS = {
@@ -808,11 +808,25 @@ function getReaderLaunchSamples() {
   return samples;
 }
 
+let activeLocalBlobUrl = "";
+function revokeLocalBlobUrl(keepUrl = "") {
+  if (activeLocalBlobUrl && activeLocalBlobUrl !== keepUrl) {
+    try {
+      URL.revokeObjectURL(activeLocalBlobUrl);
+    } catch {
+      // ignore
+    }
+    activeLocalBlobUrl = "";
+  }
+}
+
 function showReaderLaunchpad() {
   if (!reader) return;
+  revokeLocalBlobUrl();
   state.currentReaderFile = null;
   document.body.classList.remove("is-reader-zen");
   reader?.exitSplitCompare?.({ refit: false });
+  annotations?.stopAiGeneration?.({ silent: true });
   annotations?.toggleRibbon?.(false);
   annotations?.closePanel?.();
   syncReaderFavBtn();
@@ -823,6 +837,8 @@ function showReaderLaunchpad() {
     onOpenLocal: (localFile) => {
       const ext = (localFile.name.split(".").pop() || "").toLowerCase();
       const blobUrl = URL.createObjectURL(localFile);
+      revokeLocalBlobUrl(blobUrl);
+      activeLocalBlobUrl = blobUrl;
       openInReader(
         {
           name: localFile.name,
@@ -842,8 +858,11 @@ function showReaderLaunchpad() {
   });
 }
 
-function openInReader(file, siblings = null, returnContext = null, { initialPage } = {}) {
+function openInReader(file, siblings = null, returnContext = null, { initialPage, updateHash = true } = {}) {
   if (!file || !reader) return;
+  if (!file.isLocal || file.rawUrl !== activeLocalBlobUrl) {
+    revokeLocalBlobUrl(file.isLocal ? file.rawUrl : "");
+  }
   if (returnContext) {
     state.readerReturn = returnContext;
   } else if (state.activeView !== "reader") {
@@ -898,7 +917,7 @@ function openInReader(file, siblings = null, returnContext = null, { initialPage
   }
 
   navigateTo("reader", {
-    updateHash: true,
+    updateHash,
     readerFile: file,
     scrollTop: true,
   });
@@ -1364,8 +1383,10 @@ function navigateTo(
   document.body.classList.remove("is-reader-zen");
   if (view !== "reader") {
     reader?.exitSplitCompare?.({ refit: false });
+    annotations?.stopAiGeneration?.({ silent: true });
     annotations?.toggleRibbon?.(false);
     annotations?.closePanel?.();
+    if (activeLocalBlobUrl) revokeLocalBlobUrl();
   }
   closeMobileReaderSheet();
   closeMobileSearch();
@@ -1427,7 +1448,7 @@ function navigateTo(
   } else if (view === "wrongbook") {
     wbUI?.render?.();
     if (shareId) wbUI?.openSharedWrongbook?.(shareId);
-    else if (shareId === "") wbUI?.exitSharedMode?.();
+    else wbUI?.exitSharedMode?.();
   } else if (view === "wall") {
     renderWall();
     syncPublicWallNotesOnce();
@@ -1489,7 +1510,12 @@ function applyHashRoute() {
     const matched = state.files.find((f) => f.repo === repo && f.path === path);
     if (matched) {
       const pgNum = Number(params.get("page") || 0) || undefined;
-      openInReader(matched, null, { view: "explorer", repo, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" }, { initialPage: pgNum });
+      openInReader(
+        matched,
+        null,
+        { view: "explorer", repo, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" },
+        { initialPage: pgNum, updateHash: false }
+      );
       return;
     }
     navigateTo("explorer", { repo, updateHash: false });
@@ -2526,7 +2552,7 @@ function renderExams() {
       <div class="exam-progress-head">
         <div>
           <strong>${totalCount} 套双卷刷题进度打卡</strong>
-          <span class="muted-small tabular-nums" style="margin-left:8px">已刷完 ${doneCount} / ${totalCount} 套 · 刷题中 ${doingCount} 套 · 完成度 ${pct}%</span>
+          <span class="muted-small tabular-nums" style="margin-left:8px">已吃透 ${doneCount} / ${totalCount} 套 · 刷题中 ${doingCount} 套 · 完成度 ${pct}%</span>
         </div>
         <span class="exam-progress-pct">${pct}%</span>
       </div>
@@ -2537,7 +2563,7 @@ function renderExams() {
         <button class="pill${state.examStatus === "all" ? " is-active" : ""}" type="button" data-exam-status="all" aria-pressed="${state.examStatus === "all" ? "true" : "false"}">全部 ${totalCount}</button>
         <button class="pill${state.examStatus === "todo" ? " is-active" : ""}" type="button" data-exam-status="todo" aria-pressed="${state.examStatus === "todo" ? "true" : "false"}">未刷 ${todoCount}</button>
         <button class="pill${state.examStatus === "doing" ? " is-active" : ""}" type="button" data-exam-status="doing" aria-pressed="${state.examStatus === "doing" ? "true" : "false"}">刷题中 ${doingCount}</button>
-        <button class="pill${state.examStatus === "done" ? " is-active" : ""}" type="button" data-exam-status="done" aria-pressed="${state.examStatus === "done" ? "true" : "false"}">已刷完 ${doneCount}</button>
+        <button class="pill${state.examStatus === "done" ? " is-active" : ""}" type="button" data-exam-status="done" aria-pressed="${state.examStatus === "done" ? "true" : "false"}">已吃透 ${doneCount}</button>
       </div>
     `;
   }
@@ -3632,7 +3658,12 @@ async function renderAdminAiSettings() {
   }
   if ($("#adminAiRequireUploadLoginToggle")) $("#adminAiRequireUploadLoginToggle").checked = Boolean(cfg.requireLoginForUpload ?? true);
   if ($("#adminAiProtocol")) $("#adminAiProtocol").value = cfg.protocol || cfg.aiProtocol || "openai-chat";
-  if ($("#adminAiEndpointInput")) $("#adminAiEndpointInput").value = cfg.baseUrl || cfg.base_url || cfg.aiEndpoint || cfg.endpoint || "";
+  if ($("#adminAiEndpointInput")) {
+    const savedBase = cfg.baseUrl || cfg.base_url || cfg.aiEndpoint || cfg.endpoint || "";
+    $("#adminAiEndpointInput").value = savedBase;
+    $("#adminAiEndpointInput").dataset.savedBaseUrl = savedBase;
+    $("#adminAiEndpointInput").dataset.hasSavedKey = cfg.hasKey ? "1" : "0";
+  }
   if ($("#adminAiModelInput")) $("#adminAiModelInput").value = cfg.model || cfg.aiModel || "";
   if ($("#adminAiKeyInput")) {
     $("#adminAiKeyInput").placeholder = st.isRemoteMode && cfg.hasKey
@@ -4141,15 +4172,15 @@ function bindEvents() {
         active.click();
       }
     } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
       if (searchPop && !searchPop.hidden) {
-        e.stopPropagation();
         closeSearchPopover();
       } else if (searchInput.value) {
         searchInput.value = "";
         if ($("#globalSearchClear")) $("#globalSearchClear").hidden = true;
-      } else {
-        searchInput.blur();
       }
+      searchInput.blur();
     }
   });
 
@@ -4728,10 +4759,12 @@ function bindEvents() {
 
   $("#rosterBulkImportBtn")?.addEventListener("click", async () => {
     try {
-      const cnt = await auth.importStudentsCsv($("#rosterBulkInput")?.value || "");
+      const res = await auth.importStudentsCsv($("#rosterBulkInput")?.value || "");
+      const cnt = typeof res === "number" ? res : Number(res?.total || 0);
+      const skipMsg = res?.skipped ? `（跳过 ${res.skipped} 行无效数据）` : "";
       if ($("#rosterBulkInput")) $("#rosterBulkInput").value = "";
       renderAdminRoster();
-      showToast(`成功导入 ${cnt} 名学生`);
+      showToast(`成功导入/更新 ${cnt} 名学生${skipMsg}`);
     } catch (err) {
       showToast(err.message);
     }
@@ -4742,9 +4775,11 @@ function bindEvents() {
     if (!file) return;
     try {
       const text = await file.text();
-      const cnt = await auth.importStudentsCsv(text);
+      const res = await auth.importStudentsCsv(text);
+      const cnt = typeof res === "number" ? res : Number(res?.total || 0);
+      const skipMsg = res?.skipped ? `（跳过 ${res.skipped} 行无效数据）` : "";
       renderAdminRoster();
-      showToast(`已从 CSV 导入 ${cnt} 名学生`);
+      showToast(`已从 CSV 导入/更新 ${cnt} 名学生${skipMsg}`);
     } catch (err) {
       showToast(err.message);
     } finally {
@@ -4805,6 +4840,21 @@ function bindEvents() {
     showToast(`已选用模型：${picked}`);
   });
 
+  function canAdminReuseSavedKey(baseUrl) {
+    const epEl = $("#adminAiEndpointInput");
+    const hasSavedKey = epEl?.dataset?.hasSavedKey === "1";
+    const savedBase = String(epEl?.dataset?.savedBaseUrl || "").trim();
+    if (!hasSavedKey) return false;
+    if (!baseUrl) return true;
+    if (!savedBase) return false;
+    try {
+      const norm = (u) => new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(u) ? u : `https://${u}`);
+      return norm(baseUrl).origin === norm(savedBase).origin;
+    } catch {
+      return false;
+    }
+  }
+
   $("#adminFetchModelsBtn")?.addEventListener("click", async () => {
     const btn = $("#adminFetchModelsBtn");
     const selectEl = $("#adminDiscoveredModels");
@@ -4813,11 +4863,16 @@ function bindEvents() {
     const protocol = $("#adminAiProtocol")?.value || "openai-chat";
     const baseUrl = $("#adminAiEndpointInput")?.value.trim() || "";
     const apiKey = $("#adminAiKeyInput")?.value.trim() || "";
-    const useSavedKey = Boolean(st.isRemoteMode && !apiKey);
+    const useSavedKey = Boolean(st.isRemoteMode && !apiKey && canAdminReuseSavedKey(baseUrl));
 
     if (!baseUrl && !useSavedKey) {
       showToast("请先填写 AI Base URL");
       $("#adminAiEndpointInput")?.focus();
+      return;
+    }
+    if (!apiKey && !useSavedKey) {
+      showToast("已修改 API 接口地址或尚未保存密钥，请填写新接口对应的 API Key");
+      $("#adminAiKeyInput")?.focus();
       return;
     }
     if (typeof auth.discoverAiModels !== "function") {
@@ -4864,7 +4919,9 @@ function bindEvents() {
     const baseUrl = $("#adminAiEndpointInput")?.value.trim() || "";
     const model = $("#adminAiModelInput")?.value.trim() || "";
     const systemPrompt = $("#adminAiSystemPromptInput")?.value.trim() || auth.DEFAULT_SYSTEM_PROMPT;
-    const quota = Math.max(0, Number($("#adminAiQuotaInput")?.value || 20));
+    const rawQuotaStr = String($("#adminAiQuotaInput")?.value ?? "").trim();
+    const parsedQuota = rawQuotaStr === "" ? 20 : Number(rawQuotaStr);
+    const quota = Number.isFinite(parsedQuota) ? Math.max(0, Math.round(parsedQuota)) : 20;
     const enabled = Boolean($("#adminAiEnabledToggle")?.checked);
     const patch = {
       enabled: enabled ? 1 : 0,
@@ -4914,11 +4971,16 @@ function bindEvents() {
     const baseUrl = $("#adminAiEndpointInput")?.value.trim() || "";
     const model = $("#adminAiModelInput")?.value.trim() || "";
     const apiKey = $("#adminAiKeyInput")?.value.trim() || "";
-    const useSavedKey = Boolean(st.isRemoteMode && !apiKey);
+    const useSavedKey = Boolean(st.isRemoteMode && !apiKey && canAdminReuseSavedKey(baseUrl));
 
     if (!model) {
       showToast("请先选择或填写模型名称");
       $("#adminAiModelInput")?.focus();
+      return;
+    }
+    if (!apiKey && !useSavedKey) {
+      showToast("已修改 API 接口地址或尚未保存密钥，请填写新接口对应的 API Key");
+      $("#adminAiKeyInput")?.focus();
       return;
     }
     if (btn) {
@@ -5235,6 +5297,10 @@ function bindEvents() {
         closeShortcutsModal();
         return;
       }
+      if ($("#authModal") && !$("#authModal").hidden) {
+        closeAuthModal();
+        return;
+      }
       if (wbUI?.closeTopModal?.()) return;
       if ($("#annoPinDialog")) {
         $("#annoPinDialog").remove();
@@ -5242,10 +5308,6 @@ function bindEvents() {
       }
       if ($("#annoExitModal")) {
         $("#exitStay")?.click();
-        return;
-      }
-      if ($("#authModal") && !$("#authModal").hidden) {
-        closeAuthModal();
         return;
       }
       if ($("#mobileReaderSheet") && !$("#mobileReaderSheet").hidden) {
@@ -5352,23 +5414,37 @@ async function boot() {
     },
   });
 
+  let lastAuthIdentityKey = null;
   auth = createAuthManager({
     siteConfig: SITE_CONFIG,
     onChange: () => {
+      const st = auth.getState();
+      const nextIdentityKey = `${auth.getActiveScopeId?.() || "guest"}|${st.session?.role || ""}|${Boolean(st.session?.token)}`;
+      const identityChanged = lastAuthIdentityKey !== null && nextIdentityKey !== lastAuthIdentityKey;
+      lastAuthIdentityKey = nextIdentityKey;
+
       syncAccountButton();
       renderUploadLoginGate();
       renderMySubmissions();
-      state.studyHubTabExplicit = false;
-      renderHomeStudyHub();
-      renderExams();
-      annotations?.refreshScope?.();
-      annotations?.rerenderAi?.();
-      wb?.refreshScope?.();
+      if (identityChanged) {
+        state.studyHubTabExplicit = false;
+        renderHomeStudyHub();
+        renderExams();
+        syncReaderFavBtn();
+        annotations?.refreshScope?.();
+        wb?.refreshScope?.();
+      } else {
+        annotations?.rerenderAi?.();
+      }
       settingsStudio?.refresh?.();
       if ($("#authModal") && !$("#authModal").hidden) renderAuthModal();
-      if (state.activeView === "upload" && state.uploadTab === "admin" && !auth.getState().isAdmin) renderAdminWorkbench();
+      if (state.activeView === "upload" && state.uploadTab === "admin" && !st.isAdmin) renderAdminWorkbench();
     },
   });
+  {
+    const initSt = auth.getState();
+    lastAuthIdentityKey = `${auth.getActiveScopeId?.() || "guest"}|${initSt.session?.role || ""}|${Boolean(initSt.session?.token)}`;
+  }
 
   settingsStudio = initSettingsStudio({
     auth,

@@ -14,7 +14,7 @@ const gradeRules = [
   [/junior|computer-networks|sensor|electric-machines|microcomputers|automatic-control-$|pattern-recognition/i, "大三"],
   [/sophomore|circuit|numerical|complex|signals|data-structure|artificial|analog|automatic|foundation|discrete|digital/i, "大二"],
   [/freshman|wjf|linear|probability|c-programming/i, "大一"],
-  [/presentation|note|student-projects|resource-site/i, "专题"],
+  [/presentation|note|student-projects|resource-site|^\.github$/i, "专题"],
 ];
 
 const typeRules = [
@@ -22,7 +22,7 @@ const typeRules = [
   [/note/i, "笔记"],
   [/presentation/i, "分享会"],
   [/student-projects/i, "项目"],
-  [/resource-site/i, "平台工具"],
+  [/resource-site|^\.github$/i, "门户"],
 ];
 
 const titleMap = new Map([
@@ -34,6 +34,7 @@ const titleMap = new Map([
   ["Resources-for-freshman-in-AIA", "大一课程资源总仓"],
   ["Resources-for-sophomore-in-AIA", "大二课程资源总仓"],
   ["Resources-for-junior-in-AIA", "大三课程资源总仓"],
+  [".github", "组织主页与治理规范"],
 ]);
 
 function inferByRules(name, rules, fallback) {
@@ -72,7 +73,7 @@ async function fetchRepos() {
     page += 1;
   }
 
-  return repos.filter((repo) => repo.name !== ".github");
+  return repos;
 }
 
 async function fetchWithRetry(url, attempts = 4) {
@@ -98,12 +99,15 @@ async function fetchWithRetry(url, attempts = 4) {
   throw lastError;
 }
 
-async function readExisting() {
+async function readExistingDoc() {
   try {
     const json = JSON.parse(await readFile(dataFile, "utf8"));
-    return new Map((json.resources || []).map((item) => [item.name, item]));
+    return {
+      stats: json.stats || {},
+      list: Array.isArray(json.resources) ? json.resources : [],
+    };
   } catch {
-    return new Map();
+    return { stats: {}, list: [] };
   }
 }
 
@@ -115,29 +119,98 @@ async function readOverrides() {
   }
 }
 
-const existing = await readExisting();
+const existingDoc = await readExistingDoc();
+const existingByName = new Map(existingDoc.list.map((item) => [item.name, item]));
+const existingSplitsByGithubRepo = new Map();
+for (const item of existingDoc.list) {
+  const gh = item.githubRepo || item.name;
+  if (gh !== item.name) {
+    if (!existingSplitsByGithubRepo.has(gh)) existingSplitsByGithubRepo.set(gh, []);
+    existingSplitsByGithubRepo.get(gh).push(item);
+  }
+}
+
 const overrides = await readOverrides();
 const repos = await fetchRepos();
-const resources = repos.map((repo) => {
-  const previous = existing.get(repo.name) || {};
+const resources = [];
+
+for (const repo of repos) {
+  const branch = repo.default_branch || "main";
+  const splits = existingSplitsByGithubRepo.get(repo.name);
+
+  // Preserve split virtual courses (e.g., Physics-1 / Physics-2) with live GitHub metadata
+  if (splits?.length) {
+    for (const prevSplit of splits) {
+      resources.push({
+        ...prevSplit,
+        githubRepo: repo.name,
+        defaultBranch: branch,
+        githubUrl: repo.html_url || prevSplit.githubUrl,
+        zipUrl: `https://github.com/${org}/${repo.name}/archive/refs/heads/${branch}.zip`,
+        uploadUrl: `https://github.com/${org}/${repo.name}/upload/${branch}`,
+        issuesUrl: `https://github.com/${org}/${repo.name}/issues/new`,
+        updatedAt: repo.pushed_at || repo.updated_at || prevSplit.updatedAt,
+        stars: repo.stargazers_count || 0,
+        forks: repo.forks_count || 0,
+      });
+    }
+    continue;
+  }
+
+  const previous = existingByName.get(repo.name) || {};
   const override = overrides[repo.name] || {};
-  return {
+  const diskMB =
+    previous.diskMB !== undefined
+      ? previous.diskMB
+      : Math.round(((repo.size || 0) / 1024) * 10) / 10;
+
+  resources.push({
+    ...previous,
     name: repo.name,
-    title: override.title || previous.title || titleFromName(repo),
-    description: override.description || repo.description || previous.description || "课程资料整理仓库",
-    grade: override.grade || previous.grade || inferByRules(repo.name, gradeRules, "专题"),
-    type: override.type || previous.type || inferByRules(repo.name, typeRules, "课程资料"),
-    tags: override.tags?.length
-      ? override.tags
-      : previous.tags?.length
-        ? previous.tags
+    githubRepo: previous.githubRepo || repo.name,
+    title: previous.title || override.title || titleFromName(repo),
+    description: previous.description || override.description || repo.description || "课程资料整理仓库",
+    grade: previous.grade || override.grade || inferByRules(repo.name, gradeRules, "专题"),
+    type: previous.type || override.type || inferByRules(repo.name, typeRules, "课程资料"),
+    tags: previous.tags?.length
+      ? previous.tags
+      : override.tags?.length
+        ? override.tags
         : tagsFromRepo(repo),
-    githubUrl: repo.html_url,
+    defaultBranch: branch,
+    githubUrl: repo.html_url || `https://github.com/${org}/${repo.name}`,
+    zipUrl: `https://github.com/${org}/${repo.name}/archive/refs/heads/${branch}.zip`,
+    uploadUrl: `https://github.com/${org}/${repo.name}/upload/${branch}`,
+    issuesUrl: `https://github.com/${org}/${repo.name}/issues/new`,
     mirrorUrl: override.mirrorUrl ?? previous.mirrorUrl ?? "",
-    updatedAt: repo.updated_at,
+    updatedAt: repo.pushed_at || repo.updated_at || previous.updatedAt || "",
     stars: repo.stargazers_count || 0,
-  };
-});
+    forks: repo.forks_count || 0,
+    fileCount: previous.fileCount ?? 0,
+    totalBytes: previous.totalBytes ?? 0,
+    diskMB,
+    hasReleases: Boolean(previous.hasReleases ?? (previous.releases?.length > 0)),
+    releases: Array.isArray(previous.releases) ? previous.releases : [],
+    topDirs: Array.isArray(previous.topDirs) ? previous.topDirs : [],
+    highlights: Array.isArray(previous.highlights) ? previous.highlights : [],
+  });
+}
+
+const typeRank = { 总仓: 0, 课程资料: 1, 笔记: 2, 分享会: 3, 项目: 4, 门户: 5 };
+resources.sort(
+  (a, b) =>
+    (typeRank[a.type] ?? 9) - (typeRank[b.type] ?? 9) ||
+    (b.stars || 0) - (a.stars || 0) ||
+    a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+);
+
+const totalStars = repos.reduce((sum, r) => sum + Number(r.stargazers_count || 0), 0);
+const stats = {
+  ...existingDoc.stats,
+  repos: repos.length,
+  courseEntries: resources.length,
+  stars: totalStars,
+};
 
 await writeFile(
   dataFile,
@@ -145,6 +218,7 @@ await writeFile(
     {
       generatedAt: new Date().toISOString(),
       source: `https://github.com/${org}`,
+      stats,
       resources,
     },
     null,
@@ -153,4 +227,4 @@ await writeFile(
   "utf8"
 );
 
-console.log(`Updated ${resources.length} resources in ${dataFile}`);
+console.log(`Updated ${resources.length} course entries (${repos.length} repos) in ${dataFile}`);

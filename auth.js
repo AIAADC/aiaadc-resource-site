@@ -144,9 +144,9 @@ const DEFAULT_POLICY = {
 };
 
 const VALID_PROTOCOL_IDS = new Set(AI_PROTOCOLS.map((p) => p.id));
-const VERSION_SEGMENT_RE = /\/v\d+(?:(?:alpha|beta)\d*)?$/i;
+const VERSION_SEGMENT_RE = /(?:\/v\d+(?:(?:alpha|beta|preview)\d*)?|\/openai)$/i;
 const VISION_MODEL_RE =
-  /(gpt-4o|gpt-4\.1|gpt-4-vision|gpt-5|chatgpt-4o|o1|o3|o4|claude-3|claude-4|claude-sonnet|claude-opus|claude-haiku|gemini-|qwen.*vl|qvq|glm-4v|glm-4\.5v|glm-4\.6v|internvl|pixtral|llava|minicpm-v|step-1v|doubao.*vision|vision|\bvl\b|-vl)/i;
+  /(gpt-4o|gpt-4\.1|gpt-4-vision|gpt-5|chatgpt-4o|(?:^|[-_/])o[134](?:$|[-_.])|claude-3|claude-4|claude-sonnet|claude-opus|claude-haiku|gemini-|qwen.*vl|qvq|glm-4v|glm-4\.5v|glm-4\.6v|internvl|pixtral|llava|minicpm-v|step-1v|doubao.*vision|vision|\bvl\b|-vl)/i;
 const NON_VISION_MODEL_RE = /(embedding|embed-|tts-|whisper|dall-e|moderation|rerank|bge-)/i;
 
 /* ==========================================================================
@@ -267,7 +267,18 @@ export function normalizeAiEndpoint(baseUrl, protocol = "openai-chat", model = "
     return `${prefix}${pathname}${suffix}${search}`;
   }
 
-  // gemini-native
+  // gemini-native (strip ?alt=sse on non-streaming :generateContent so pasted stream URLs don't 400)
+  const cleanGeminiSearch = (() => {
+    if (!search) return "";
+    try {
+      const sp = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+      if (String(sp.get("alt") || "").toLowerCase() === "sse") sp.delete("alt");
+      const out = sp.toString();
+      return out ? `?${out}` : "";
+    } catch {
+      return search;
+    }
+  })();
   const cleanModel = String(model || "").trim().replace(/^models\//i, "");
   const modelSeg = cleanModel ? encodeURIComponent(cleanModel) : "{model}";
 
@@ -275,14 +286,14 @@ export function normalizeAiEndpoint(baseUrl, protocol = "openai-chat", model = "
   if (existingGeminiMatch) {
     const basePart = existingGeminiMatch[1];
     const targetSeg = cleanModel ? encodeURIComponent(cleanModel) : existingGeminiMatch[2];
-    return `${prefix}${basePart}/models/${targetSeg}:generateContent${search}`;
+    return `${prefix}${basePart}/models/${targetSeg}:generateContent${cleanGeminiSearch}`;
   }
 
   pathname = stripKnownEndpointSuffix(pathname);
   const suffix = VERSION_SEGMENT_RE.test(pathname)
     ? `/models/${modelSeg}:generateContent`
     : `/v1beta/models/${modelSeg}:generateContent`;
-  return `${prefix}${pathname}${suffix}${search}`;
+  return `${prefix}${pathname}${suffix}${cleanGeminiSearch}`;
 }
 
 /**
@@ -522,7 +533,20 @@ function isCorsOrNetworkError(err) {
   return /failed to fetch|networkerror|load failed|cors|net::err/i.test(String(err.message || ""));
 }
 
-function formatUpstreamHttpError(status, rawText, resolvedUrl = "") {
+function scrubDirectSecret(text, apiKey = "") {
+  let out = String(text || "");
+  const k = String(apiKey || "").trim();
+  if (k && k.length >= 6) {
+    out = out.split(k).join("[REDACTED]");
+  }
+  out = out
+    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, "sk-***")
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "AIza***")
+    .replace(/([?&]key=)[^&\s]+/gi, "$1***");
+  return out;
+}
+
+function formatUpstreamHttpError(status, rawText, resolvedUrl = "", apiKey = "") {
   let detail = "";
   try {
     const parsed = JSON.parse(rawText);
@@ -535,12 +559,14 @@ function formatUpstreamHttpError(status, rawText, resolvedUrl = "") {
   } catch {
     detail = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 160);
   }
-  const suffix = detail ? `：${String(detail).slice(0, 180)}` : "";
+  const safeDetail = scrubDirectSecret(detail, apiKey);
+  const safeUrl = scrubDirectSecret(resolvedUrl, apiKey);
+  const suffix = safeDetail ? `：${String(safeDetail).slice(0, 180)}` : "";
   if (status === 401 || status === 403) {
     return `鉴权失败 (HTTP ${status})，请检查 API Key 是否正确或权限是否足够${suffix}`;
   }
   if (status === 404) {
-    return `接口路径不存在 (HTTP 404)${resolvedUrl ? ` [${resolvedUrl}]` : ""}，请检查协议类型、Base URL 或模型名是否正确${suffix}`;
+    return `接口路径不存在 (HTTP 404)${safeUrl ? ` [${safeUrl}]` : ""}，请检查协议类型、Base URL 或模型名是否正确${suffix}`;
   }
   if (status === 429) {
     return `请求频次超限或额度不足 (HTTP 429)${suffix}`;
@@ -706,7 +732,7 @@ function createThinkStreamSplitter() {
  * schema or any of the 4 direct upstream protocols.
  * Returns `null` if `payload` is incomplete/non-JSON (for multi-line framing).
  */
-export function parseSseDataPayload(payload, protocol = "normalized") {
+export function parseSseDataPayload(payload, protocol = "normalized", eventName = "") {
   const raw = String(payload ?? "").trim();
   if (!raw) return { delta: "", reasoningDelta: "", done: false, error: "", quota: null };
   if (raw === "[DONE]") return { delta: "", reasoningDelta: "", done: true, error: "", quota: null };
@@ -730,7 +756,7 @@ export function parseSseDataPayload(payload, protocol = "normalized") {
   };
 
   if (protocol === "normalized") {
-    const err = extractErr(json.error);
+    const err = extractErr(json.error) || (eventName === "error" ? extractErr(json) || "上游流式响应出错" : "");
     const delta = typeof json.delta === "string" ? json.delta : "";
     const reasoningDelta = typeof json.reasoningDelta === "string" ? json.reasoningDelta : "";
     return { delta, reasoningDelta, done: Boolean(json.done), error: err, quota };
@@ -763,8 +789,13 @@ export function parseSseDataPayload(payload, protocol = "normalized") {
         delta += choice.text;
       }
       for (const key of ["reasoning_content", "reasoning", "thinking"]) {
-        const val = d[key] ?? choice[key];
-        if (typeof val === "string" && val) {
+        const val =
+          typeof d[key] === "string" && d[key]
+            ? d[key]
+            : typeof choice[key] === "string" && choice[key]
+              ? choice[key]
+              : "";
+        if (val) {
           reasoningDelta += val;
           break;
         }
@@ -774,7 +805,7 @@ export function parseSseDataPayload(payload, protocol = "normalized") {
       if (typeof json.reasoningDelta === "string") reasoningDelta += json.reasoningDelta;
     }
   } else if (proto === "openai-responses") {
-    const evType = String(json.type || "");
+    const evType = String(json.type || eventName || "");
     if (evType === "response.output_text.delta") {
       if (typeof json.delta === "string") delta += json.delta;
     } else if (
@@ -797,12 +828,26 @@ export function parseSseDataPayload(payload, protocol = "normalized") {
       error = extractErr(json.error);
     }
   } else if (proto === "anthropic-messages") {
-    const evType = String(json.type || "");
-    if (evType === "content_block_delta") {
+    const evType = String(json.type || eventName || "");
+    if (evType === "content_block_start") {
+      const blk = json.content_block;
+      if (blk?.type === "text" && typeof blk.text === "string" && blk.text) {
+        delta += blk.text;
+      } else if (blk?.type === "thinking") {
+        const t = typeof blk.thinking === "string" ? blk.thinking : typeof blk.text === "string" ? blk.text : "";
+        if (t) reasoningDelta += t;
+      }
+    } else if (evType === "content_block_delta") {
       if (json.delta?.type === "text_delta" && typeof json.delta.text === "string") {
         delta += json.delta.text;
-      } else if (json.delta?.type === "thinking_delta" && typeof json.delta.thinking === "string") {
-        reasoningDelta += json.delta.thinking;
+      } else if (json.delta?.type === "thinking_delta") {
+        const t =
+          typeof json.delta.thinking === "string"
+            ? json.delta.thinking
+            : typeof json.delta.text === "string"
+              ? json.delta.text
+              : "";
+        if (t) reasoningDelta += t;
       }
     } else if (evType === "message_stop") {
       done = true;
@@ -848,6 +893,7 @@ export async function consumeSseStream(
   let aborted = false;
   let lineBuf = "";
   let pendingData = "";
+  let currentEventName = "";
   let streamDone = false;
 
   const emitReasoning = (chunk) => {
@@ -891,7 +937,7 @@ export async function consumeSseStream(
 
   const processDataPayload = (payload) => {
     const candidate = pendingData ? `${pendingData}\n${payload}` : payload;
-    const parsed = parseSseDataPayload(candidate, protocol);
+    const parsed = parseSseDataPayload(candidate, protocol, currentEventName);
     if (parsed === null) {
       pendingData = candidate;
       return;
@@ -904,13 +950,18 @@ export async function consumeSseStream(
     const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
     if (!line) {
       if (pendingData) {
-        const parsed = parseSseDataPayload(pendingData, protocol);
+        const parsed = parseSseDataPayload(pendingData, protocol, currentEventName);
         pendingData = "";
         if (parsed) handleParsedEvent(parsed);
       }
+      currentEventName = "";
       return;
     }
     if (line.startsWith(":")) return;
+    if (line.startsWith("event:")) {
+      currentEventName = line.slice(6).trim();
+      return;
+    }
     if (line.startsWith("data:")) {
       const payload = line.slice(5).trimStart();
       processDataPayload(payload);
@@ -1262,8 +1313,9 @@ function randomSaltHex(len = 16) {
   return bufToHex(arr);
 }
 
-async function hashPassword(password, saltHex, iterations = 120000) {
-  if (crypto?.subtle?.importKey) {
+async function hashPassword(password, saltHex, iterations = 120000, forcedScheme = "") {
+  const wantSha256 = forcedScheme === "sha256" || !crypto?.subtle?.importKey;
+  if (!wantSha256 && crypto?.subtle?.importKey) {
     const enc = new TextEncoder();
     const keyMat = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits(
@@ -1273,18 +1325,34 @@ async function hashPassword(password, saltHex, iterations = 120000) {
     );
     return `pbkdf2$${iterations}$${saltHex}$${bufToHex(bits)}`;
   }
-  // Safe fallback for rare non-HTTPS dev contexts
-  const enc = new TextEncoder();
-  const data = enc.encode(`${saltHex}:${password}`);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return `sha256$1$${saltHex}$${bufToHex(digest)}`;
+  if (crypto?.subtle?.digest) {
+    const enc = new TextEncoder();
+    const data = enc.encode(`${saltHex}:${password}`);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    return `sha256$1$${saltHex}$${bufToHex(digest)}`;
+  }
+  // Pure-JS FNV-1a salted fallback for rare insecure LAN HTTP contexts where crypto.subtle is absent
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  const input = `${saltHex}:${password}`;
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  return `fnv1a$1$${saltHex}$${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
 }
 
 async function verifyPassword(password, storedHash) {
   const parts = String(storedHash || "").split("$");
   if (parts.length !== 4) return false;
-  const [, iterStr, saltHex] = parts;
-  const computed = await hashPassword(password, saltHex, Number(iterStr) || 120000);
+  const [scheme, iterStr, saltHex] = parts;
+  const computed = await hashPassword(
+    password,
+    saltHex,
+    Number(iterStr) || 120000,
+    scheme === "sha256" || scheme === "fnv1a" ? scheme : ""
+  );
   if (computed.length !== storedHash.length) return false;
   let diff = 0;
   for (let i = 0; i < computed.length; i++) diff |= computed.charCodeAt(i) ^ storedHash.charCodeAt(i);
@@ -1691,6 +1759,15 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
             ss?.removeItem?.(SESSION_KEY);
           }
         }
+      } else if (session?.role === "admin" && session?.token) {
+        try {
+          await apiFetch("/api/admin/ai-config", { method: "GET", timeoutMs: 12000 });
+        } catch (err) {
+          if (err.status === 401 || err.status === 403) {
+            session = null;
+            ss?.removeItem?.(SESSION_KEY);
+          }
+        }
       }
       notify();
     } catch {
@@ -2021,16 +2098,29 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
   /* ---------- Student Roster Management (Admin) ---------- */
   async function fetchStudents() {
     if (isRemoteMode) {
-      const data = await apiFetch("/api/admin/students");
-      return (data.students || []).map((s) => ({
-        studentId: s.student_id,
-        name: s.name,
-        className: s.class_name || "",
-        dailyQuota: Number(s.daily_quota ?? policy.defaultDailyQuota),
-        enabled: Boolean(s.enabled),
-        registered: Boolean(s.registered),
-        usedToday: Number(s.used_today || 0),
-      }));
+      const all = [];
+      let page = 1;
+      const pageSize = 200;
+      const maxPages = 50;
+      while (page <= maxPages) {
+        const data = await apiFetch(`/api/admin/students?page=${page}&pageSize=${pageSize}`);
+        const batch = Array.isArray(data.students) ? data.students : [];
+        for (const s of batch) {
+          all.push({
+            studentId: s.student_id,
+            name: s.name,
+            className: s.class_name || "",
+            dailyQuota: Number(s.daily_quota ?? policy.defaultDailyQuota),
+            enabled: Boolean(s.enabled),
+            registered: Boolean(s.registered),
+            usedToday: Number(s.used_today || 0),
+          });
+        }
+        const total = Number(data.total ?? all.length);
+        if (batch.length < pageSize || all.length >= total) break;
+        page += 1;
+      }
+      return all;
     }
     return getRoster().map((s) => ({
       ...s,
@@ -2043,11 +2133,13 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     const studentId = normalizeStudentId(entry.studentId);
     const name = String(entry.name || "").trim();
     if (!studentId || !name) throw new Error("学号和姓名不能为空");
+    const rawQ = entry.dailyQuota === undefined || entry.dailyQuota === null ? "" : String(entry.dailyQuota).trim();
+    const parsedQ = rawQ === "" ? Number(policy.defaultDailyQuota ?? 20) : Number(rawQ);
     const row = {
       studentId,
       name,
       className: String(entry.className || "").trim(),
-      dailyQuota: Math.max(0, Number(entry.dailyQuota ?? policy.defaultDailyQuota)),
+      dailyQuota: Number.isFinite(parsedQ) ? Math.max(0, Math.round(parsedQ)) : Number(policy.defaultDailyQuota ?? 20),
       enabled: entry.enabled !== false,
     };
     if (isRemoteMode) {
@@ -2075,48 +2167,100 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     return row;
   }
 
+  function splitCsvLineSafe(line) {
+    const raw = String(line || "");
+    // Determine delimiter: tab, semicolon, Chinese comma, or standard comma (preserving empty columns!)
+    const delimiter = raw.includes("\t") && !raw.includes(",") ? "\t" : raw.includes(";") && !raw.includes(",") ? ";" : ",";
+    const normalized = delimiter === "," ? raw.replace(/，/g, ",") : raw;
+    const cells = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < normalized.length; i++) {
+      const ch = normalized[i];
+      if (inQuotes) {
+        if (ch === '"' && normalized[i + 1] === '"') {
+          cur += '"';
+          i += 1;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          cur += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        cells.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+
   async function importStudentsCsv(csvText) {
-    const lines = String(csvText || "")
-      .replace(/^\uFEFF/, "")
+    const cleanText = String(csvText || "").replace(/^\uFEFF/, "").trim();
+    if (!cleanText) throw new Error("未解析出有效行，请按格式：学号,姓名,班级,每日AI额度");
+
+    if (isRemoteMode) {
+      const res = await apiFetch("/api/admin/students/import", {
+        method: "POST",
+        body: JSON.stringify({ csv: cleanText }),
+      });
+      const imported = Number(res.imported || 0);
+      const updated = Number(res.updated || 0);
+      const skipped = Number(res.skipped || 0);
+      const total = imported + updated;
+      if (total === 0 && skipped > 0) {
+        const firstErr = Array.isArray(res.errors) && res.errors[0]?.reason ? `（${res.errors[0].reason}）` : "";
+        throw new Error(`未成功导入任何学生，已跳过 ${skipped} 行${firstErr}`);
+      }
+      return { total, imported, updated, skipped, errors: Array.isArray(res.errors) ? res.errors : [] };
+    }
+
+    const lines = cleanText
       .replace(/\r\n/g, "\n")
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
     const rows = [];
+    let skipped = 0;
     for (const line of lines) {
-      const cols = line.split(/[,，\t;]+/).map((c) => c.trim());
-      if (cols.length < 2) continue;
+      const cols = splitCsvLineSafe(line);
+      if (cols.length < 2) {
+        skipped += 1;
+        continue;
+      }
       if (/学号|student/i.test(cols[0])) continue;
+      const sid = normalizeStudentId(cols[0]);
+      const name = String(cols[1] || "").trim();
+      if (!sid || !name) {
+        skipped += 1;
+        continue;
+      }
+      const qStr = cols[3] === undefined ? "" : String(cols[3]).trim();
+      const parsedQ = qStr === "" ? Number(policy.defaultDailyQuota ?? 20) : Number(qStr);
       rows.push({
-        studentId: normalizeStudentId(cols[0]),
-        name: cols[1],
+        studentId: sid,
+        name,
         className: cols[2] || "",
-        dailyQuota: cols[3] !== undefined && cols[3] !== "" ? Math.max(0, Number(cols[3])) : policy.defaultDailyQuota,
+        dailyQuota: Number.isFinite(parsedQ) ? Math.max(0, Math.round(parsedQ)) : Number(policy.defaultDailyQuota ?? 20),
         enabled: true,
       });
     }
     if (!rows.length) throw new Error("未解析出有效行，请按格式：学号,姓名,班级,每日AI额度");
 
-    if (isRemoteMode) {
-      await apiFetch("/api/admin/students/import", {
-        method: "POST",
-        body: JSON.stringify({
-          students: rows.map((r) => ({
-            student_id: r.studentId,
-            name: r.name,
-            class_name: r.className,
-            daily_quota: r.dailyQuota,
-            enabled: 1,
-          })),
-        }),
-      });
-      return rows.length;
-    }
-
     const map = new Map(getRoster().map((s) => [normalizeStudentId(s.studentId), s]));
-    for (const r of rows) map.set(r.studentId, r);
+    let imported = 0;
+    let updated = 0;
+    for (const r of rows) {
+      if (map.has(r.studentId)) updated += 1;
+      else imported += 1;
+      map.set(r.studentId, r);
+    }
     saveRoster(Array.from(map.values()));
-    return rows.length;
+    return { total: rows.length, imported, updated, skipped, errors: [] };
   }
 
   async function updateStudent(studentId, patch) {
@@ -2427,7 +2571,7 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
 
     if (!resp.ok) {
       const rawText = await resp.text().catch(() => "");
-      throw new Error(formatUpstreamHttpError(resp.status, rawText, resolvedUrl));
+      throw new Error(formatUpstreamHttpError(resp.status, rawText, resolvedUrl, apiKey));
     }
 
     const json = await resp.json().catch(() => ({}));
@@ -2485,12 +2629,28 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
 
       const contentType = String(resp.headers?.get?.("content-type") || "").toLowerCase();
       if (contentType.includes("text/event-stream") && resp.body && typeof resp.body.getReader === "function") {
-        return await consumeSseStream(resp.body, {
+        const hdrUsed = resp.headers?.get?.("x-quota-used");
+        const hdrLimit = resp.headers?.get?.("x-quota-limit");
+        const hdrRem = resp.headers?.get?.("x-quota-remaining");
+        const headerQuota =
+          hdrUsed !== null && hdrUsed !== undefined && hdrLimit !== null && hdrLimit !== undefined
+            ? {
+                used: Number(hdrUsed),
+                limit: Number(hdrLimit),
+                remaining: hdrRem !== null && hdrRem !== undefined ? Number(hdrRem) : Math.max(0, Number(hdrLimit) - Number(hdrUsed)),
+                unlimited: false,
+              }
+            : null;
+        const streamed = await consumeSseStream(resp.body, {
           protocol: "normalized",
           onDelta,
           onReasoningDelta,
           signal,
         });
+        if (!streamed.quota && headerQuota) {
+          streamed.quota = headerQuota;
+        }
+        return streamed;
       }
 
       // Seamless JSON fallback if backend or relay returns non-streaming JSON
@@ -2590,7 +2750,7 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
     try {
       if (!resp.ok) {
         const rawText = await resp.text().catch(() => "");
-        const httpErr = new Error(formatUpstreamHttpError(resp.status, rawText, req.resolvedUrl));
+        const httpErr = new Error(formatUpstreamHttpError(resp.status, rawText, req.resolvedUrl, apiKey));
         httpErr.status = resp.status;
         throw httpErr;
       }
@@ -2910,7 +3070,7 @@ export function createAuthManager({ siteConfig, onChange } = {}) {
             !accReasoning &&
             (err.status === 404 ||
               err.code === "NOT_FOUND" ||
-              (err.status === 503 && err.code === "AI_NOT_CONFIGURED") ||
+              (err.status === 503 && (err.code === "AI_NOT_CONFIGURED" || err.code === "AI_DISABLED")) ||
               isCorsOrNetworkError(err));
           if (!shouldFallback) throw err;
         }

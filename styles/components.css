@@ -1853,6 +1853,7 @@ html[data-theme="dark"] .like-btn.is-liked {
   font-weight: 500;
   line-height: 1.45;
   text-align: center;
+  pointer-events: none;
 }
 
 .toast:not([hidden]) {
@@ -2140,7 +2141,7 @@ html[data-theme="dark"] .reader-twin-btn {
 .reader-split-btn.is-active {
   background: var(--purple) !important;
   border-color: var(--purple) !important;
-  color: #FFFFFF !important;
+  color: var(--on-purple) !important;
 }
 
 .anno-tool-btn--wb {
@@ -5077,29 +5078,20 @@ html[data-theme="dark"] .btn-danger-ghost {
     gap: 8px;
   }
 
-  /* Keep multi-chip filter groups scrollable on one slim row on phones with right-edge fade hint (VIS-12) */
+  /* Wrap short filter chip bars cleanly on narrow phones so rightmost pills (DOC/DOCX, 真题勘误) are never clipped */
   .pill-group,
   .pill-row,
   .explorer-cat-bar,
   .quick-hot-bar,
   .exam-status-pills {
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    flex-wrap: wrap !important;
+    overflow-x: visible;
     max-width: 100%;
+    gap: 6px;
     padding-bottom: 2px;
-    padding-right: 26px;
-    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
-  }
-
-  .pill-group::-webkit-scrollbar,
-  .pill-row::-webkit-scrollbar,
-  .explorer-cat-bar::-webkit-scrollbar,
-  .quick-hot-bar::-webkit-scrollbar,
-  .exam-status-pills::-webkit-scrollbar {
-    display: none;
+    padding-right: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
   }
 
   .pill-group .pill,
@@ -8627,9 +8619,10 @@ html[data-theme="dark"] .ai-protocol-card.is-active {
   flex-shrink: 0;
 }
 
-.ai-model-item.is-selected .ai-vision-tag {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.38);
+.ai-model-item.is-selected .ai-vision-tag,
+.ai-profile-chip.is-active .ai-vision-tag {
+  background: color-mix(in srgb, var(--on-purple) 18%, transparent);
+  border-color: color-mix(in srgb, var(--on-purple) 36%, transparent);
   color: var(--on-purple);
 }
 
@@ -8942,6 +8935,20 @@ html[data-theme="dark"] .ai-protocol-card.is-active {
   .ai-form-grid,
   .ai-model-list {
     grid-template-columns: minmax(0, 1fr);
+    align-items: stretch !important;
+  }
+
+  .ai-preset-bar {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    overflow: visible;
+    padding-top: 2px;
+  }
+
+  .ai-preset-chip {
+    min-height: 36px;
+    flex-shrink: 0;
   }
 
   .ai-actions-row {

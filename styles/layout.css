@@ -436,6 +436,7 @@ html[data-fx="off"] #fxLayer {
   }
 
   .app-shell[data-sidebar="collapsed"] .brand-text,
+  .app-shell[data-sidebar="collapsed"] .sidebar-tree-heading,
   .app-shell[data-sidebar="collapsed"] .sidebar-group-label,
   .app-shell[data-sidebar="collapsed"] .sb-text-link,
   .app-shell[data-sidebar="collapsed"] .nav-label,
@@ -447,6 +448,11 @@ html[data-fx="off"] #fxLayer {
   .app-shell[data-sidebar="collapsed"] .sidebar-footer-copy,
   .app-shell[data-sidebar="collapsed"] .sidebar-footer-ext {
     display: none !important;
+  }
+
+  .app-shell[data-sidebar="collapsed"] .app-sidebar {
+    width: var(--sidebar-collapsed-w);
+    min-width: 0;
   }
 
   .app-shell[data-sidebar="collapsed"] .collapse-chevron {
@@ -624,7 +630,7 @@ html[data-fx="off"] #fxLayer {
   color: var(--purple);
 }
 
-/* Crisp Opaque-Leaning Search Popover (z:65, zero hero bleed-through) */
+/* Crisp Opaque Search Popover (z:65, zero page/form bleed-through) */
 .search-popover {
   position: absolute;
   top: calc(100% + 8px);
@@ -635,9 +641,7 @@ html[data-fx="off"] #fxLayer {
   max-height: min(560px, 76vh);
   overflow-y: auto;
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface) 97%, transparent);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  background: var(--surface);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--shadow-popover);
 }
@@ -650,7 +654,7 @@ html[data-fx="off"] #fxLayer {
 }
 
 html[data-theme="dark"] .search-popover {
-  background: color-mix(in srgb, var(--surface-elev) 97%, transparent);
+  background: var(--surface-elev);
 }
 
 .command-actions {
@@ -1710,6 +1714,15 @@ body.is-reader-active .reader-canvas-host.is-office-mode .reader-office-frame {
   display: grid;
   place-items: center;
   pointer-events: none;
+}
+
+/* Auth modal always stacks above Wrongbook / Annotation modals when triggered from inside them */
+.modal-backdrop.auth-backdrop {
+  z-index: 112;
+}
+
+.modal-shell.auth-modal-shell {
+  z-index: 114;
 }
 
 .modal-card {

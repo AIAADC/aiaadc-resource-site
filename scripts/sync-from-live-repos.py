@@ -1,18 +1,39 @@
-"""Sync D:\\AntigravityWork\\aiaadc-site-v2\\data\\ from LIVE local Git clones (matching main SHAs)
-plus audit trees for the 5 uncloned repos, and mount all 77 v2.1 dual-PDF exam pairs."""
+"""Sync ./data/ from LIVE local Git clones (matching main SHAs)
+plus audit trees for the uncloned repos, and mount all v2.1 dual-PDF exam pairs."""
 import json
 import os
 import re
 import subprocess
 import urllib.parse
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 import fitz
 
-AUDIT = r"D:\AntigravityWork\aiaadc-audit"
-LOCAL_REPOS = r"D:\AntigravityWork\aiaadc-work\repos"
-OUT_DATA = r"D:\AntigravityWork\aiaadc-site-v2\data"
+SCRIPT_DIR = Path(__file__).resolve().parent
+SITE_ROOT = SCRIPT_DIR.parent
+WORKSPACE_ROOT = SITE_ROOT.parent
+AUDIT = os.environ.get("AIAADC_AUDIT") or str(WORKSPACE_ROOT / "aiaadc-audit")
+LOCAL_REPOS = os.environ.get("AIAADC_LOCAL_REPOS") or str(WORKSPACE_ROOT / "aiaadc-work" / "repos")
+OUT_DATA = os.environ.get("AIAADC_OUT_DATA") or str(SITE_ROOT / "data")
 os.makedirs(OUT_DATA, exist_ok=True)
+
+def get_repo_updated_at(name: str, fallback: str) -> str:
+    local_dir = os.path.join(LOCAL_REPOS, name)
+    if name == "aiaadc-resource-site" and os.path.isdir(os.path.join(str(SITE_ROOT), ".git")):
+        local_dir = str(SITE_ROOT)
+    if os.path.isdir(os.path.join(local_dir, ".git")):
+        try:
+            res = subprocess.run(
+                ["git", "-C", local_dir, "log", "-1", "--format=%cI"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
+            )
+            ts = res.stdout.strip()
+            if ts:
+                return ts
+        except Exception:
+            pass
+    return fallback
 
 summary = json.load(open(os.path.join(AUDIT, "summary.json"), encoding="utf-8"))
 
@@ -60,8 +81,8 @@ def is_physics_upper(path: str) -> bool:
     return bool(re.search(r"^(?:[1-8])\s|上半卷|上册|振动与波动|波动光学|《光学》", bn))
 
 def get_repo_tree(name: str):
-    """Prefer live git ls-tree from D:\\AntigravityWork\\aiaadc-work\\repos\\<name> (exact main!)."""
-    local_dir = os.path.join(LOCAL_REPOS, name)
+    """Prefer live git ls-tree from local repo clone (exact HEAD)."""
+    local_dir = str(SITE_ROOT) if name == "aiaadc-resource-site" else os.path.join(LOCAL_REPOS, name)
     if os.path.isdir(os.path.join(local_dir, ".git")):
         res = subprocess.run(
             ["git", "-C", local_dir, "-c", "core.quotepath=false", "ls-tree", "-r", "-l", "HEAD"],
@@ -188,13 +209,13 @@ for r in summary:
         ext = os.path.splitext(p)[1].lower()
         bn = os.path.basename(p)
         if "高清重排与详解/" in p and (bn.endswith("_试题打印版.pdf") or bn.endswith("_参考答案与详细解析.pdf")):
-            exam_files_seen.append((name, p, sz))
+            exam_files_seen.append((name, branch, p, sz))
         if name != "student-projects" and ext in INTERESTING_EXTS and sz >= 512:
             is_exam = bool(re.search(r"真题|试题|试卷|期中|期末|补考|回忆|模拟|样板|题库|习题", p))
             is_ans = bool(re.search(r"答案|解答|解析|题解|详解|修复", p))
             if not (bn.lower() == "readme.md" and len(parts) == 1):
                 files_index.append({
-                    "repo": name, "repoTitle": title, "grade": grade,
+                    "repo": name, "githubRepo": name, "repoTitle": title, "grade": grade,
                     "path": p, "name": bn, "ext": ext.lstrip("."), "size": sz,
                     "exam": is_exam, "answered": is_ans,
                     "viewUrl": f"https://github.com/AIAADC/{name}/blob/{branch}/{enc_path(p)}",
@@ -214,6 +235,7 @@ for r in summary:
         highlights.append({
             "name": os.path.basename(p), "path": p, "size": b.get("size", 0),
             "viewUrl": f"https://github.com/AIAADC/{name}/blob/{branch}/{enc_path(p)}",
+            "rawUrl": f"https://raw.githubusercontent.com/AIAADC/{name}/{branch}/{enc_path(p)}",
         })
 
     releases_out = [{"tag": rel["tag"], "name": rel["name"], "url": f"https://github.com/AIAADC/{name}/releases/tag/{rel['tag']}"} for rel in (r.get("releases") or [])]
@@ -231,7 +253,7 @@ for r in summary:
         "uploadUrl": f"https://github.com/AIAADC/{name}/upload/{branch}",
         "issuesUrl": f"https://github.com/AIAADC/{name}/issues/new",
         "mirrorUrl": "",
-        "updatedAt": "2026-12-26T00:32:00+08:00" if from_live else (r.get("pushed_at") or r.get("updated_at")),
+        "updatedAt": get_repo_updated_at(name, r.get("pushed_at") or r.get("updated_at") or datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")) if from_live else (r.get("pushed_at") or r.get("updated_at")),
         "stars": r.get("stars", 0), "forks": r.get("forks", 0),
         "fileCount": file_count, "totalBytes": total_bytes,
         "diskMB": round(total_bytes / (1024 * 1024), 1) if from_live else round((r.get("size_kb", 0)) / 1024, 1),
@@ -313,7 +335,7 @@ def pretty_title(stem: str) -> str:
     return t
 
 pairs_map = {}
-for repo, path, sz in exam_files_seen:
+for repo, branch, path, sz in exam_files_seen:
     bn = os.path.basename(path)
     if bn.endswith("_试题打印版.pdf"):
         kind = "print"; stem = bn[:-len("_试题打印版.pdf")]
@@ -321,14 +343,14 @@ for repo, path, sz in exam_files_seen:
         kind = "sol"; stem = bn[:-len("_参考答案与详细解析.pdf")]
     else:
         continue
-    key = (repo, os.path.dirname(path), stem)
+    key = (repo, branch, os.path.dirname(path), stem)
     pairs_map.setdefault(key, {})[kind] = (path, sz, pdf_page_count(repo, path))
 
 def make_slug(s: str) -> str:
     return re.sub(r"[^a-zA-Z0-9\u4e00-\u9fff]+", "-", s).strip("-").lower()
 
 completed = []
-for (repo, dirp, stem), info in pairs_map.items():
+for (repo, branch, dirp, stem), info in pairs_map.items():
     if "print" not in info or "sol" not in info:
         print("WARN incomplete pair:", repo, dirp, stem, list(info.keys()))
         continue
@@ -362,19 +384,19 @@ for (repo, dirp, stem), info in pairs_map.items():
         "pages": s_pg,
         "sizeKB": round(s_sz / 1024),
         "path": s_path,
-        "url": f"https://github.com/AIAADC/{repo}/blob/main/{enc_path(s_path)}",
-        "rawUrl": f"https://raw.githubusercontent.com/AIAADC/{repo}/main/{enc_path(s_path)}",
+        "url": f"https://github.com/AIAADC/{repo}/blob/{branch}/{enc_path(s_path)}",
+        "rawUrl": f"https://raw.githubusercontent.com/AIAADC/{repo}/{branch}/{enc_path(s_path)}",
         # Paired Print & Solution fields
         "printPages": p_pg,
         "printSizeKB": round(p_sz / 1024),
         "printPath": p_path,
-        "printUrl": f"https://github.com/AIAADC/{repo}/blob/main/{enc_path(p_path)}",
-        "printRawUrl": f"https://raw.githubusercontent.com/AIAADC/{repo}/main/{enc_path(p_path)}",
+        "printUrl": f"https://github.com/AIAADC/{repo}/blob/{branch}/{enc_path(p_path)}",
+        "printRawUrl": f"https://raw.githubusercontent.com/AIAADC/{repo}/{branch}/{enc_path(p_path)}",
         "solPages": s_pg,
         "solSizeKB": round(s_sz / 1024),
         "solPath": s_path,
-        "solUrl": f"https://github.com/AIAADC/{repo}/blob/main/{enc_path(s_path)}",
-        "solRawUrl": f"https://raw.githubusercontent.com/AIAADC/{repo}/main/{enc_path(s_path)}",
+        "solUrl": f"https://github.com/AIAADC/{repo}/blob/{branch}/{enc_path(s_path)}",
+        "solRawUrl": f"https://raw.githubusercontent.com/AIAADC/{repo}/{branch}/{enc_path(s_path)}",
     })
 
 grade_rank = {"大一": 0, "大二": 1, "大三": 2, "专题": 3}
@@ -386,8 +408,9 @@ for c in completed:
 tot_pages = sum(c["printPages"] + c["solPages"] for c in completed)
 tot_mb = sum(c["printSizeKB"] + c["solSizeKB"] for c in completed) / 1024
 
+now_cn_date = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
 exams_mount = {
-    "updatedAt": "2026-12-26",
+    "updatedAt": now_cn_date,
     "version": "v2.1",
     "summary": {
         "pairs": len(completed),
@@ -396,7 +419,7 @@ exams_mount = {
         "totalMB": round(tot_mb, 2),
         "byGrade": cnt_g,
     },
-    "note": "全部 77 套历年试卷（154 份 v2.1 双卷配套 PDF，共 1,740 页）已完成双路 QA 并合入 AIAADC 各仓库 main，可直接站内在线阅读或双面打印。",
+    "note": f"全部 {len(completed)} 套历年试卷（{len(completed) * 2} 份 v2.1 双卷配套 PDF，共 {tot_pages:,} 页）已完成双路 QA 并合入 AIAADC 各仓库 main，可直接站内在线阅读或双面打印。",
     "completed": completed,
     "batchesInProgress": [
         {

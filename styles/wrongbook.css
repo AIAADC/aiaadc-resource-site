@@ -925,17 +925,11 @@ html[data-theme="dark"] .wb-search-wrap input::placeholder {
 .wb-toolbar select {
   min-height: 42px;
   max-width: 100%;
-  padding: 8px 34px 8px 13px;
+  padding: 8px 13px;
   border-radius: 12px;
   border: 1.5px solid var(--wb-input-border);
   background-color: var(--wb-input-bg);
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  appearance: none;
-  -webkit-appearance: none;
+  background-image: none;
   color: var(--ink);
   font-size: 13.5px;
   font-weight: 550;
@@ -959,6 +953,7 @@ html[data-theme="dark"] .wb-course-select,
 html[data-theme="dark"] .wb-sort-select,
 html[data-theme="dark"] .wb-toolbar select {
   background-color: rgba(255, 255, 255, 0.055);
+  background-image: none;
   border-color: rgba(196, 162, 255, 0.22);
   color: #F6F2FE;
 }
@@ -4514,7 +4509,7 @@ html[data-theme="dark"] .wb-review-stat-box {
   .wb-selftest-toggle {
     width: 100%;
     min-height: 44px;
-    justify-content: space-between;
+    justify-content: center;
     padding: 8px 14px;
     font-size: 13.5px;
   }

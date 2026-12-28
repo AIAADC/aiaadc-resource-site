@@ -43,11 +43,30 @@ function ensurePdfLib() {
   if (pdfLibPromise) return pdfLibPromise;
   pdfLibPromise = new Promise((resolve, reject) => {
     const s = document.createElement("script");
+    let settled = false;
+    const fail = (msg) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      pdfLibPromise = null;
+      s.remove();
+      reject(new Error(msg));
+    };
+    const timer = window.setTimeout(() => fail("pdf-lib CDN timeout"), 15000);
     s.src = PDFLIB_SCRIPT;
     s.async = true;
     s.crossOrigin = "anonymous";
-    s.onload = () => (window.PDFLib ? resolve(window.PDFLib) : reject(new Error("PDFLib missing")));
-    s.onerror = () => reject(new Error("pdf-lib CDN failed"));
+    s.onload = () => {
+      if (settled) return;
+      if (window.PDFLib) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(window.PDFLib);
+      } else {
+        fail("PDFLib missing");
+      }
+    };
+    s.onerror = () => fail("pdf-lib CDN failed");
     document.head.appendChild(s);
   });
   return pdfLibPromise;
@@ -2079,6 +2098,7 @@ export function createAnnotationManager({
   }
 
   function openPanel(tab = "notes") {
+    const wasOpen = panelOpen;
     panelTab = tab;
     panelOpen = true;
     document.body.classList.remove("is-reader-zen");
@@ -2117,8 +2137,8 @@ export function createAnnotationManager({
     applySidePanelWidth(sidePanelWidth, { persist: false });
     syncSidePanelHeaderTools();
     renderPanel();
-    // Auto-refit PDF canvas slightly after grid expands/shrinks so formulas stay unclipped
-    if (isPdf && window.innerWidth >= 960) {
+    // Auto-refit PDF canvas only when drawer opens from closed state so tab switches or zoomed snips preserve zoom
+    if (!wasOpen && isPdf && window.innerWidth >= 960) {
       window.setTimeout(() => document.querySelector("#pdfFitBtn")?.click(), 80);
     }
   }
@@ -3844,9 +3864,10 @@ export function createAnnotationManager({
   function refreshScope() {
     const nextScope = auth?.getActiveScopeId?.() || "";
     if (nextScope === activeScope) {
-      if (panelOpen && panelTab === "ai") renderPanel();
+      if (panelOpen && panelTab === "ai" && !aiBusy) renderPanel();
       return;
     }
+    stopAiGeneration({ silent: true });
     activeScope = nextScope;
     if (currentFile) {
       data = loadScopedDoc(currentFile);
@@ -3879,9 +3900,10 @@ export function createAnnotationManager({
     startSnipTool,
     startWrongbookSnip,
     captureCurrentPageToWrongbook,
+    stopAiGeneration,
     getActiveTool: () => activeTool,
     rerenderAi: () => {
-      if (panelOpen && panelTab === "ai") renderPanel();
+      if (panelOpen && panelTab === "ai" && !aiBusy) renderPanel();
     },
   };
 }

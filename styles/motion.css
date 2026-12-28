@@ -389,12 +389,12 @@
 
 .workspace-view.is-active {
   display: block;
-  animation: viewSpringIn 320ms var(--ease-out) both;
+  animation: viewSpringIn 200ms var(--ease-out) both;
 }
 
 /* Cross-origin iframes (Office/PDF embeds) render glitch-free without parent transform */
 #view-reader.workspace-view.is-active {
-  animation: readerFadeIn 220ms var(--ease-out) both;
+  animation: readerFadeIn 160ms var(--ease-out) both;
 }
 
 @keyframes readerFadeIn {
@@ -404,30 +404,29 @@
 
 @keyframes viewSpringIn {
   0% {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.996);
+    opacity: 0.25;
+    transform: translate3d(0, 6px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .workspace-view.is-active .reveal-stagger > * {
-  animation: cardStaggerIn 340ms var(--ease-out) both;
+  animation: cardStaggerIn 200ms var(--ease-out) both;
 }
 
-.workspace-view.is-active .reveal-stagger > *:nth-child(2) { animation-delay: 35ms; }
-.workspace-view.is-active .reveal-stagger > *:nth-child(3) { animation-delay: 70ms; }
-.workspace-view.is-active .reveal-stagger > *:nth-child(4) { animation-delay: 105ms; }
-.workspace-view.is-active .reveal-stagger > *:nth-child(5) { animation-delay: 140ms; }
-.workspace-view.is-active .reveal-stagger > *:nth-child(6) { animation-delay: 175ms; }
-.workspace-view.is-active .reveal-stagger > *:nth-child(n+7) { animation-delay: 200ms; }
+.workspace-view.is-active .reveal-stagger > *:nth-child(2) { animation-delay: 20ms; }
+.workspace-view.is-active .reveal-stagger > *:nth-child(3) { animation-delay: 40ms; }
+.workspace-view.is-active .reveal-stagger > *:nth-child(4) { animation-delay: 60ms; }
+.workspace-view.is-active .reveal-stagger > *:nth-child(5) { animation-delay: 80ms; }
+.workspace-view.is-active .reveal-stagger > *:nth-child(n+6) { animation-delay: 95ms; }
 
 @keyframes cardStaggerIn {
   0% {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    opacity: 0.2;
+    transform: translate3d(0, 6px, 0);
   }
   100% {
     opacity: 1;

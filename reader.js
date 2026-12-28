@@ -2274,6 +2274,14 @@ export function createReader({
       splitBtn.setAttribute("aria-pressed", String(splitCompareActive));
       splitBtn.title = splitCompareActive ? "退出左右分屏双 PDF 对照" : "宽屏左右分屏双 PDF 对照阅读";
     }
+    const mobileTwinBtn = $("#mSheetTwinBtn");
+    if (mobileTwinBtn) {
+      mobileTwinBtn.hidden = !hasPair;
+      if (hasPair) {
+        mobileTwinBtn.textContent = switchText;
+        mobileTwinBtn.title = `一键切换到${label}（自动记忆各自页码）`;
+      }
+    }
   }
 
   function setLoading(show, msg = "正在加载文档内容…") {
@@ -3978,9 +3986,13 @@ export function createReader({
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
       ></iframe>`;
     const officeHint = $("#officeHintText");
+    let activeEngine = "ms";
     window.setTimeout(() => {
       if (currentFile === file && officeHint) {
-        officeHint.textContent = "若画面仍空白或加载较慢，请点右上角「下载」本地打开或切换「Google 文档预览」";
+        officeHint.textContent =
+          activeEngine === "google"
+            ? "若 Google 文档预览空白或加载较慢，可切回「高清 PDF 预览」或点右上角「下载」本地打开"
+            : "若画面仍空白或加载较慢，请点右上角「下载」本地打开或切换「Google 文档预览」";
       }
     }, 9000);
 
@@ -4001,16 +4013,26 @@ export function createReader({
       await openPdf(file, token, remembered, savedPreview.pdfUrls);
     });
     msBtn?.addEventListener("click", () => {
+      activeEngine = "ms";
       if (frame) frame.src = msUrl;
       if (newTabLink) newTabLink.href = msUrl;
       msBtn.classList.add("is-active");
       ggBtn?.classList.remove("is-active");
+      if (officeHint) {
+        officeHint.textContent = "正在连接微软在线预览服务，若 10 秒内空白可点「下载」或切换「Google 文档预览」";
+      }
     });
     ggBtn?.addEventListener("click", () => {
+      activeEngine = "google";
       if (frame) frame.src = ggUrl;
       if (newTabLink) newTabLink.href = ggUrl;
       ggBtn.classList.add("is-active");
       msBtn?.classList.remove("is-active");
+      if (officeHint) {
+        officeHint.textContent = hasSavedPreview
+          ? "正在加载 Google 文档预览，若空白或较慢可点「切回高清 PDF 预览」或「下载」本地查看"
+          : "正在加载 Google 文档预览，若空白或较慢可切回「微软 Office 预览」或「下载」本地查看";
+      }
     });
     $("#officeAddWbBtn")?.addEventListener("click", () => {
       onAddToWrongbook?.({
@@ -4657,6 +4679,10 @@ export function createReader({
     let lastWinW = window.innerWidth;
     let winRefitTimer = null;
     window.addEventListener("resize", () => {
+      if (!document.body.classList.contains("is-reader-active")) {
+        lastWinW = window.innerWidth;
+        return;
+      }
       if (splitCompareActive && window.innerWidth < 1024) {
         exitSplitCompare({ refit: true });
       } else {
@@ -4667,17 +4693,17 @@ export function createReader({
         if (winRefitTimer) clearTimeout(winRefitTimer);
         winRefitTimer = setTimeout(() => {
           winRefitTimer = null;
-          if (pdfDoc) fitWidthPdf();
+          if (pdfDoc && document.body.classList.contains("is-reader-active")) fitWidthPdf();
         }, 260);
       }
     });
     let stageRefitTimer = null;
     window.addEventListener("aiaadc:reader-stage-resized", () => {
-      if (!pdfDoc) return;
+      if (!pdfDoc || !document.body.classList.contains("is-reader-active")) return;
       if (stageRefitTimer) clearTimeout(stageRefitTimer);
       stageRefitTimer = setTimeout(() => {
         stageRefitTimer = null;
-        if (pdfDoc) fitWidthPdf();
+        if (pdfDoc && document.body.classList.contains("is-reader-active")) fitWidthPdf();
       }, 220);
     });
   }

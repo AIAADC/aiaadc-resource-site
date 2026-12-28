@@ -4,7 +4,7 @@ export const SITE_CONFIG = {
   orgName: "华中科技大学人工智能与自动化学院 · 学业发展与支持中心",
   shortName: "AIAADC 学习资源库",
   orgUrl: "https://github.com/AIAADC",
-  siteRepo: "aiaadc.github.io",
+  siteRepo: "aiaadc-resource-site",
   feedbackRepo: ".github",
   email: "ninghan.wen@hust.edu.cn",
   // Public Sticky-Note Wall (zero-backend public GitHub Issues read + optional custom API)
@@ -32,7 +32,7 @@ export const SITE_CONFIG = {
   },
   giscus: {
     enabled: false,
-    repo: "AIAADC/aiaadc.github.io",
+    repo: "AIAADC/aiaadc-resource-site",
     repoId: "",
     category: "General",
     categoryId: "",

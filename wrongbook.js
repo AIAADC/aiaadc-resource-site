@@ -398,7 +398,7 @@ function normalizeIsoDate(raw, fallbackIso) {
 }
 
 function isValidSafeId(id) {
-  return typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+  return typeof id === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(id);
 }
 
 function randomHex(bytes = 4) {
@@ -2391,7 +2391,12 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     return data;
   }
 
-  async function mergeCloudEntriesIntoLocal(cloudList, syncStartedAt = "", gen = scopeGeneration) {
+  async function mergeCloudEntriesIntoLocal(
+    cloudList,
+    syncStartedAt = "",
+    gen = scopeGeneration,
+    { preserveUnsyncedLocal = false } = {}
+  ) {
     if (!Array.isArray(cloudList)) return;
     const normalized = cloudList
       .map((item) => normalizeEntry(item))
@@ -2404,7 +2409,10 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     for (const localItem of entries) {
       if (pendingDeletes.has(localItem.id)) continue;
       const remoteItem = mergedMap.get(localItem.id);
-      if (!remoteItem && syncStartedAt && String(localItem.updatedAt) >= syncStartedAt) {
+      if (
+        !remoteItem &&
+        (preserveUnsyncedLocal || (syncStartedAt && String(localItem.updatedAt) >= syncStartedAt))
+      ) {
         mergedMap.set(localItem.id, localItem);
       } else if (remoteItem && String(localItem.updatedAt) > String(remoteItem.updatedAt)) {
         mergedMap.set(localItem.id, localItem);
@@ -2495,6 +2503,7 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
         const batches = chunkEntriesForSync(entries);
         let latestServerEntries = null;
         let totalMerged = 0;
+        let totalSkipped = 0;
 
         for (const batch of batches) {
           if (gen !== scopeGeneration) {
@@ -2502,9 +2511,13 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
           }
           const res = await apiFetch("/api/wrongbook/entries/sync", {
             method: "POST",
-            body: JSON.stringify({ entries: batch }),
+            body: JSON.stringify({
+              entries: batch,
+              deleted_ids: Array.from(pendingDeletes),
+            }),
           });
           totalMerged += Number(res.merged || 0);
+          totalSkipped += Number(res.skipped || 0);
           if (Array.isArray(res.entries)) {
             latestServerEntries = res.entries;
           }
@@ -2515,14 +2528,19 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
         }
 
         if (latestServerEntries) {
-          await mergeCloudEntriesIntoLocal(latestServerEntries, syncStartedAt, gen);
+          await mergeCloudEntriesIntoLocal(latestServerEntries, syncStartedAt, gen, {
+            preserveUnsyncedLocal: totalSkipped > 0,
+          });
         }
 
         syncState = "synced";
         lastSyncedAt = new Date().toISOString();
-        lastSyncError = "";
+        lastSyncError =
+          totalSkipped > 0
+            ? `云端已达 ${MAX_LOCAL_ENTRIES} 条上限，有 ${totalSkipped} 道本地错题暂未上传（已保留在本地）`
+            : "";
         notify();
-        return { ok: true, syncState, merged: totalMerged, entries: getEntries() };
+        return { ok: true, syncState, merged: totalMerged, skipped: totalSkipped, entries: getEntries() };
       } catch (err) {
         if (gen !== scopeGeneration) {
           return { ok: false, syncState, entries: getEntries() };
@@ -2703,9 +2721,12 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     const idx = entries.findIndex((e) => e.id === id);
     if (idx < 0) return null;
 
-    const current = entries[idx];
     const nextPatch = { ...patch };
     const snipExplicitlyTouched = "snipDataUrl" in nextPatch || "snip_data_url" in nextPatch;
+
+    if (!snipExplicitlyTouched && pendingMediaIds.has(id) && hydrationPromise) {
+      await hydrationPromise;
+    }
 
     if (snipExplicitlyTouched) {
       const rawSnip = nextPatch.snipDataUrl ?? nextPatch.snip_data_url ?? "";
@@ -2756,10 +2777,16 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     entries = sortedNext;
     notify();
 
+    const patchBody = entryToApiSnake(updated);
+    // Guard: never send blank snip_data_url in PATCH unless user explicitly edited/cleared the image
+    if (!snipExplicitlyTouched && (!updated.snipDataUrl || pendingMediaIds.has(id))) {
+      delete patchBody.snip_data_url;
+    }
+
     syncSingleEntryRemote(
       "PATCH",
       `/api/wrongbook/entries/${encodeURIComponent(id)}`,
-      entryToApiSnake(updated),
+      patchBody,
       id,
       updated.updatedAt
     );
@@ -2773,10 +2800,9 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     const writeScope = currentScope;
     entries.splice(idx, 1);
     pendingMediaIds.delete(id);
+    // Always record pendingDeletes so offline / expired-token deletes cannot be resurrected after re-login
+    pendingDeletes.add(id);
     const ctx = getApiContext();
-    if (ctx.isAuthedRemote) {
-      pendingDeletes.add(id);
-    }
     await persistLocal(entries, {
       scope: writeScope,
       deletedIds: [id],
@@ -2786,9 +2812,15 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
 
     if (ctx.isAuthedRemote) {
       const gen = scopeGeneration;
-      apiFetch(`/api/wrongbook/entries/${encodeURIComponent(id)}`, { method: "DELETE" })
-        .then(async () => {
-          if (gen !== scopeGeneration) return;
+      const inflightSync = activeSyncPromise;
+      Promise.resolve(inflightSync)
+        .catch(() => {})
+        .then(() => {
+          if (gen !== scopeGeneration) return null;
+          return apiFetch(`/api/wrongbook/entries/${encodeURIComponent(id)}`, { method: "DELETE" });
+        })
+        .then(async (res) => {
+          if (res === null || gen !== scopeGeneration) return;
           pendingDeletes.delete(id);
           await persistLocal(entries, { scope: currentScope, throwOnFailure: false });
           if (gen !== scopeGeneration) return;
@@ -2943,8 +2975,13 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
       throw new Error("请先使用学号和密码登录后，再生成云端只读分享链接。");
     }
 
+    if (hydrationPromise) {
+      await hydrationPromise;
+    }
+
+    const usingCustomEntries = Array.isArray(customEntries);
     let selected = [];
-    if (Array.isArray(customEntries)) {
+    if (usingCustomEntries) {
       selected = customEntries.map((item) => normalizeEntry(item));
     } else if (Array.isArray(entryIds)) {
       const idSet = new Set(entryIds);
@@ -2964,7 +3001,10 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
     const cleanDesc = sanitizeText(description || "", 500, true);
     // Privacy guard: NEVER auto-populate studentId or real name; default to safe nickname
     const cleanAuthor = sanitizeText(authorLabel || "A院同学", 32, false) || "A院同学";
-    const snapshotEntries = selected.map(entryToPublicSnapshot);
+    const snapshotEntries = selected.map((item) => ({
+      id: item.id,
+      ...entryToPublicSnapshot(item),
+    }));
 
     const snapshotBytes = utf8ByteLength(JSON.stringify(snapshotEntries));
     if (snapshotBytes > MAX_SHARE_SNAPSHOT_BYTES) {
@@ -2976,9 +3016,14 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
       description: cleanDesc,
       author_label: cleanAuthor,
       allow_clone: Boolean(allowClone),
-      entry_ids: Array.isArray(entryIds) && entryIds.length ? entryIds.filter(isValidSafeId) : selected.map((e) => e.id),
       entries: snapshotEntries,
     };
+    if (!usingCustomEntries) {
+      payload.entry_ids =
+        Array.isArray(entryIds) && entryIds.length
+          ? entryIds.filter(isValidSafeId)
+          : selected.map((e) => e.id).filter(isValidSafeId);
+    }
 
     const res = await apiFetch("/api/wrongbook/shares", {
       method: "POST",
@@ -3060,12 +3105,12 @@ export function createWrongbookManager({ auth, siteConfig, onChange } = {}) {
         for (const id of evictedIds) pendingMediaIds.delete(id);
         entries = trimmedNext;
         notify();
+      } else {
+        await syncWithCloud();
       }
-      // Refresh authoritative list from cloud
-      await syncWithCloud();
       return {
         cloned: clampInt(res.cloned ?? returnedEntries.length, 0, MAX_LOCAL_ENTRIES, returnedEntries.length),
-        skipped: 0,
+        skipped: clampInt(res.skipped ?? 0, 0, MAX_LOCAL_ENTRIES, 0),
         mode: "cloud",
         entries: getEntries(),
       };
